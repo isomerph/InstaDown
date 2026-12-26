@@ -620,6 +620,7 @@ class LinksController:
         for stable_id, builder in categories:
             self._w._settings_category_rows[stable_id] = self._w.settings_tabs.count()
             page = builder()
+            self._add_scope_note(page, stable_id)
             self._w._add_reset_button(page, stable_id)
             self._w.settings_tabs.addTab(
                 page,
@@ -631,6 +632,28 @@ class LinksController:
 
         outer.addWidget(self._w.settings_tabs, 1)
         return root
+
+    def _add_scope_note(self, page, stable_id: str) -> None:
+        """U11: one muted line at the top of a Settings page saying where its settings take effect."""
+        from core.settings_scope import SCOPE_HELP, SCOPE_NAMES, category_scopes
+        from ui.window.settings_nav import CATEGORY_KEYS
+
+        keys = CATEGORY_KEYS.get(stable_id)
+        inner = page.widget() if hasattr(page, "widget") else None
+        layout = inner.layout() if inner is not None else None
+        if not keys or layout is None:
+            return
+        scopes = category_scopes(keys, stable_id)
+        label = QLabel(
+            tr("Applies to: ", "MainWindow") + "  \u00b7  ".join(tr(SCOPE_NAMES[s], "SettingsScope") for s in scopes)
+        )
+        label.setObjectName("settingsScopeNote")
+        label.setProperty("role", "muted")
+        label.setWordWrap(True)
+        label.setToolTip(
+            "\n".join(f"{tr(SCOPE_NAMES[s], 'SettingsScope')}: {tr(SCOPE_HELP[s], 'SettingsScope')}" for s in scopes)
+        )
+        layout.insertWidget(0, label)
 
     def _refresh_settings_marks(self) -> None:
         from core.base import validate_settings

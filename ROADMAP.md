@@ -199,13 +199,6 @@ no setting that is ambiguous between global default and one download, no removed
 - **Open:** History, Torrents and Tools keep their own toolbars; merge them into one pattern.
 - **Was:** UI-5.
 
-### U7. Settings: defaults separate from per-download properties
-- **Status:** in progress · **Priority:** later
-- **Goal:** global defaults are clearly separate from one download's properties; searchable groups; safe group resets;
-  round-trip and reset tests.
-- **Open:** the scope labels (U11).
-- **Was:** UI-6, 22b, 27b.
-
 ### U8. UI qualification
 - **Status:** in progress · **Priority:** later · **Tags:** (win)
 - **Goal:** motion, density, colour presets, high DPI, narrow windows, keyboard, screen reader, 200% text and title bars
@@ -225,11 +218,6 @@ no setting that is ambiguous between global default and one download, no removed
   accent on warm surfaces; Obsidian, Graphite and Midnight have more saturated accents and richer surfaces.
 - **Open:** a motion pass; dialogs and the first-run tour in card style; the remaining presets checked by eye.
 - **Was:** item 26, part of UI-1.
-
-### U11. Settings scope labels
-- **Status:** planned · **Priority:** later
-- **Goal:** every setting says whether it is global, a queue default or per download.
-- **Was:** R15.
 
 ### U12. Accessibility testing with real tools
 - **Status:** planned · **Priority:** later · **Tags:** (win)
