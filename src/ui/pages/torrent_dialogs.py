@@ -268,10 +268,24 @@ SETTING_UI: dict[str, tuple] = {
         "Addresses or ranges such as 1.2.3.4-1.2.3.9 or 10.0.0.0/24.",
         "",
     ),
+    "intake_enabled": (
+        "Downloads",
+        "Add torrents automatically (watch folder, RSS feeds)",
+        "Turn off to stop anything being added on its own. Torrents already added are not touched.",
+        "",
+    ),
+    "watch_enabled": (
+        "Downloads",
+        "Watch a folder for .torrent files",
+        "A new .torrent file in the folder is added and renamed to .added (or deleted).",
+        "",
+    ),
+    "watch_folder": ("Downloads", "Watched folder", "Sub-folders are not read.", ""),
+    "watch_after": ("Downloads", "After adding a watched file", "Rename it to .added, or delete it.", ""),
     "resume_save_seconds": ("Advanced", "Save progress every", "Progress is also saved when you close the app.", " s"),
 }
 TAB_ORDER = ("Downloads", "Connection", "Speed", "BitTorrent", "Advanced")
-PATH_KEYS = {"save_path", "incomplete_path", "ip_filter_path"}
+PATH_KEYS = {"save_path", "incomplete_path", "ip_filter_path", "watch_folder"}
 MULTILINE_KEYS = {"extra_trackers", "banned_ips", "skip_patterns", "label_folders", "tracker_labels"}
 ZERO_MEANS_OFF = {
     "max_connections",

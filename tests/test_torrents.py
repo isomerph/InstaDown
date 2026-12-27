@@ -1303,6 +1303,21 @@ class PageTests(unittest.TestCase):
         dlg.folder_edit.setText("E:/mine")
         self.assertEqual(dlg.options()["folder"], "E:/mine")
 
+    def test_watch_check_adds_a_watched_file_then_renames_it_and_respects_the_switch(self):
+        watch = self.tmp / "watch"
+        watch.mkdir()
+        shutil.copy(self.torrent, watch / "w.torrent")
+        os.utime(watch / "w.torrent", (1_000_000, 1_000_000))
+        self.hub.update_settings({**self.hub.settings(), "watch_enabled": True, "watch_folder": str(watch)})
+        self.hub.update_settings({**self.hub.settings(), "intake_enabled": False})
+        self.page.watch_check()
+        self.assertTrue((watch / "w.torrent").exists())  # intake switched off: nothing is touched
+        self.hub.update_settings({**self.hub.settings(), "intake_enabled": True})
+        self.page.watch_check()
+        QApplication.processEvents()
+        self.assertTrue((watch / "w.torrent.added").exists())
+        self.assertIn(self.info["info_hash"], self.page.engine().ids())
+
     def test_rss_check_adds_new_matching_torrents_from_a_background_thread(self):
         from core.net import rss
 

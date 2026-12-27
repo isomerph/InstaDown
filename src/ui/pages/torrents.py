@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 
 from core.base import tr
 from core.downloads import torrent as T
+from core.downloads import torrent_watch
 from core.net import rss
 from core.system import suppressed
 from core.utils import format_size, open_folder
@@ -303,6 +304,12 @@ class TorrentsPage(TorrentDetailMixin, QWidget):
         self.rss_timer.timeout.connect(lambda: self.rss_check(False))
         if not self._unavailable:
             self.rss_timer.start()
+        self._watch_busy = False
+        self.watch_timer = QTimer(self)
+        self.watch_timer.setInterval(5_000)
+        self.watch_timer.timeout.connect(self.watch_check)
+        if not self._unavailable:
+            self.watch_timer.start()
         self.table.itemSelectionChanged.connect(self._selection_changed)
         self.table.customContextMenuRequested.connect(self._context_menu)
         self.filter_combo.currentIndexChanged.connect(self._apply_filter)
@@ -526,9 +533,40 @@ class TorrentsPage(TorrentDetailMixin, QWidget):
         dlg.exec()
         dlg.deleteLater()
 
+    def watch_check(self) -> None:
+        """Add the new .torrent files of the watched folder (F36); a file is renamed or deleted once it is handled."""
+        if self._watch_busy or self._unavailable:
+            return
+        settings = self.hub.settings()
+        if not (
+            settings.get("intake_enabled", True) and settings.get("watch_enabled") and settings.get("watch_folder")
+        ):
+            return
+        files = torrent_watch.due_files(settings["watch_folder"])
+        if not files:
+            return
+        self._watch_busy = True
+        after = str(settings.get("watch_after", "rename"))
+
+        def done(outcomes: list) -> None:
+            self._watch_busy = False
+            by_source = {o[0]: o[1] is not None for o in outcomes}
+            added = 0
+            for path in files:
+                ok = by_source.get(str(path), False)
+                added += ok
+                torrent_watch.finish(path, ok, after)
+            if added:
+                self.message.emit(tr("Watch folder: added {n} torrent(s)", "Torrents").format(n=added))
+
+        if not self.add_sources_later([str(p) for p in files], done=done):
+            self._watch_busy = False
+
     def rss_check(self, force: bool = False, fetch=None, path=None) -> None:
         """Read the feeds that are due (all of them when ``force``) on a background thread."""
         if self._rss_busy or self._unavailable:
+            return
+        if not self.hub.settings().get("intake_enabled", True) and fetch is None:
             return
         self._rss_busy = True
         self._rss_path = path

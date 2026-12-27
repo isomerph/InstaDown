@@ -48,7 +48,7 @@ by the owner). What has shipped, and every finished task, is in `Changelog.md`; 
 2. the rest of F33 and F35 (per-download proxy override, language for presets)
    (small, high-value gaps found by the competitor audit of 2026-12-25).
 3. **U3 to U8** the UI redesign, in order, alongside the above (an immediate security exposure is never held back for the UI).
-4. **F36** the `.torrent` watch folder, the rest of **F37**, then **F4** once the owner has store accounts.
+4. the rest of **F36** and **F37**, then **F4** once the owner has store accounts.
 5. **E5 to E18** engineering hardening, one small step at a time, never mixed with a feature.
 
 ---
@@ -355,12 +355,11 @@ no setting that is ambiguous between global default and one download, no removed
 - **Evidence needed:** tests with fixture format lists for presets and "all languages"; an ffprobe check of the saved
   file's colour transfer in the finished-item details.
 
-### F36. Torrent watch folder and "stop when enough seeders"
-- **Status:** planned · **Priority:** later
-- **Goal:** a folder that is watched for new `.torrent` files, added automatically (with an optional approval step and
-  the file moved or renamed after adding); a seeding rule that stops when N other seeders are present; seeders shown apart
-  from peers and bytes uploaded in this session; one switch that turns torrent intake off without touching existing data.
-- **Rules:** a watched file is size-capped and parsed as untrusted data; the existing torrent path rules apply.
+### F36. Seeding rule by seeder count (leftovers)
+- **Status:** partly done (watch folder and the intake switch, see Changelog) · **Priority:** later
+- **Goal:** a seeding rule that stops when N other seeders are present; seeders shown apart from peers and bytes
+  uploaded in this session; an approval step before a watched file is added; a rename or move target other than
+  `.added`.
 - **Was:** competitor audit 2026-12-25 (P1.8).
 
 ### F37. Categories and staging folder (leftovers)

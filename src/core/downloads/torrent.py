@@ -167,6 +167,11 @@ SETTINGS_TABLE: list[tuple[str, Any, str, Any, Any]] = [
     ("ip_filter_path", "", "str", None, None),
     ("banned_ips", "", "str", None, None),  # one address or range per line
     ("resume_save_seconds", RESUME_SAVE_SECONDS, "int", 10, 3600),
+    # Intake
+    ("intake_enabled", True, "bool", None, None),  # off: nothing is added automatically (watch folder, RSS)
+    ("watch_enabled", False, "bool", None, None),
+    ("watch_folder", "", "str", None, None),
+    ("watch_after", "rename", "choice", None, ("rename", "delete")),
 ]
 DEFAULTS: dict[str, Any] = {key: default for key, default, _k, _lo, _hi in SETTINGS_TABLE}
 _TABLE = {row[0]: row for row in SETTINGS_TABLE}
