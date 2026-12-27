@@ -381,6 +381,12 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         border: 1px solid {t["surface_high"]};
     }}
 
+    QToolButton[limitActive="true"] {{
+        color: {t["on_secondary_container"]};
+        background: {t["secondary_container"]};
+        border-radius: 8px;
+        padding: 2px 8px;
+    }}
     QPushButton[variant="tonal"], QToolButton[variant="tonal"] {{
         background: {t["secondary_container"]};
         color: {t["on_secondary_container"]};

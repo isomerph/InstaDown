@@ -542,6 +542,11 @@ class SettingsController:
         self._w.statusBar().showMessage(tr("Ready", "MainWindow"))
         self._w._queue_status_label = QLabel("")
         self._w.statusBar().addPermanentWidget(self._w._queue_status_label)
+        if getattr(self._w, "queue_widget", None) is not None:  # U16: quick limits
+            from ui.queue_view.quick_limits import QuickLimitsButton
+
+            self._w._quick_limits_btn = QuickLimitsButton(self._w.queue_widget)
+            self._w.statusBar().addPermanentWidget(self._w._quick_limits_btn)
         self._w.queue_manager.summary_changed.connect(self._w._update_queue_status_label)
         self._w.queue_manager.summary_changed.connect(self._w._refresh_nav_badge)
         self._w._update_queue_status_label()

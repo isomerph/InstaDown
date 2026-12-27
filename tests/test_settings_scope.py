@@ -57,7 +57,7 @@ class PageNoteTests(unittest.TestCase):
         page = self.page()
         LinksController(mock.MagicMock())._add_scope_note(page, "Downloads")
         first = page.widget().layout().itemAt(0).widget()
-        self.assertEqual(first.objectName(), "settingsScopeNote")
+        self.assertEqual(first.objectName(), "settingsPageScope")
         self.assertIn("Per download", first.text())
         self.assertIn("Whole queue", first.text())
         self.assertNotIn("Whole app", first.text())

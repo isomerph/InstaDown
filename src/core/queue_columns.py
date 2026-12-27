@@ -12,6 +12,11 @@ import json
 MAX_TEXT = 1200
 
 
+def _is_index(key) -> bool:
+    text = str(key)
+    return text.isascii() and text.isdigit()
+
+
 def default_state(count: int) -> dict:
     return {"hidden": [], "order": list(range(count)), "widths": {}}
 
@@ -43,7 +48,7 @@ def parse_state(text, count: int) -> dict:
         clean = {}
         for key, value in widths.items():
             if (
-                str(key).isdigit()
+                _is_index(key)
                 and int(key) < count
                 and isinstance(value, int)
                 and not isinstance(value, bool)

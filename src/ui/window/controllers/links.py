@@ -647,7 +647,7 @@ class LinksController:
         label = QLabel(
             tr("Applies to: ", "MainWindow") + "  \u00b7  ".join(tr(SCOPE_NAMES[s], "SettingsScope") for s in scopes)
         )
-        label.setObjectName("settingsScopeNote")
+        label.setObjectName("settingsPageScope")
         label.setProperty("role", "muted")
         label.setWordWrap(True)
         label.setToolTip(

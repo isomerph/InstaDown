@@ -187,7 +187,9 @@ no setting that is ambiguous between global default and one download, no removed
 - **Status:** in progress · **Priority:** later
 - **Goal:** one toolbar and layout pattern across these pages; the 50,000-entry history benchmark does not regress;
   torrent and RSS behaviour unchanged.
-- **Open:** History, Torrents and Tools keep their own toolbars; merge them into one pattern.
+- **Open:** History, Torrents and Tools keep their own toolbars; merge them into one pattern. They already share the
+  wrapping layout, the More button and the search box, so what is left is a visual decision (title row, chip, view
+  toggle) best made after looking at them on Windows.
 - **Was:** UI-5.
 
 ### U8. UI qualification
@@ -236,12 +238,11 @@ no setting that is ambiguous between global default and one download, no removed
 
 ### U16. Queue UX extras
 - **Status:** planned · **Priority:** later
-- **Goal:** optional mini progress window, Windows taskbar progress with a fallback elsewhere, a sortable scheduler
-  table, a bounded size preflight when adding many links, opt-in sounds.
-- **Audit additions (2026-12-25):** quick controls for the number of parallel downloads and the speed limit in the status
-  area with a visible "limit active" mark; an optional "remove finished entries from the active list" and a retention
-  period for finished task records (the file and the history entry stay); per-item rename and queue choice when adding a
-  batch; progress refreshes stay adaptive and cheap.
+- **Goal:** the status bar's quick controls for parallel downloads and the speed limit (with a "limit active" mark) are
+  done (see Changelog). Left: optional mini progress window, Windows taskbar progress with a fallback elsewhere, a
+  sortable scheduler table, a bounded size preflight when adding many links, opt-in sounds, an optional "remove finished
+  entries from the active list" with a retention period for finished task records (the file and the history entry
+  stay), per-item rename and queue choice when adding a batch.
 - **Was:** Q15.
 
 ## F. Features
