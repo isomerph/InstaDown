@@ -886,10 +886,17 @@ class PagesController:
 
         return box
 
+    def _on_queue_columns_changed(self, text: str) -> None:
+        self._w.settings["queue_columns"] = text
+        self._w._save_settings_now()
+
     def _build_queue_page(self) -> QWidget:
         self._w.queue_widget = QueueWidget(self._w.queue_manager, lambda: self._w.dark_mode)
         self._w.queue_widget.open_folder_requested.connect(self._w._open_save_folder)
         self._w.queue_widget.fix_action_requested.connect(self._w._on_fix_action)
+        # U5: the table's column layout is remembered with the settings.
+        self._w.queue_widget.apply_columns_state(self._w.settings.get("queue_columns", ""))
+        self._w.queue_widget.columns_changed.connect(self._on_queue_columns_changed)
         # Item 47: report export from the Queue page's More menu.
         self._w.queue_widget.report_export_requested.connect(
             self._w._export_queue_report,

@@ -356,6 +356,7 @@ class QueueBuildMixin:
         # value is something like "1.2 GB / 3.4 GB", so 130px keeps
         # the numbers readable without truncation on any platform.
         self.tree.setColumnWidth(4, 130)
+        self._setup_column_chooser()
         self.tree.setAlternatingRowColors(True)
         self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._show_context_menu)
@@ -404,6 +405,14 @@ class QueueBuildMixin:
         self.detail_files.setReadOnly(True)
         self.detail_files.setAccessibleName(tr("Files of the selected download", "QueueWidget"))
         self.detail_tabs.addTab(self.detail_files, tr("Files", "QueueWidget"))
+        self.detail_settings = QPlainTextEdit()
+        self.detail_settings.setReadOnly(True)
+        self.detail_settings.setAccessibleName(tr("Settings of the selected download", "QueueWidget"))
+        self.detail_tabs.addTab(self.detail_settings, tr("Settings", "QueueWidget"))
+        self.detail_advanced = QPlainTextEdit()
+        self.detail_advanced.setReadOnly(True)
+        self.detail_advanced.setAccessibleName(tr("Technical details of the selected download", "QueueWidget"))
+        self.detail_tabs.addTab(self.detail_advanced, tr("Advanced", "QueueWidget"))
         self.detail_tabs.currentChanged.connect(lambda _i: self._refresh_detail_tabs())
         detail_layout.addWidget(self.detail_tabs)
         self.detail_container.setVisible(False)

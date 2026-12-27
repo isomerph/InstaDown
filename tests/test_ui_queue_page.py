@@ -181,6 +181,32 @@ class QueueToolbarTests(unittest.TestCase):
         q.detail_tabs.setCurrentIndex(0)
         q._selected_item_id = ""
 
+    def test_details_tabs_show_settings_and_advanced(self):
+        from unittest import mock
+
+        q = self.q
+        item = {
+            "title": "T",
+            "url": "https://u:secret@x.test/v?token=abc",
+            "options": {"format": "bv*+ba/b", "proxy": "http://a:pw@p.test:1"},
+            "download_settings": {"panel": {"preferred_quality": "720p", "audio_language": "de"}},
+        }
+        q._selected_item_id = "id1"
+        with mock.patch.object(q.manager, "get_item", return_value=item):
+            q.detail_tabs.setCurrentIndex(3)
+            self.assertIn("Quality: 720p", q.detail_settings.toPlainText())
+            self.assertIn("Audio language: de", q.detail_settings.toPlainText())
+            q.detail_tabs.setCurrentIndex(4)
+            text = q.detail_advanced.toPlainText()
+            self.assertIn("Format selector: bv*+ba/b", text)
+            self.assertNotIn("secret", text + q.detail_settings.toPlainText())
+            self.assertNotIn("pw@", text + q.detail_settings.toPlainText())
+        self.assertEqual(
+            [q.detail_tabs.tabText(i) for i in range(5)], ["Overview", "Activity", "Files", "Settings", "Advanced"]
+        )
+        q.detail_tabs.setCurrentIndex(0)
+        q._selected_item_id = ""
+
 
 if __name__ == "__main__":
     unittest.main()

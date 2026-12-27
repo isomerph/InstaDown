@@ -683,7 +683,7 @@ class QueueActionsMixin:
         self._show_detail(True)
 
     def _refresh_detail_tabs(self) -> None:
-        """Fill the tab that is showing (Activity and Files are only built when someone looks at them)."""
+        """Fill the tab that is showing (Activity, Files, Settings and Advanced are only built when someone looks at them)."""
         key = self._selected_item_id
         item = self.manager.get_item(key) if key else None
         if not item:
@@ -698,6 +698,17 @@ class QueueActionsMixin:
             )
         elif tab == 2:
             self.detail_files.setPlainText(self._item_files_text(item))
+        elif tab in (3, 4):
+            from core.downloads.item_properties import advanced_lines, as_text, settings_lines
+
+            if tab == 3:
+                self.detail_settings.setPlainText(
+                    as_text(settings_lines(item), tr("No settings were recorded for this download.", "QueueWidget"))
+                )
+            else:
+                self.detail_advanced.setPlainText(
+                    as_text(advanced_lines(item), tr("No technical details yet.", "QueueWidget"))
+                )
 
     @staticmethod
     def _item_files_text(item: QueueItem) -> str:

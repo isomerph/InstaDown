@@ -184,12 +184,11 @@ no setting that is ambiguous between global default and one download, no removed
 
 ### U5. Downloads list and detail inspector
 - **Status:** in progress · **Priority:** soon
-- **Goal:** compact list, clear state hierarchy, bulk actions and an inspector (overview, activity, files, settings,
-  advanced); actions still call the existing controllers; tests for selection, reorder and live updates.
-- **Open:** the inspector tabs for activity, files, settings and advanced.
-- **Audit additions (2026-12-25):** a column chooser (show, hide, reorder, resize), per-item duration, average and peak
-  speed with a small speed graph, the source page in the properties, and a `Missing` state with "Locate file..." that
-  reconnects a history entry to a moved file (needs a path-change test with the history and queue databases).
+- **Goal:** compact list, clear state hierarchy, bulk actions and an inspector; actions still call the existing
+  controllers; tests for selection, reorder and live updates. The inspector tabs (overview with average and peak speed
+  and a speed graph, activity, files, settings, advanced) and the table's column chooser are done (see Changelog).
+- **Open:** a `Missing` state with "Locate file..." that reconnects a history entry to a moved file (needs a path-change
+  test with the history and queue databases).
 - **Was:** UI-4.
 
 ### U6. History, Torrents, Feeds and Tools on the shared shell
