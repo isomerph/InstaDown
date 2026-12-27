@@ -530,9 +530,10 @@ Long-term work; do one small step at a time, with tests first, and never mixed w
 ### E12. Coverage
 - **Status:** planned · **Priority:** later
 - **Goal:** only ever raise the floor (now 68%; the full run measures 70%). The weakest files are the UI dialogs and
-  controllers: `ui/selftest.py` (0%, only run in the frozen build), `ui/toolkit/ui_gallery.py`, `history/extractor_info.py`
-  (11%), `dialogs/browser_login.py`, `dialogs_cookies.py`, `dialogs_deps_sites.py`, `controllers/update.py` (35%).
-  Add direct tests there, then raise the floor by the gain.
+  controllers: `ui/selftest.py` (0%, only run in the frozen build), `ui/toolkit/ui_gallery.py`, `dialogs/browser_login.py`,
+  `dialogs_cookies.py`, `dialogs_deps_sites.py`, and the download paths of `controllers/update.py` (the auto-check
+  gates and result handling are tested now; `history/extractor_info.py` too). Add direct tests there, then measure a
+  full run under coverage on the CI platform and raise the floor by the gain.
 - **Was:** S08 (audit).
 
 ### E14. Screenshot checks by region
