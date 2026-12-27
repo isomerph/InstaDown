@@ -41,10 +41,10 @@ from unittest.mock import MagicMock, patch
 
 from PySide6.QtWidgets import QApplication
 
-from main_patch import main_patch
 from ui.toolkit import kit as motion
 from ui.toolkit import kit as theme
 from ui.toolkit import kit as ui_kit
+from ui.window.services import WindowServices
 
 app = None
 
@@ -97,16 +97,13 @@ class SaveStateTests(unittest.TestCase):
 
         patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=saved),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in patchers:
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         win._force_exit = True
         with (
             patch.object(win, "_should_hide_to_tray", return_value=False),

@@ -9,7 +9,7 @@ import _testkit  # noqa: F401
 from core.base import reset_translator, set_translator, tr
 from core.formatting import plural
 from core.pseudo import pseudo
-from main_patch import main_patch
+from ui.window.services import WindowServices
 
 app = QApplication.instance() or QApplication([])
 
@@ -38,14 +38,11 @@ class PseudoPagesTests(unittest.TestCase):
 
         for p in (
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ):
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         self.addCleanup(win.close)
         win.resize(1100, 720)
         win.show()

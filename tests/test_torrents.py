@@ -1054,7 +1054,7 @@ class WithoutLibtorrentTests(unittest.TestCase):
 from unittest.mock import patch
 
 import _testkit  # noqa: E402
-from main_patch import main_patch
+from ui.window.services import WindowServices
 
 _testkit.install_quiet_qt_handler()
 
@@ -1634,16 +1634,13 @@ class MainWindowWiringTests(unittest.TestCase):
         cls.hub = T.TorrentHub(cls.tmp / "eng", {**LOCAL_torrent_api, "save_path": str(cls.tmp / "dl")})
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch("core.downloads.torrent.hub", return_value=cls.hub),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):

@@ -212,10 +212,10 @@ from unittest.mock import patch
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from main_patch import main_patch
 from ui.toolkit import kit as motion
 from ui.toolkit import kit as theme
 from ui.toolkit import kit as ui_kit
+from ui.window.services import WindowServices
 
 app = None
 
@@ -405,9 +405,6 @@ class WindowEntryTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
             patch("ui.window.controllers.update.run_in_background", lambda *a, **k: None),
@@ -416,7 +413,7 @@ class WindowEntryTests(unittest.TestCase):
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):

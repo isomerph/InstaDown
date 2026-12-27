@@ -1821,7 +1821,7 @@ from core.utils import (
     has_url_pattern,
     probe_file_link,
 )
-from main_patch import main_patch
+from ui.window.services import WindowServices
 
 
 class PatternTests(unittest.TestCase):
@@ -1989,15 +1989,12 @@ class WindowLinkRoutingTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
         cls.httpd = QuietThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.httpd.server_address[1]}"

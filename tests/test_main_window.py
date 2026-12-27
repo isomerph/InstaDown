@@ -1,5 +1,6 @@
 """Main window behaviour: settings import, banners, link checks, countdown, shutdown, private mode and quality presets."""
 
+import dataclasses
 import os
 import sys
 import time
@@ -23,10 +24,9 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QFileDialog, QPushButton
 
 from core.processing import media as ro
-from main_patch import main_patch
 from ui.toolkit import kit as motion
 from ui.toolkit import kit as theme
 from ui.toolkit import kit as ui_kit
@@ -41,6 +41,11 @@ def setUpModule():
     app.setStyleSheet(theme.build_stylesheet("light"))
     ui_kit.set_theme("light")
     motion.reset_cache()
+
+
+def services_with(win, **changes):
+    """``patch`` that swaps some of the window's services for fakes while the ``with`` block runs."""
+    return patch.object(win, "services", dataclasses.replace(win.services, **changes))
 
 
 class FakeRegistry:
@@ -808,7 +813,7 @@ class MainWindowBatch8Tests(unittest.TestCase):
             def exec(self):
                 return True
 
-        with main_patch("AdvancedOptionsDialog", FakeDialog):
+        with services_with(win, advanced_dialog=FakeDialog):
             win._open_advanced_options()
         self.assertEqual(combo.currentData(), selected)
         tab.apply_preset_format_selector.assert_not_called()
@@ -832,8 +837,8 @@ class MainWindowBatch8Tests(unittest.TestCase):
         Path(path).write_text("\n".join(lines), encoding="utf-8")
         win.url_text.clear()
         with (
-            main_patch("_MAX_URL_FILE_BYTES", 100),
-            patch.object(self.main.QFileDialog, "getOpenFileName", return_value=(path, "")),
+            services_with(win, max_url_file_bytes=100),
+            patch.object(QFileDialog, "getOpenFileName", return_value=(path, "")),
         ):
             win._import_urls()
         shown = win.url_text.toPlainText().splitlines()
@@ -928,7 +933,8 @@ class PaletteAndRawOptionWindowTests(unittest.TestCase):
         self.win.level_switch.setValue("simple")
 
     def test_ctrl_k_opens_palette(self):
-        with main_patch("run_palette") as run:
+        run = MagicMock()
+        with services_with(self.win, run_palette=run):
             self.win.activateWindow()
             self.win._open_command_palette()
             run.assert_called_once()
@@ -1271,27 +1277,25 @@ class MainWindowEverydayUxTests(MainWindowBatch8Tests):
         gb = 1024**3
         with (
             patch.object(win, "_estimate_batch_bytes", return_value=(20 * gb, True)),
-            main_patch("free_disk_bytes", return_value=100 * gb),
-            main_patch("_confirm_plain") as warn,
+            services_with(win, free_disk_bytes=lambda _f: 100 * gb, confirm=(warn := MagicMock())),
         ):
             self.assertTrue(win._confirm_enough_space(Path("/tmp")))
             warn.assert_not_called()
         with (
             patch.object(win, "_estimate_batch_bytes", return_value=(20 * gb, True)),
-            main_patch("free_disk_bytes", return_value=5 * gb),
-            main_patch("_confirm_plain", return_value=False) as warn,
+            services_with(win, free_disk_bytes=lambda _f: 5 * gb, confirm=(warn := MagicMock(return_value=False))),
         ):
             self.assertFalse(win._confirm_enough_space(Path("/tmp")))
             self.assertEqual(warn.call_count, 1)
             self.assertIn("short", warn.call_args.args[2])
         with (
             patch.object(win, "_estimate_batch_bytes", return_value=(20 * gb, True)),
-            main_patch("free_disk_bytes", return_value=5 * gb),
-            main_patch("_confirm_plain", return_value=True),
+            services_with(win, free_disk_bytes=lambda _f: 5 * gb, confirm=MagicMock(return_value=True)),
         ):
             self.assertTrue(win._confirm_enough_space(Path("/tmp")))
         win._dry_run_dialog_shown = True  # the playlist prompt already covered it
-        with main_patch("_confirm_plain") as warn:
+        warn = MagicMock()
+        with services_with(win, confirm=warn):
             self.assertTrue(win._confirm_enough_space(Path("/tmp")))
             warn.assert_not_called()
         win._dry_run_dialog_shown = False

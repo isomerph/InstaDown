@@ -9,7 +9,6 @@ import _testkit  # noqa: F401
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 FACADES = (
-    "ui.main",
     "ui.queue_view.lists",
     "ui.queue_view.lists_queue",
     "ui.window.main_parts",

@@ -4,7 +4,6 @@ import unittest
 from unittest.mock import patch
 
 import _testkit  # noqa: F401
-from main_patch import main_patch
 from ui.window.services import WindowServices
 
 
@@ -26,12 +25,28 @@ class ServicesTests(unittest.TestCase):
     def test_a_failed_save_is_reported_as_false(self):
         self.assertFalse(WindowServices(None, lambda d: False, None).save({}))
 
-    def test_without_arguments_the_names_on_ui_main_are_used_when_called(self):
-        # Older tests still patch these names on ui.main; the fallback must see the patch.
-        from ui import main  # noqa: F401
+    def test_without_arguments_the_real_functions_are_used_when_called(self):
+        with patch("core.base.load_settings", return_value={"real": 1}) as load:
+            self.assertEqual(WindowServices().load(), {"real": 1})
+        load.assert_called_once()
+        with patch("core.utils.free_disk_bytes", return_value=7):
+            self.assertEqual(WindowServices().free_bytes("x"), 7)
+        self.assertGreater(WindowServices().url_file_limit(), 1024)
 
-        with main_patch("load_settings", return_value={"patched": True}):
-            self.assertEqual(WindowServices().load(), {"patched": True})
+    def test_other_fakes_are_called_with_the_arguments(self):
+        calls = []
+        s = WindowServices(
+            confirm=lambda *a: calls.append(a) or True,
+            free_disk_bytes=lambda f: 5,
+            run_palette=lambda *a, **k: calls.append(("p", a)),
+            advanced_dialog=lambda *a, **k: ("dlg", a),
+            max_url_file_bytes=9,
+        )
+        self.assertTrue(s.ask("w", "t", "x"))
+        self.assertEqual((s.free_bytes("f"), s.url_file_limit()), (5, 9))
+        s.palette(1, 2)
+        self.assertEqual(s.advanced_options_dialog(3), ("dlg", (3,)))
+        self.assertEqual(calls, [("w", "t", "x"), ("p", (1, 2))])
 
     def test_a_window_built_with_fakes_loads_and_saves_through_them(self):
         from PySide6.QtWidgets import QApplication

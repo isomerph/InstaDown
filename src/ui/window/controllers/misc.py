@@ -18,7 +18,6 @@ from core.base import (
 from core.utils import (
     parse_custom_headers,
 )
-from ui.queue_view.lists import _confirm_plain
 
 
 class MiscController:
@@ -322,7 +321,7 @@ class MiscController:
         risky_command = (merged.get("post_download_command") or "").strip()
         current_command = (current.get("post_download_command") or "").strip()
         if risky_command and risky_command != current_command:
-            keep = _confirm_plain(
+            keep = self._w.services.ask(
                 self._w,
                 tr("Import Settings - Command Found", "MainWindow"),
                 tr(
@@ -352,7 +351,7 @@ class MiscController:
         risky_webhook = (merged.get("webhook_url") or "").strip()
         current_webhook = (current.get("webhook_url") or "").strip()
         if risky_webhook and risky_webhook != current_webhook:
-            keep = _confirm_plain(
+            keep = self._w.services.ask(
                 self._w,
                 tr("Import Settings - Webhook URL Found", "MainWindow"),
                 tr(
@@ -390,7 +389,7 @@ class MiscController:
             shown = "\n".join(f"    {c}" for c in sorted(new_commands))
             if raw_changed:
                 shown += ("\n" if shown else "") + f"    yt-dlp options: {new_raw[:300]}"
-            keep = _confirm_plain(
+            keep = self._w.services.ask(
                 self._w,
                 tr("Import Settings - Commands Found", "MainWindow"),
                 tr(
@@ -430,7 +429,7 @@ class MiscController:
             "The imported file would change {count} setting(s):\n\n{rows}",
             "MainWindow",
         ).format(count=len(diff), rows="\n".join(rows))
-        if not _confirm_plain(
+        if not self._w.services.ask(
             self._w,
             tr("Confirm Settings Import", "MainWindow"),
             message + "\n\n" + tr("Apply these changes?", "MainWindow"),

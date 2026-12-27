@@ -39,19 +39,16 @@ class HelpTopicTests(unittest.TestCase):
     def test_options_and_queue_controls_carry_help_buttons(self):
         from unittest.mock import patch
 
-        from main_patch import main_patch
         from ui import main
+        from ui.window.services import WindowServices
 
         for p in (
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ):
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         self.addCleanup(win.close)
         win._show_page("settings")
         for row in range(win.settings_tabs.count()):

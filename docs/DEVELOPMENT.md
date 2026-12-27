@@ -128,4 +128,4 @@ Large modules were split by responsibility. Old module names remain as facades t
 | `ui/toolkit/` | theme, fonts, icons, motion, accessibility and widgets; `kit.py` is a facade over them |
 | `ui/system/` | Qt bridge (API server, HTTPS certificates), drop zone, tools dialogs |
 
-`tests/main_patch.py` patches a name in every window module and controller, so tests do not depend on where a name lives.
+The main window takes what it needs from outside as `WindowServices` (`ui/window/services.py`: settings load, save and backup, the confirm dialog, the free-space reader, the command palette, the Advanced options dialog, the links-file size cap). A test builds `DownloaderWindow(services=WindowServices.quiet())`, or swaps single services with `dataclasses.replace`, instead of patching names inside window modules.

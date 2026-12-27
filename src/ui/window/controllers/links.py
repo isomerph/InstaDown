@@ -31,7 +31,6 @@ from core.base import (
     tr,
 )
 from core.system import suppressed
-from ui.queue_view.lists import _confirm_plain
 from ui.system.tools import run_in_background
 from ui.toolkit import kit as icons
 from ui.toolkit import kit as ui_kit
@@ -445,7 +444,7 @@ class LinksController:
             self._w._current_settings_dict(),
             self._w.queue_manager.queue_items,
         )
-        if not _confirm_plain(
+        if not self._w.services.ask(
             self._w,
             tr("Export diagnostic bundle", "MainWindow"),
             preview + "\n\n" + tr("Write the bundle now?", "MainWindow"),
@@ -533,7 +532,7 @@ class LinksController:
             folder=folder,
             preview="\n".join(preview_lines),
         )
-        if not _confirm_plain(self._w, tr("Delete Orphaned Partial Files", "MainWindow"), message):
+        if not self._w.services.ask(self._w, tr("Delete Orphaned Partial Files", "MainWindow"), message):
             return
 
         deleted, errors = self._w.queue_manager.delete_orphaned_partials(orphans)

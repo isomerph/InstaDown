@@ -31,22 +31,19 @@ def render(out: Path) -> list[Path]:
     from PySide6.QtWidgets import QApplication
 
     import _testkit  # noqa: F401
-    from main_patch import main_patch
+    from ui.window.services import WindowServices
 
     app = QApplication.instance() or QApplication([])
     from ui import main
 
     patchers = [
         patch("ui.queue_view.lists_history.save_history", return_value=True),
-        main_patch("load_settings", return_value={"reduced_motion": True}),
-        main_patch("save_settings", return_value=True),
-        main_patch("backup_config", return_value=None),
         patch("core.downloads.state_store.save_queue_state", return_value=True),
     ]
     for p in patchers:
         p.start()
     try:
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet({"reduced_motion": True}))
         win.show()
         files = []
         for dark in (False, True):

@@ -30,7 +30,7 @@ from ui.dialogs.dialogs import (
 )
 from ui.system.tools import run_in_background
 from ui.window.main_parts import _extract_mdu_scheme_url
-from ui.window.main_support import _MAX_URL_FILE_BYTES, _clone_safe_options
+from ui.window.main_support import _clone_safe_options
 
 
 class EventsController:
@@ -95,7 +95,7 @@ class EventsController:
             if name_lower.endswith((".txt", ".urls", ".list")):
                 try:
                     with open(path, "rb") as handle:
-                        text = handle.read(_MAX_URL_FILE_BYTES).decode("utf-8-sig", errors="ignore")
+                        text = handle.read(self._w.services.url_file_limit()).decode("utf-8-sig", errors="ignore")
                 except OSError as e:
                     self._w.log(f"Could not read {path.name}: {e}")
                     continue

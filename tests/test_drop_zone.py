@@ -18,8 +18,8 @@ from PySide6.QtCore import QMimeData, QPoint, QUrl  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from core.downloads.dropped import MAX_ITEMS, items_from_dropped, magnets_in_text  # noqa: E402
-from main_patch import main_patch  # noqa: E402
 from ui.system.drop_zone import DropZone, mime_parts, visible_position  # noqa: E402
+from ui.window.services import WindowServices
 
 BTIH = "a" * 40
 
@@ -139,14 +139,11 @@ class WindowWiringTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):

@@ -66,20 +66,17 @@ class SettingsPageTests(unittest.TestCase):
     def test_window_uses_the_list_and_fresh_defaults_show_no_dots(self):
         from unittest.mock import patch
 
-        from main_patch import main_patch
         from ui import main
+        from ui.window.services import WindowServices
 
         patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ]
         for p in patchers:
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         self.addCleanup(win.close)
         from ui.window.settings_nav import SettingsCategories
 

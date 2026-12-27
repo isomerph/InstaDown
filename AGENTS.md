@@ -21,7 +21,7 @@ planning file); history is `Changelog.md`.
 - `src/core` has no Qt and never imports `src/ui`. `src/ui` calls core services.
 - Import from the module that owns a symbol. Do not add imports from `ui.main`, `main_parts`, `core.utils` or `core.base` in new code when a focused module exists. No wildcard imports, no new circular imports, no new `__getattr__` shortcuts.
 - Do not add import-time side effects (threads, network, files, logging setup).
-- Compatibility facades keep an explicit export list; do not remove an "unused" import from one before every user and test seam (`tests/main_patch.py`) is migrated.
+- Compatibility facades keep an explicit export list; do not remove an "unused" import from one before every user is migrated. `ui/main.py` is no longer a facade: tests pass fakes through `WindowServices` instead of patching its names.
 
 ## Code
 - Public and cross-module functions have type annotations; keep `Any` at external boundaries. Every `noqa` and `type: ignore` is narrow and explains why; no file-wide suppressions in new code.
