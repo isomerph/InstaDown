@@ -31,6 +31,9 @@ class EnqueueMixin:
     def _download_selected(self):
         return self._enqueue._download_selected()
 
+    def _select_links(self, mode):
+        return self._enqueue._select_links(mode)
+
     def _refresh_selection_button(self):
         return self._enqueue._refresh_selection_button()
 

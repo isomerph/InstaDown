@@ -786,6 +786,25 @@ class PagesController:
         self._w.add_selected_btn.setToolTip(tr("Queue only the links whose box is ticked", "MainWindow"))
         self._w.add_selected_btn.clicked.connect(self._w._download_selected)
         sticky_layout.addWidget(self._w.add_selected_btn)
+        # U4: tick all, none, the opposite, or only the links that checked out.
+        self._w.select_links_btn = QToolButton()
+        self._w.select_links_btn.setText(tr("Select", "MainWindow"))
+        self._w.select_links_btn.setToolTip(
+            tr("Choose which of the checked links Download selected will queue", "MainWindow")
+        )
+        self._w.select_links_btn.setPopupMode(QToolButton.InstantPopup)
+        self._w.select_links_btn.setAccessibleName(tr("Select links", "MainWindow"))
+        select_menu = QMenu(self._w.select_links_btn)
+        for mode, label in (
+            ("all", tr("All links", "MainWindow")),
+            ("none", tr("No links", "MainWindow")),
+            ("invert", tr("Invert", "MainWindow")),
+            ("valid", tr("Only links that checked out", "MainWindow")),
+        ):
+            select_menu.addAction(label, lambda m=mode: self._w._select_links(m))  # noqa: B008
+        self._w.select_links_btn.setMenu(select_menu)
+        self._w.select_links_btn.setVisible(False)
+        sticky_layout.addWidget(self._w.select_links_btn)
 
         self._w.add_all_btn = ui_kit.IconPushButton(
             tr("Download", "MainWindow"),

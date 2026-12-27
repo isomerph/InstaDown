@@ -106,6 +106,27 @@ class EnqueueController:
     def _download_selected(self) -> None:
         self._download_urls(self._selected_urls())
 
+    def _select_links(self, mode: str) -> None:
+        """U4: tick the boxes of a batch: "all", "none", "invert", or "valid" (only the links that checked out)."""
+        for url, tab in self._w.video_tabs.items():
+            card = self._w._link_cards.get(url)
+            if card is None:
+                continue
+            valid = bool(tab.check_result and tab.check_result.get("valid"))
+            box = card.select_box
+            if mode == "all":
+                want = True
+            elif mode == "none":
+                want = False
+            elif mode == "invert":
+                want = not box.isChecked()
+            elif mode == "valid":
+                want = valid
+            else:
+                return
+            box.setChecked(want)
+        self._refresh_selection_button()
+
     def _refresh_selection_button(self) -> None:
         """ "Download selected (N)" shows when a batch has several checked links and not all are ticked."""
         button = getattr(self._w, "add_selected_btn", None)
@@ -114,6 +135,9 @@ class EnqueueController:
         valid = [u for u, t in self._w.video_tabs.items() if t.check_result and t.check_result.get("valid")]
         chosen = len(self._selected_urls())
         button.setVisible(len(valid) >= 2)
+        chooser = getattr(self._w, "select_links_btn", None)
+        if chooser is not None:
+            chooser.setVisible(len(valid) >= 2)
         button.setEnabled(0 < chosen < len(valid) or (chosen == len(valid) and chosen > 0))
         button.setText(tr("Download selected ({n})", "MainWindow").format(n=chosen))
 

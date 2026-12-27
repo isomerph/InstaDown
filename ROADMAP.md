@@ -174,14 +174,6 @@ no setting that is ambiguous between global default and one download, no removed
 - **Open:** resize behaviour while dragging on real Windows. (The Windows highlight bug is B3.)
 - **Was:** UI-2.
 
-### U4. Add and Analyse workflow
-- **Status:** in progress · **Priority:** soon
-- **Goal:** URL entry, batch analysis, result selection, advanced options disclosure, destination and filename summary
-  and one queue action; single and batch flows work, selected-only queueing is correct, with tests for cancel, invalid,
-  duplicate, playlist and partial failure.
-- **Open:** batch result selection. (The dialogs that should become inline questions are U9.)
-- **Was:** UI-3.
-
 ### U5. Downloads list and detail inspector
 - **Status:** in progress · **Priority:** soon
 - **Goal:** compact list, clear state hierarchy, bulk actions and an inspector; actions still call the existing
