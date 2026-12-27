@@ -58,3 +58,7 @@ jobs:
 
       - name: Type check
         run: uv run --frozen mypy   # any error fails; src/core is at zero and stays there
+      - name: Type check as Linux and macOS code too
+        run: |
+          uv run --frozen mypy --platform linux
+          uv run --frozen mypy --platform darwin

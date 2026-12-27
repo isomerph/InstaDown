@@ -40,7 +40,7 @@ def _set_windows_hidden_attribute(path: Path) -> None:
         import ctypes
 
         FILE_ATTRIBUTE_HIDDEN = 0x02
-        ctypes.windll.kernel32.SetFileAttributesW(str(path), FILE_ATTRIBUTE_HIDDEN)
+        ctypes.windll.kernel32.SetFileAttributesW(str(path), FILE_ATTRIBUTE_HIDDEN)  # type: ignore[attr-defined,unused-ignore]
     except Exception:  # noqa: BLE001 - best-effort only, never blocks a download
         suppressed.note()
 

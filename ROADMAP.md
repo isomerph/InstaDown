@@ -517,8 +517,7 @@ Long-term work; do one small step at a time, with tests first, and never mixed w
 
 ### E9. Types beyond `src/core`
 - **Status:** planned · **Priority:** later
-- **Goal:** mypy covers core-facing tests and Qt-free UI contracts, then controllers; run a
-  POSIX-platform pass besides `win32` (46 platform-specific errors today in six files); replace `dict[str, Any]` internal contracts with dataclasses or `TypedDict`.
+- **Goal:** mypy covers core-facing tests and Qt-free UI contracts, then controllers; replace `dict[str, Any]` internal contracts with dataclasses or `TypedDict`.
 - **Was:** S05 (audit).
 
 ### E11. Pull-request checks
@@ -541,13 +540,6 @@ Long-term work; do one small step at a time, with tests first, and never mixed w
 - **Goal:** the screenshot check is informational. Before it blocks (main pages only, after two or three releases),
   compare regions or crops of key controls, not a mean over sampled pixels (which can miss a clipped label).
 - **Was:** P1 #13, R16.
-
-### E16. Settings round-trip gaps
-- **Status:** planned · **Priority:** later
-- **Goal:** `tests/test_settings_roundtrip.py` covers apply, save, apply (every quality preset, a stale preset name, every
-  saved key known to `validate_settings`); still missing: the GUI persistence of queue limits (the export round trip is
-  tested).
-- **Was:** ledger P02, P03, P06, P07, P04.
 
 ## D. Documentation
 

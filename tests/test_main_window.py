@@ -792,6 +792,25 @@ class MainWindowBatch8Tests(unittest.TestCase):
         self.assertEqual(raw_options.active_text(), "")
         self.assertEqual(win.settings["ui_level"], "advanced")
 
+    def test_queue_limits_survive_save_and_apply(self):
+        """E16: the parallel-download counts, the speed limit and the custom speed come back after save and apply."""
+        win = self.win
+        queue = win.queue_widget
+        queue.concurrency_spin.setValue(3)
+        queue.per_domain_spin.setValue(2)
+        queue.speed_limit_combo.setCurrentIndex(1)
+        saved = win._current_settings_dict()
+        self.assertEqual(saved["max_concurrent_downloads"], 3)
+        self.assertEqual(saved["max_concurrent_per_domain"], 2)
+        queue.concurrency_spin.setValue(1)
+        queue.per_domain_spin.setValue(1)
+        queue.speed_limit_combo.setCurrentIndex(0)
+        win._apply_window_level_settings(dict(saved))
+        again = win._current_settings_dict()
+        for key in ("max_concurrent_downloads", "max_concurrent_per_domain", "speed_limit", "custom_speed"):
+            self.assertEqual(again[key], saved[key], key)
+        self.assertEqual(win.queue_manager.max_concurrent_per_domain, 2)
+
     def test_advanced_options_ok_keeps_selected_profile(self):
         win = self.win
         combo = win.download_preset_combo

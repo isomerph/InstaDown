@@ -12,11 +12,11 @@ def system_prefers_dark() -> bool | None:
         if system == "Windows":
             import winreg
 
-            key = winreg.OpenKey(
-                winreg.HKEY_CURRENT_USER,
+            key = winreg.OpenKey(  # type: ignore[attr-defined,unused-ignore]
+                winreg.HKEY_CURRENT_USER,  # type: ignore[attr-defined,unused-ignore]
                 r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
             )
-            value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
+            value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")  # type: ignore[attr-defined,unused-ignore]
             return value == 0
         if system == "Darwin":
             import subprocess

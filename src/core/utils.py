@@ -131,7 +131,7 @@ def get_app_install_dir() -> str:
 # call sites can spread it unconditionally.
 def _subprocess_creation_flags() -> dict:
     if platform.system() == "Windows":
-        return {"creationflags": subprocess.CREATE_NO_WINDOW}
+        return {"creationflags": subprocess.CREATE_NO_WINDOW}  # type: ignore[attr-defined,unused-ignore]
     return {}
 
 
@@ -495,7 +495,7 @@ def reveal_file(path: str) -> None:
                     timeout=15,
                 )
             else:
-                os.startfile(folder)  # noqa: S606 - folder, not a file
+                os.startfile(folder)  # noqa: S606 - folder, not a file  # type: ignore[attr-defined,unused-ignore]
         elif system == "Darwin":
             if os.path.isfile(target):
                 subprocess.run(["open", "-R", target], check=False, timeout=15)
@@ -513,7 +513,7 @@ def _open_with_default_handler(path: str) -> None:
     system = platform.system()
     try:
         if system == "Windows":
-            os.startfile(path)  # noqa: S606 - allow-listed above
+            os.startfile(path)  # noqa: S606 - allow-listed above  # type: ignore[attr-defined,unused-ignore]
         elif system == "Darwin":
             subprocess.run(["open", path], check=False, timeout=15)
         else:
@@ -565,7 +565,7 @@ def open_folder(path: str) -> None:
     system = platform.system()
     try:
         if system == "Windows":
-            os.startfile(path)  # noqa: S606 - validated not-a-file above
+            os.startfile(path)  # noqa: S606 - validated not-a-file above  # type: ignore[attr-defined,unused-ignore]
         elif system == "Darwin":
             subprocess.run(["open", path], check=False, timeout=15)
         else:
