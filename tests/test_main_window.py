@@ -30,6 +30,7 @@ from main_patch import main_patch
 from ui.toolkit import kit as motion
 from ui.toolkit import kit as theme
 from ui.toolkit import kit as ui_kit
+from ui.window.services import WindowServices
 
 app = None
 
@@ -278,14 +279,11 @@ class MainWindowLayoutTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -349,15 +347,12 @@ class MainWindowBaseFolderTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -445,15 +440,10 @@ class TorrentActivityTests(unittest.TestCase):
     def _window(self):
         from ui import main
 
-        for p in (
-            patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
-        ):
+        for p in (patch("ui.queue_view.lists_history.save_history", return_value=True),):
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         self.addCleanup(win.deleteLater)
         return win
 
@@ -485,16 +475,13 @@ class ShutdownMarkerTests(unittest.TestCase):
 
         patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=saved),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in patchers:
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         win._force_exit = True
         with (
             patch.object(win, "_should_hide_to_tray", return_value=False),
@@ -524,15 +511,12 @@ class SettingsImportWindowTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -638,15 +622,12 @@ class MainWindowTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -759,15 +740,12 @@ class MainWindowBatch8Tests(unittest.TestCase):
         cls.main = main
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -894,15 +872,14 @@ class PaletteAndRawOptionWindowTests(unittest.TestCase):
         cls.saved = []
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", side_effect=lambda s: cls.saved.append(s) or True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for pt in cls.patchers:
             pt.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(
+            services=WindowServices(lambda: {}, lambda s: cls.saved.append(s) or True, lambda: None)
+        )
         cls.win.resize(1100, 760)
         cls.win.show()
         app.processEvents()
@@ -1467,7 +1444,8 @@ class CloseBehaviorPersistenceTests(MainWindowBaseFolderTests):
         combo = self.win.close_behavior_combo
         before = combo.currentIndex()
         self.addCleanup(combo.setCurrentIndex, before)
-        with main_patch("save_settings", side_effect=lambda d: saved.append(dict(d)) or True):
+        services = WindowServices(lambda: {}, lambda d: saved.append(dict(d)) or True, lambda: None)
+        with patch.object(self.win, "services", services):
             combo.setCurrentIndex(combo.findData("quit"))
         self.assertTrue(saved, "nothing was written when the choice changed")
         self.assertEqual(saved[-1]["close_behavior"], "quit")
@@ -1489,15 +1467,12 @@ class SafetySettingsMirrorTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):

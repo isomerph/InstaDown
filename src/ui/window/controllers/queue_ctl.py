@@ -27,7 +27,6 @@ from core.base import (
     MIN_CONCURRENT_DOWNLOADS,
     __version__,
     logger,
-    save_settings,
     tr,
 )
 from ui.dialogs.dialogs import (
@@ -65,7 +64,7 @@ class QueueController:
         """Write settings immediately (they are otherwise saved on exit), so
         a rule or command you just set isn't lost if the app crashes."""
         try:
-            save_settings(self._w._current_settings_dict())
+            self._w.services.save(self._w._current_settings_dict())
         except Exception as error:  # noqa: BLE001
             logger.warning(f"Could not save settings: {error}")
 

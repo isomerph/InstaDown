@@ -14,7 +14,6 @@ from core.base import (
     SPEED_LIMIT_OPTIONS,
     __version__,
     load_ignored_urls,
-    load_settings,
     load_subscriptions,
     load_url_rules,
     tr,
@@ -26,6 +25,7 @@ from ui.system.tools import AppearanceManager
 from ui.toolkit import kit as ui_kit
 from ui.window.controllers.shell import ShellController
 from ui.window.main_support import MIN_WINDOW_SIZE, _find_app_icon_path
+from ui.window.services import WindowServices
 
 
 class ShellMixin:
@@ -40,8 +40,9 @@ class ShellMixin:
             painter.end()
         super().paintEvent(event)
 
-    def __init__(self):
+    def __init__(self, services: WindowServices | None = None):
         super().__init__()
+        self.services = services if services is not None else WindowServices()
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.resize(*self._initial_window_size())
         self.setMinimumSize(*MIN_WINDOW_SIZE)
@@ -53,7 +54,7 @@ class ShellMixin:
         _window_icon_path = _find_app_icon_path()
         if _window_icon_path is not None:
             self.setWindowIcon(QIcon(str(_window_icon_path)))
-        self.settings = load_settings()
+        self.settings = self.services.load()
         self.dark_mode: bool = self.settings.get("dark_mode", False)
         self.theme_mode: str = self.settings.get("theme_mode", "manual")
         self.appearance = AppearanceManager(self)

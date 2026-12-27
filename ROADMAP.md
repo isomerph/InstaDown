@@ -496,10 +496,13 @@ no setting that is ambiguous between global default and one download, no removed
 Long-term work; do one small step at a time, with tests first, and never mixed with a feature.
 
 ### E5. Import seams
-- **Status:** planned · **Priority:** later
+- **Status:** in progress · **Priority:** later
 - **Goal:** tests patch names on `ui/main.py` (its re-exports are listed in `__all__`) through `tests/main_patch.py`.
-  Introduce explicit service bundles (settings reader, update service, queue factory, dialogs, clock) passed into the
-  window and controllers; migrate tests area by area; then remove `main_patch` and the re-exports.
+  Done: `WindowServices` (`src/ui/window/services.py`) carries settings load, save and backup into
+  `DownloaderWindow(services=...)`; `test_main_window.py` uses it. Left: move the other 20 test files that patch
+  `load_settings`, `save_settings` and `backup_config`; then bundles for the update service, queue factory, dialogs
+  (`AdvancedOptionsDialog`, `_confirm_plain`, `run_palette`), disk-space reader (`free_disk_bytes`) and clock; when no
+  test needs `main_patch`, remove it and the re-exports.
 - **Was:** S01 (audit).
 
 ### E7. Large modules

@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
 
 from core.base import (
     SPEED_LIMIT_OPTIONS,
-    load_settings,
     logger,
     settings_diff,
     tr,
@@ -53,7 +52,7 @@ class MiscController:
             # means "keep the restored file but don't persist a UI
             # snapshot that doesn't match it".
             try:
-                self._w.settings = load_settings()
+                self._w.settings = self._w.services.load()
                 self._w._apply_window_level_settings(self._w.settings)
             except Exception as error:  # noqa: BLE001
                 logger.error(f"Failed to apply restored settings: {error}")

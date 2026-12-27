@@ -9,9 +9,7 @@ from PySide6.QtWidgets import (
 
 from core.base import (
     LOG_PATH,
-    backup_config,
     logger,
-    save_settings,
     tr,
 )
 from core.system import suppressed
@@ -91,7 +89,7 @@ class MiscMixin:
             except Exception as error:  # noqa: BLE001
                 logger.error(f"Error flushing history on exit: {error}")
 
-            if not save_settings(self._current_settings_dict()):
+            if not self.services.save(self._current_settings_dict()):
                 QMessageBox.warning(
                     self,
                     tr("Settings Not Saved", "MainWindow"),
@@ -105,7 +103,7 @@ class MiscMixin:
             if not self.queue_manager.save_state():
                 logger.error("The queue state could not be saved on exit")
                 shutdown_saved = False
-            backup_config()
+            self.services.backup()
         except Exception as e:  # noqa: BLE001
             logger.error(f"Error during shutdown: {e}")
             shutdown_saved = False
