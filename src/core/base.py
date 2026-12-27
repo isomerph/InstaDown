@@ -1791,6 +1791,7 @@ def validate_settings(raw: dict, base: dict | None = None) -> dict:
     validated["download_thumb"] = _bool_field(raw, base, "download_thumb", False)
     validated["audio_language"] = _str_field(raw, base, "audio_language", "", allow_empty=True)[:80]
     validated["queue_columns"] = _str_field(raw, base, "queue_columns", "", allow_empty=True)[:1200]
+    validated["destination_rules"] = _str_field(raw, base, "destination_rules", "", allow_empty=True)[:4000]
     validated["download_scope"] = _enum_field(raw, base, "download_scope", DOWNLOAD_SCOPES, "media")
     validated["dark_mode"] = _bool_field(raw, base, "dark_mode", False)
     validated["auto_check_ytdlp_updates"] = _bool_field(raw, base, "auto_check_ytdlp_updates", True)

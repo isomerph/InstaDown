@@ -47,6 +47,7 @@ class OptionsSettingsIO:
         self.sub_format_combo.setCurrentText(s.get("sub_format", "SRT"))
         self.folder_structure_combo.setCurrentText(s.get("folder_structure", FOLDER_STRUCTURE_OPTIONS[0]))
         self.subdirectory_extractor_check.setChecked(s.get("subdirectory_extractor", False))
+        self.destination_rules_edit.setPlainText(s.get("destination_rules", ""))
         self.direct_kind_folders_check.setChecked(bool(s.get("direct_kind_folders", False)))
         self.subdirectory_playlist_title_check.setChecked(s.get("subdirectory_playlist_title", True))
         self.filename_format_combo.setCurrentText(s.get("filename_format", "Title"))
@@ -177,6 +178,7 @@ class OptionsSettingsIO:
             "folder_structure": self.folder_structure(),
             "subdirectory_extractor": self.subdirectory_extractor(),
             "direct_kind_folders": self.direct_kind_folders(),
+            "destination_rules": self.destination_rules(),
             "subdirectory_playlist_title": self.subdirectory_playlist_title(),
             "filename_format": self.filename_format(),
             "custom_filename_template": self.custom_filename_template(),

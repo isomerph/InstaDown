@@ -437,8 +437,17 @@ class OptionsController:
         (defensive - the only path that could run before _build_ui is
         a caller that enqueues programmatically, which doesn't exist).
         """
+        from core.downloads.destination_rules import match_folder, parse_rules
         from core.downloads.services import category_folder_for
 
+        # F37: the user's own folder rules come first and work even when automatic categories are off.
+        ruled = match_folder(
+            parse_rules(self._w.options_panel.destination_rules())[0],
+            url=str(info.get("webpage_url") or info.get("original_url") or ""),
+            title=str(info.get("title") or ""),
+        )
+        if ruled:
+            return ruled
         enabled = (
             self._w.categorize_enabled_check.isChecked()
             if hasattr(self._w, "categorize_enabled_check")

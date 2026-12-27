@@ -2762,6 +2762,13 @@ def build_direct_job(panel, folder, retry_policy: dict, url: str, website: str =
         sub = kind_folder(url)
         if sub:
             folder = Path(folder) / sub
+    rules_text = getattr(panel, "destination_rules", None)
+    if rules_text is not None:
+        from core.downloads.destination_rules import match_folder, parse_rules
+
+        ruled = match_folder(parse_rules(rules_text())[0], url=url, filename=direct_filename(url))
+        if ruled:  # F37: the user's own rule beats the built-in kind folders
+            folder = Path(folder) / ruled
     options = {
         "_job_kind": DIRECT_KIND,
         "direct_folder": str(folder),
@@ -2927,6 +2934,9 @@ class SettingsPanel:
 
     def audio_language(self):
         return self._text("audio_language", "")
+
+    def destination_rules(self):
+        return str(self.s.get("destination_rules", "") or "")
 
     def proxy_policy(self):
         return self._text("proxy_policy", "auto")

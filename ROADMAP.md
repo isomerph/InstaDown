@@ -48,7 +48,7 @@ by the owner). What has shipped, and every finished task, is in `Changelog.md`; 
 2. the rest of F33 and F35 (per-download proxy override, language for presets)
    (small, high-value gaps found by the competitor audit of 2026-12-25).
 3. **U3 to U8** the UI redesign, in order, alongside the above (an immediate security exposure is never held back for the UI).
-4. **F36, F37** the `.torrent` watch folder and editable category rules, then **F4** once the owner has store accounts.
+4. **F36** the `.torrent` watch folder, the rest of **F37**, then **F4** once the owner has store accounts.
 5. **E5 to E18** engineering hardening, one small step at a time, never mixed with a feature.
 
 ---
@@ -363,14 +363,11 @@ no setting that is ambiguous between global default and one download, no removed
 - **Rules:** a watched file is size-capped and parsed as untrusted data; the existing torrent path rules apply.
 - **Was:** competitor audit 2026-12-25 (P1.8).
 
-### F37. Editable categories and destination rules
-- **Status:** planned · **Priority:** later
-- **Goal:** user-made categories, rules by site, file-name pattern or regular expression (not only the extension), a
-  default folder with categories switched off, and an optional temporary staging folder from which a file is moved to
-  its final place only after verification; "delete after success" stays a separate, visible choice.
-- **Rules:** a regular expression is length-limited and run with a time bound; destinations stay inside folders the user
-  chose (the existing path-safety checks apply).
-- **Was:** competitor audit 2026-12-25 (P1.7).
+### F37. Categories and staging folder (leftovers)
+- **Status:** partly done (folder rules by site, name, extension and regex) · **Priority:** later
+- **Goal:** user-made category names for the built-in categorising, and an optional temporary staging folder from which
+  a file is moved to its final place only after verification; "delete after success" stays a separate, visible choice.
+- **Rules:** destinations stay inside folders the user chose (the existing path-safety checks apply).
 
 ### F38. Portable in-progress jobs and IDM import
 - **Status:** planned · **Priority:** later · **Tags:** (decide)

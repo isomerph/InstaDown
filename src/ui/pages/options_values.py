@@ -112,6 +112,9 @@ class OptionsValues:
     def folder_structure(self) -> str:
         return self.folder_structure_combo.currentText()
 
+    def destination_rules(self) -> str:
+        return self.destination_rules_edit.toPlainText()
+
     def direct_kind_folders(self) -> bool:
         return self.direct_kind_folders_check.isChecked()
 

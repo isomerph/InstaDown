@@ -1853,7 +1853,8 @@ def resolve_download_folder(
         root = root / sanitize_filename(website or "Unknown")
 
     if category_folder:
-        root = root / sanitize_filename(category_folder)
+        for part in category_folder.split("/"):  # a destination rule may name a few levels ("Documents/Papers")
+            root = root / sanitize_filename(part)
     return root
 
 
@@ -1887,7 +1888,8 @@ def resolve_playlist_folder(
     if subdirectory_extractor:
         root = root / sanitize_filename(website or "Unknown")
     if category_folder:
-        root = root / sanitize_filename(category_folder)
+        for part in category_folder.split("/"):
+            root = root / sanitize_filename(part)
     if subdirectory_playlist_title:
         root = root / sanitize_filename(playlist_title or "Playlist")
     return root

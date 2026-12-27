@@ -698,6 +698,26 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         grid.addWidget(self.direct_kind_folders_check, row, 0, 1, 4)
         row += 1
 
+        grid.addWidget(QLabel(tr("Folder rules:", "OptionsPanel")), row, 0)
+        self.destination_rules_edit = QPlainTextEdit()
+        self.destination_rules_edit.setPlaceholderText(
+            tr(
+                "one per line, the first match wins, e.g.\nsite example.com = Courses\nname *.pdf = Documents/Papers\next zip, rar = Archives\nregex ^S\\d\\dE\\d\\d = Shows",
+                "OptionsPanel",
+            )
+        )
+        self.destination_rules_edit.setToolTip(
+            tr(
+                "Sub-folders of the download folder chosen by site, file name, extension or pattern. They apply "
+                "even when automatic categories are off, and a bad line is ignored.",
+                "OptionsPanel",
+            )
+        )
+        self.destination_rules_edit.setAccessibleName(tr("Folder rules", "OptionsPanel"))
+        self.destination_rules_edit.setFixedHeight(72)
+        grid.addWidget(self.destination_rules_edit, row, 1, 1, 3)
+        row += 1
+
         self.subdirectory_playlist_title_check = QCheckBox(tr("Give each playlist its own subfolder", "OptionsPanel"))
         self.subdirectory_playlist_title_check.setChecked(True)
         grid.addWidget(self.subdirectory_playlist_title_check, row, 0, 1, 4)

@@ -21,6 +21,7 @@ Every saved setting acts in one of three places. This file is made by `python to
 | `include_auto_captions` | Per download |
 | `download_thumb` | Per download |
 | `download_scope` | Per download |
+| `destination_rules` | Per download |
 | `audio_language` | Per download |
 | `embed_subs` | Per download |
 | `embed_thumb_in_file` | Per download |

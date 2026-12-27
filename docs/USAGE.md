@@ -94,6 +94,18 @@ the quality list and Audio only downloads, not to the quality presets or a custo
 8K (4320p) where the site offers it. HDR names (HDR10, HDR10+, HLG, Dolby Vision) are what the site reports about a
 stream, not a check of the saved file.
 
+### Folder rules
+Advanced options > Downloads > **Folder rules** picks a sub-folder of the download folder, one rule per line, first match wins:
+
+    site example.com = Courses
+    name *.pdf = Documents/Papers
+    ext zip, rar = Archives
+    regex ^S\d\dE\d\d = Shows
+
+`site` covers subdomains, `name` is a wildcard on the title or file name, `regex` is searched in the first 300
+characters. Rules work even when automatic categories are off and beat the sort-by-file-type folders. A folder is
+relative to the download folder (no `..`, no drive letters, at most four levels); a line that is not valid is ignored.
+
 ### Proxy policy and per-site rules
 Advanced options > Network > **Proxy policy** says what a download does with the proxy: *Automatic* (a proxy you set is
 required; none means direct, as before), *Direct only*, *Proxy required*, *Direct first, then proxy* or *Proxy first,
