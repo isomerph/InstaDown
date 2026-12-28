@@ -50,7 +50,7 @@ class ShellMixin:
         # Every child dialog inherits this icon through Qt's default,
         # but setting it on the main window makes the assignment
         # explicit and works even when DownloaderWindow is created
-        # outside main() (tests, ui_screenshot.py).
+        # outside main() (tests, tests/screenshots.py).
         _window_icon_path = _find_app_icon_path()
         if _window_icon_path is not None:
             self.setWindowIcon(QIcon(str(_window_icon_path)))

@@ -41,18 +41,15 @@ from ui.pages.stats_dashboard import (  # noqa: E402,F401 (moved out of this fil
     _short_week_label,
 )
 from ui.system.qt_bridge import (  # noqa: E402,F401 (moved out of this file; still importable from here)
-    FAKE_CHECK_RESULT,
     ApiController,
     GuiInvoker,
     QtScheduler,
     QueueManagerAdapter,
     WindowBackend,
-    _parse_size,
     _scheduler,
     init_scheduler,
     install_qt_translator,
     run_in_background,
-    screenshot_main,
 )
 from ui.toolkit.appearance import (  # noqa: E402,F401 (moved out of this file; still importable from here)
     _BACKDROP,
@@ -91,8 +88,8 @@ from ui.toolkit.ui_gallery import (  # noqa: E402,F401 (moved out of this file; 
 )
 
 if __name__ == "__main__":
-    # Developer scripts: `python tools.py gallery` or `python tools.py screenshot [...]`.
-    _commands = {"gallery": gallery_main, "screenshot": screenshot_main}
+    # Developer script: `python tools.py gallery`. (Page screenshots: `tests/screenshots.py`.)
+    _commands = {"gallery": gallery_main}
     if len(sys.argv) < 2 or sys.argv[1] not in _commands:
-        sys.exit("usage: python tools.py {gallery|screenshot} [args]")
+        sys.exit("usage: python tools.py gallery [args]")
     sys.exit(_commands[sys.argv[1]]([sys.argv[0]] + sys.argv[2:]))
