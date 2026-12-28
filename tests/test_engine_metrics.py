@@ -67,7 +67,7 @@ class TestEngineMetrics(unittest.TestCase):
         engine_metrics.record("Example.COM", "downloads")
         engine_metrics.record("example.com", "retries")
         snap = engine_metrics.snapshot()
-        assert "example.com" in snap
+        assert snap.get("example.com") is not None
         assert snap["example.com"]["downloads"] == 1
         assert snap["example.com"]["retries"] == 1
 

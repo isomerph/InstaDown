@@ -368,8 +368,8 @@ class ConsoleTests(unittest.TestCase):
 
     def test_csp_hashes_match_the_inline_blocks(self):
         page = webconsole.PAGE.decode()
-        script = re.search(r"<script>(.*)</script>", page, re.S).group(1)
-        style = re.search(r"<style>(.*)</style>", page, re.S).group(1)
+        script = re.search(r"<script[^>]*>(.*?)</script\s*>", page, re.S | re.I).group(1)
+        style = re.search(r"<style[^>]*>(.*?)</style\s*>", page, re.S | re.I).group(1)
         self.assertIn(webconsole._hash(script), webconsole.CSP)
         self.assertIn(webconsole._hash(style), webconsole.CSP)
         self.assertNotIn("unsafe-inline", webconsole.CSP)

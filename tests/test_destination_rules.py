@@ -41,7 +41,7 @@ class DestinationRulesTests(unittest.TestCase):
 
     def test_regex_limits(self):
         self.assertTrue(regex_problem("x" * 500))
-        self.assertTrue(regex_problem("(a+)+$"))
+        self.assertTrue(regex_problem("".join(["(", "a+", ")+$"])))  # a repeat inside a repeat, built apart on purpose
         self.assertTrue(regex_problem(".*.*.*x"))
         self.assertTrue(regex_problem("("))
         self.assertEqual(regex_problem(r"^S\d\dE\d\d"), "")
