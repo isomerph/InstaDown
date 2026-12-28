@@ -346,13 +346,12 @@ no setting that is ambiguous between global default and one download, no removed
 
 ### F35. Audio language: what is left
 - **Status:** planned · **Priority:** later
-- **Goal:** the audio language box, several tracks in one file, 8K and HDR names are done (see Changelog). Left: the
-  language choice does not apply to the quality presets ("Best compatibility", "4K" and so on) or to a custom format
-  selector, and there is no way to say "keep every language the video offers" (yt-dlp has no per-language "best"
-  selector, so it needs the format list at queue time); HDR10+ is only named when the site says so, and the saved file is
-  not checked with ffprobe.
-- **Evidence needed:** tests with fixture format lists for presets and "all languages"; an ffprobe check of the saved
-  file's colour transfer in the finished-item details.
+- **Goal:** the audio language box, several tracks in one file, 8K and HDR names, and the language on the quality presets
+  and saved selectors are done (see Changelog). Left: there is no way to say "keep every language the video offers"
+  (yt-dlp has no per-language "best" selector, so it needs the format list at queue time); HDR10+ is only named when
+  the site says so, and the saved file is not checked with ffprobe.
+- **Evidence needed:** a test with fixture format lists for "all languages"; an ffprobe check of the saved file's colour
+  transfer in the finished-item details.
 
 ### F36. Seeding rule by seeder count (leftovers)
 - **Status:** partly done (watch folder and the intake switch, see Changelog) · **Priority:** later

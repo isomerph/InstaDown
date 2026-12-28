@@ -255,3 +255,36 @@ class RealMergeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PresetLanguageTests(unittest.TestCase):
+    def test_presets_get_the_language_with_the_plain_selector_as_fallback(self):
+        from core.constants import QUALITY_PRESET_MAP
+        from core.downloads.format_selection import apply_audio_languages as apply
+
+        self.assertEqual(
+            apply(QUALITY_PRESET_MAP["Best quality"], ["en"]),
+            "bestvideo+bestaudio[language^=en]/bestvideo+bestaudio/best",
+        )
+        out = apply(QUALITY_PRESET_MAP["Best compatibility"], ["en"])
+        self.assertTrue(out.startswith("bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[language^=en][ext=m4a]/"))
+        self.assertTrue(out.endswith("/" + QUALITY_PRESET_MAP["Best compatibility"]))
+        self.assertNotIn("/best[ext=mp4]/bestvideo", out)  # a single stream is not tried before the fallback
+        self.assertEqual(
+            apply("bestvideo+bestaudio/best", ["en", "de"]),
+            "bestvideo+bestaudio[language^=en]+bestaudio[language^=de]/bestvideo+bestaudio/best",
+        )
+
+    def test_nothing_to_narrow_means_no_change(self):
+        from core.downloads.format_selection import apply_audio_languages as apply
+
+        for selector in ("best", "137", "bestvideo[height<=720]", "", "(bv+ba)/b"):
+            self.assertEqual(apply(selector, ["en"]), selector)
+        self.assertEqual(apply("bv+ba", []), "bv+ba")
+        self.assertEqual(apply("bv*+ba/b", ["fr"]), "bv*+bestaudio[language^=fr]/bv*+ba/b")
+
+    def test_the_selector_reaches_the_download_options(self):
+        opts = build_media_options(
+            SettingsPanel({"audio_language": "ja"}), "Best", format_selector_override="bestvideo+bestaudio/best"
+        )
+        self.assertEqual(opts["format"], "bestvideo+bestaudio[language^=ja]/bestvideo+bestaudio/best")

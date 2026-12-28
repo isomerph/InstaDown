@@ -419,7 +419,9 @@ def build_media_options(
     audio_languages = clean_audio_languages(getattr(panel, "audio_language", lambda: "")())
     if panel.media_type() == "video":
         if format_selector_override:
-            options["format"] = format_selector_override
+            from core.downloads.format_selection import apply_audio_languages
+
+            options["format"] = apply_audio_languages(format_selector_override, audio_languages)
         elif video_format_info:
             fmt_id = video_format_info["format_id"]
             if video_format_info["needs_audio"]:

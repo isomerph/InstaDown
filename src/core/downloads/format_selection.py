@@ -468,6 +468,27 @@ def clean_audio_languages(value) -> list[str]:
     return seen[:8]
 
 
+_AUDIO_TOKEN = re.compile(r"(?<![\w\-\[=])(bestaudio|ba)(?=$|[\[+/)\s])")
+
+
+def apply_audio_languages(selector: str, languages: list[str]) -> str:
+    """F35: a ready-made selector (a quality preset, a saved selector) restricted to the wanted audio language(s).
+
+    Every ``bestaudio`` in it gets a language filter, and the unchanged selector stays as the fallback, so a video
+    that does not offer the language is downloaded as before instead of failing. A selector without an audio part
+    (a single combined stream) is returned as it is."""
+    selector = str(selector or "")
+    if not languages or not _AUDIO_TOKEN.search(selector):
+        return selector
+    wanted = "+".join(f"bestaudio[language^={lang}]" for lang in languages)
+    if "(" in selector:  # grouping: too intricate to rewrite safely, leave it alone
+        return selector
+    # Only the alternatives that merge a separate audio stream are narrowed; the single-stream ones ("best") have
+    # no audio choice, and the whole unchanged selector stays as the fallback.
+    narrowed = [_AUDIO_TOKEN.sub(lambda m: wanted, part) for part in selector.split("/") if _AUDIO_TOKEN.search(part)]
+    return "/".join([*narrowed, selector])
+
+
 def video_format_selector(
     quality_value: str,
     fps: int | None = None,
