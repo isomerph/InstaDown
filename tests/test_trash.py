@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import quote
 
 import _testkit  # noqa: F401
 from core.downloads.partial_files import PartialFiles
@@ -36,7 +37,7 @@ class TrashTests(unittest.TestCase):
         self.assertEqual(moved.read_text(), "x")
         info = (self.home / "share" / "Trash" / "info" / "a b.part.trashinfo").read_text()
         self.assertIn("[Trash Info]", info)
-        self.assertIn("Path=" + str(p.absolute()).replace(" ", "%20"), info)
+        self.assertIn("Path=" + quote(str(p.absolute()), safe="/"), info)  # a Windows path has a drive and backslashes
         self.assertIn("DeletionDate=", info)
 
     def test_a_second_file_with_the_same_name_gets_a_new_name(self):

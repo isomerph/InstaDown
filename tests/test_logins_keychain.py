@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -94,8 +95,9 @@ class KeychainTests(unittest.TestCase):
     def test_without_a_keychain_the_file_form_is_used(self):
         L.use_keyring_for_tests(None)
         L.set_login("example.com", "bob", "s3cret")
-        self.assertTrue(self.on_disk()[0]["password"].startswith("b64:"))
-        self.assertEqual(L.storage_status()[0], "file")
+        windows = sys.platform == "win32"  # there the file form is sealed with Windows data protection
+        self.assertTrue(self.on_disk()[0]["password"].startswith("dpapi:" if windows else "b64:"))
+        self.assertEqual(L.storage_status()[0], "dpapi" if windows else "file")
 
     def test_a_given_path_never_touches_the_keychain(self):
         other = self.dir / "other.json"
