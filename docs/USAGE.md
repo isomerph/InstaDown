@@ -107,6 +107,7 @@ characters. Rules work even when automatic categories are off and beat the sort-
 relative to the download folder (no `..`, no drive letters, at most four levels); a line that is not valid is ignored.
 
 ### Proxy policy and per-site rules
+(One download can have its own policy: right-click it in the queue > *Proxy for this download*.)
 Advanced options > Network > **Proxy policy** says what a download does with the proxy: *Automatic* (a proxy you set is
 required; none means direct, as before), *Direct only*, *Proxy required*, *Direct first, then proxy* or *Proxy first,
 then direct*. **Proxy rules per site** override it for chosen sites, one per line:

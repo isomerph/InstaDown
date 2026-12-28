@@ -1309,6 +1309,7 @@ def save_queue_state(queue_items: dict, pending_ids: list) -> bool:
                 # filter can't live on item["options"] alone.
                 "download_settings": _scrub_download_settings(item.get("download_settings")),
                 "retry_policy": item.get("retry_policy", {}),
+                "proxy_policy": str(item.get("proxy_policy") or ""),
                 "private": False,
                 # Reservation triple: needed so a restored item re-claims
                 # its title on the in-memory reservation set. Without it,
@@ -1375,6 +1376,9 @@ def migrate_queue_state(state: dict) -> dict:
             "video_id": item.get("video_id") if isinstance(item.get("video_id"), str) else None,
             "download_settings": _scrub_download_settings(item.get("download_settings")),
             "retry_policy": item.get("retry_policy") if isinstance(item.get("retry_policy"), dict) else {},
+            "proxy_policy": item.get("proxy_policy")
+            if item.get("proxy_policy") in ("direct", "required", "prefer_direct", "prefer_proxy")
+            else "",
             "private": False,
             "reserved_folder": item.get("reserved_folder") if isinstance(item.get("reserved_folder"), str) else None,
             "reserved_title": item.get("reserved_title") if isinstance(item.get("reserved_title"), str) else None,

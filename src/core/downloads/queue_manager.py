@@ -544,7 +544,7 @@ class QueueManager:
         pool = self._pool_for(tuple(item["_route_pool"])) if item.get("_route_pool") and proxy else None
         if success:
             if pool is not None:
-                pool.report_success(proxy)
+                pool.report_success(proxy, item.get("average_speed"))
             return
         if proxy is None:
             item["_direct_failures"] = item.get("_direct_failures", 0) + 1
@@ -1039,6 +1039,7 @@ class QueueManager:
         download_settings: dict | None = None,
         retry_policy: dict | None = None,
         estimated_size_bytes: int | None = None,
+        proxy_policy: str | None = None,
     ) -> str:
         from core.net.logins import adopt_url_credentials
 
@@ -1114,6 +1115,7 @@ class QueueManager:
             "video_id": video_id,
             "download_settings": dict(download_settings or {}),
             "retry_policy": dict(self.retry_policy, **(retry_policy or {})),
+            "proxy_policy": self._clean_item_policy(proxy_policy),
             # B2: rough per-item byte estimate from the tab's size_label,
             # captured at enqueue time. Used only to feed the queue-wide
             # "N GB left" figure; the real total_bytes takes over as soon
@@ -2359,6 +2361,7 @@ class QueueManager:
             video_id=old.get("video_id"),
             download_settings=old.get("download_settings"),
             retry_policy=retry_policy,
+            proxy_policy=old.get("proxy_policy"),
             estimated_size_bytes=old.get("estimated_size_bytes"),
             queue=old.get("queue"),
             auto_start=False,
@@ -2393,6 +2396,7 @@ class QueueManager:
             video_id=old.get("video_id"),
             download_settings=old.get("download_settings"),
             retry_policy=old.get("retry_policy"),
+            proxy_policy=old.get("proxy_policy"),
             estimated_size_bytes=old.get("estimated_size_bytes"),
             queue=old.get("queue"),
         )
@@ -2400,6 +2404,35 @@ class QueueManager:
     # ==================================================================
     # Priority + reordering
     # ==================================================================
+
+    @staticmethod
+    def _clean_item_policy(value) -> str:
+        from core.net.proxy_policy import POLICIES
+
+        text = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+        return text if text in POLICIES else ""
+
+    def set_item_proxy_policy(self, item_id: str, policy: str) -> bool:
+        """F33: the proxy policy of one download ("" = follow the rules and the default). It is used the next time the
+        item starts, resumes or retries; a download that is running keeps the route it has."""
+        item = self.queue_items.get(item_id)
+        if not item or item["status"] not in ("Queued", "Paused", "Failed", "Canceled"):
+            return False
+        text = str(policy or "").strip()
+        clean = self._clean_item_policy(text)
+        if text and not clean:
+            return False
+        item["proxy_policy"] = clean
+        item["_route_replan"] = True
+        item["_direct_failures"] = 0
+        item["_proxy_failures"] = 0
+        from core.net.proxy_policy import POLICY_LABELS
+
+        label = POLICY_LABELS.get(clean, "follow the rules and the default")
+        self._note(item_id, "route", f"Proxy policy for this download: {label}")
+        self.item_changed.emit(item_id)
+        self.log.emit(f"Proxy policy set to {label}: {item['title']}")
+        return True
 
     def set_item_priority(self, item_id: str, level: str) -> bool:
         if level not in PRIORITY_RANK:

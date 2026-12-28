@@ -210,6 +210,7 @@ class StateStore:
                         video_id=saved.get("video_id"),
                         download_settings=saved.get("download_settings"),
                         retry_policy=saved.get("retry_policy"),
+                        proxy_policy=saved.get("proxy_policy"),
                         reserved_folder=saved_reserved_folder,
                         reserved_title=saved_reserved_title,
                         estimated_size_bytes=saved.get("estimated_size_bytes"),

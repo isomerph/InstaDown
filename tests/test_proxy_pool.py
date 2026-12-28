@@ -139,3 +139,31 @@ class ManagerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThroughputScoreTests(unittest.TestCase):
+    def test_a_slower_proxy_is_ordered_after_a_faster_one(self):
+        pool = ProxyPool(["http://a:1", "http://b:1", "http://c:1"])
+        pool.report_success("http://a:1", 10_000_000)
+        pool.report_success("http://b:1", 1_000_000)  # a tenth of the best
+        pool.report_success("http://c:1", 8_000_000)
+        picks = [pool.pick() for _ in range(6)]
+        self.assertNotIn("http://b:1", picks)
+        self.assertEqual({"http://a:1", "http://c:1"}, set(picks))
+
+    def test_unmeasured_proxies_are_tried_and_failures_still_cool_down(self):
+        pool = ProxyPool(["http://a:1", "http://b:1"])
+        pool.report_success("http://a:1", 5_000_000)
+        self.assertIn("http://b:1", [pool.pick() for _ in range(2)])  # never measured: it gets its turn
+        pool.report_failure("http://a:1")
+        self.assertEqual({pool.pick() for _ in range(3)}, {"http://b:1"})
+
+    def test_speeds_are_smoothed_and_bad_values_ignored(self):
+        pool = ProxyPool(["http://a:1"])
+        pool.report_success("http://a:1", 1000)
+        pool.report_success("http://a:1", 2000)
+        pool.report_success("http://a:1", -5)
+        pool.report_success("http://a:1", None)
+        pool.report_success("http://other:1", 9)
+        self.assertAlmostEqual(pool.speed_of("http://a:1"), 1300.0)
+        self.assertIsNone(pool.speed_of("http://other:1"))

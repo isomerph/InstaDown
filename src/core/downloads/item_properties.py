@@ -84,6 +84,10 @@ def settings_lines(item: dict) -> list[tuple[str, str]]:
     add("Speed limit", _speed_limit(options, panel))
     proxy = item.get("_pool_proxy") or options.get("proxy")
     add("Proxy", mask_proxy(proxy) if proxy else "")
+    if item.get("proxy_policy"):
+        from core.net.proxy_policy import POLICY_LABELS
+
+        add("Proxy policy", POLICY_LABELS.get(str(item["proxy_policy"]), ""))
     add("Priority", item.get("priority"))
     add("Queue", item.get("queue"))
     add("Private", _YES if item.get("private") else "")

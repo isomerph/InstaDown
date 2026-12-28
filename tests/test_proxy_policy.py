@@ -177,6 +177,72 @@ class ManagerRouteTests(unittest.TestCase):
         self.assertIn("proxy-a.test", everything)
 
 
+class ItemOverrideTests(unittest.TestCase):
+    """F33: the per-download override from the queue item's menu."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+
+        from core import base
+
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        for name, file in (  # the saved queue must never land in the person's own data
+            ("HISTORY_PATH", "h.json"),
+            ("QUEUE_STATE_PATH", "q.json"),
+            ("CONFIG_PATH", "config.json"),
+            ("CONFIG_BACKUP_PATH", "config.json.bak"),
+        ):
+            patcher = mock.patch.object(base, name, self.dir / file)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def queued(self, default="auto"):
+        m = manager(default)
+        m.max_concurrent = 0  # nothing starts
+        item_id = m.enqueue("http://site.test/a.mp4", {"proxy": A}, "T", auto_start=False)
+        return m, item_id
+
+    def test_the_override_wins_over_the_default_and_is_on_the_timeline(self):
+        m, item_id = self.queued("required")
+        self.assertTrue(m.set_item_proxy_policy(item_id, "direct"))
+        it = m.queue_items[item_id]
+        self.assertEqual(it["proxy_policy"], "direct")
+        m._apply_route(item_id, it)
+        self.assertEqual(it["options"]["proxy"], "")
+        texts = [e["text"] for e in m.activity.events(item_id)]
+        self.assertTrue(any("Direct only" in t for t in texts), texts)
+        self.assertTrue(m.set_item_proxy_policy(item_id, ""))  # back to the rules and the default
+        self.assertEqual(it["proxy_policy"], "")
+        m._apply_route(item_id, it)
+        self.assertEqual(it["options"]["proxy"], A)
+
+    def test_unknown_policies_and_running_items_are_refused(self):
+        m, item_id = self.queued()
+        self.assertFalse(m.set_item_proxy_policy(item_id, "sometimes"))
+        self.assertFalse(m.set_item_proxy_policy("missing", "direct"))
+        m.queue_items[item_id]["status"] = "Downloading"
+        self.assertFalse(m.set_item_proxy_policy(item_id, "direct"))
+        self.assertEqual(m.queue_items[item_id]["proxy_policy"], "")
+
+    def test_the_override_survives_a_retry_and_the_saved_queue(self):
+        from core.base import load_queue_state, save_queue_state
+
+        m, item_id = self.queued()
+        m.set_item_proxy_policy(item_id, "prefer_proxy")
+        m.queue_items[item_id]["status"] = "Failed"
+        new_id = m.retry_item(item_id)
+        self.assertEqual(m.queue_items[new_id]["proxy_policy"], "prefer_proxy")
+        self.assertTrue(save_queue_state(m.queue_items, list(m.pending_ids)))
+        saved = load_queue_state()
+        self.assertEqual([i["proxy_policy"] for i in saved["items"].values()], ["prefer_proxy"])
+        m.queue_items[new_id]["proxy_policy"] = "bogus"  # a damaged file never makes an unknown policy
+        self.assertTrue(save_queue_state(m.queue_items, list(m.pending_ids)))
+        self.assertEqual([i["proxy_policy"] for i in load_queue_state()["items"].values()], [""])
+
+
 class NoDirectSocketTests(unittest.TestCase):
     """With a dead proxy the connection attempts go to the proxy and nowhere else."""
 

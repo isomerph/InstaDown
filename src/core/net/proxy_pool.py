@@ -75,6 +75,7 @@ class ProxyPool:
         self._clock = clock
         self._next = 0
         self._failed_at: dict[str, float] = {}  # proxy -> time of its last failure
+        self._speed: dict[str, float] = {}  # proxy -> smoothed bytes per second of finished downloads
         self._lock = threading.Lock()
 
     def __bool__(self) -> bool:
@@ -86,13 +87,22 @@ class ProxyPool:
                 return None
             now = self._clock()
             count = len(self.proxies)
+            usable = []
             for step in range(count):
                 index = (self._next + step) % count
                 proxy = self.proxies[index]
                 failed = self._failed_at.get(proxy)
                 if failed is None or now - failed >= self.cooldown:
-                    self._next = (index + 1) % count
-                    return proxy
+                    usable.append((index, proxy))
+            if usable:
+                # A proxy that measured less than half as fast as the best one waits behind the others; one that
+                # was never measured is tried (so it gets measured).
+                best = max((self._speed.get(p, 0.0) for _i, p in usable), default=0.0)
+                for index, proxy in usable:
+                    speed = self._speed.get(proxy)
+                    if speed is None or speed >= best / 2:
+                        self._next = (index + 1) % count
+                        return proxy
             oldest = min(self.proxies, key=lambda p: self._failed_at.get(p, 0.0))
             self._next = (self.proxies.index(oldest) + 1) % count
             return oldest
@@ -102,11 +112,19 @@ class ProxyPool:
             with self._lock:
                 self._failed_at[proxy] = self._clock()
 
-    def report_success(self, proxy: str | None) -> None:
+    def report_success(self, proxy: str | None, speed: float | None = None) -> None:
+        """A download finished through ``proxy``; ``speed`` (bytes per second) feeds the throughput score."""
         if proxy is None:
             return
         with self._lock:
             self._failed_at.pop(proxy, None)
+            if proxy in self.proxies and isinstance(speed, int | float) and speed > 0:
+                old = self._speed.get(proxy)
+                self._speed[proxy] = float(speed) if old is None else 0.7 * old + 0.3 * float(speed)
+
+    def speed_of(self, proxy: str) -> float | None:
+        with self._lock:
+            return self._speed.get(proxy)
 
     def healthy(self) -> list[str]:
         with self._lock:
