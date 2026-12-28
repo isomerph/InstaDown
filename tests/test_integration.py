@@ -12,7 +12,6 @@ _testkit.install_quiet_qt_handler()  # quiet Qt messages; imports also put src/ 
 import io
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -368,8 +367,28 @@ class ConsoleTests(unittest.TestCase):
 
     def test_csp_hashes_match_the_inline_blocks(self):
         page = webconsole.PAGE.decode()
-        script = re.search(r"<script[^>]*>(.*?)</script\s*>", page, re.S | re.I).group(1)
-        style = re.search(r"<style[^>]*>(.*?)</style\s*>", page, re.S | re.I).group(1)
+        from html.parser import HTMLParser
+
+        class Blocks(HTMLParser):  # a real parser, so any spelling of the tags a browser accepts is found
+            def __init__(self):
+                super().__init__(convert_charrefs=False)
+                self.open_tag = None
+                self.text = {"script": "", "style": ""}
+
+            def handle_starttag(self, tag, attrs):
+                self.open_tag = tag if tag in self.text else None
+
+            def handle_endtag(self, tag):
+                self.open_tag = None
+
+            def handle_data(self, data):
+                if self.open_tag:
+                    self.text[self.open_tag] += data
+
+        parser = Blocks()
+        parser.feed(page)
+        script, style = parser.text["script"], parser.text["style"]
+        self.assertTrue(script and style)
         self.assertIn(webconsole._hash(script), webconsole.CSP)
         self.assertIn(webconsole._hash(style), webconsole.CSP)
         self.assertNotIn("unsafe-inline", webconsole.CSP)
