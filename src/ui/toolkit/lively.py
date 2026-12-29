@@ -13,9 +13,9 @@ Every value follows a spring (`motion.Spring`), so a quick second click flows on
 import math
 import weakref
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QAbstractButton, QCheckBox, QPushButton
+from PySide6.QtWidgets import QAbstractButton, QCheckBox, QGraphicsEffect, QPushButton, QWidget
 
 from ui.toolkit import motion
 from ui.toolkit.kit_base import _app_closing, color, pal, rounded, theme_signal
@@ -225,6 +225,48 @@ class LivelyEffects(QObject):
         return False
 
 
+class _Slide(QGraphicsEffect):
+    """Draws its widget a little lower and see-through, by `value` (0 to 1; a spring overshoots past 1)."""
+
+    RISE = 28
+
+    def __init__(self, parent: QObject):
+        super().__init__(parent)
+        self.value = 0.0
+
+    def draw(self, painter: QPainter) -> None:
+        pixmap = self.sourcePixmap(Qt.CoordinateSystem.LogicalCoordinates, QPoint(), QGraphicsEffect.PixmapPadMode.NoPad)
+        offset = self.sourceBoundingRect(Qt.CoordinateSystem.LogicalCoordinates).topLeft().toPoint()
+        if pixmap.isNull():
+            return
+        painter.setOpacity(max(0.0, min(1.0, self.value)))
+        painter.drawPixmap(offset + QPoint(0, round((1 - self.value) * self.RISE)), pixmap)
+
+
+def play_entrance(widget: QWidget) -> None:
+    """A page that was just opened slides up into place with a small bounce. Nothing happens with motion off."""
+    if not motion.lively() or widget is None or not widget.isVisible():
+        return
+    old = widget.graphicsEffect()
+    if old is not None and not isinstance(old, _Slide):
+        return  # the page already has its own effect: leave it alone
+    effect = _Slide(widget)
+    spring = motion.Spring(effect, 0.0)
+
+    def moved() -> None:
+        effect.value = spring.value
+        effect.update()
+        if not spring.running:
+            try:
+                widget.setGraphicsEffect(None)
+            except RuntimeError:
+                pass  # the page was deleted meanwhile
+
+    spring._on_value = moved
+    widget.setGraphicsEffect(effect)
+    spring.to(1.0)
+
+
 STATUS_TINT = {
     "downloading": "accent",
     "done": "success",
@@ -256,4 +298,4 @@ def card_fill(status: str, hover: float, opened: float, palette: dict) -> QColor
     return _mix(base, color(palette["accent"]), 0.05 * hover + 0.1 * opened)
 
 
-__all__ = ["LivelyEffects", "button_colours", "card_fill", "card_shape", "lively_qss"]
+__all__ = ["LivelyEffects", "button_colours", "card_fill", "card_shape", "lively_qss", "play_entrance"]

@@ -44,6 +44,7 @@ from ui.queue_view.lists import HistoryWidget, QueueWidget
 from ui.toolkit import kit as icons
 from ui.toolkit import kit as ui_kit
 from ui.toolkit.kit import FadeStack, FlowLayout, NavRailDelegate, NavRailList, UrlDropTextEdit
+from ui.toolkit.lively import play_entrance
 from ui.window.main_parts import _NAV_ITEMS
 from ui.window.main_support import _muted
 
@@ -299,6 +300,7 @@ class PagesController:
 
         self._w.nav_list.currentRowChanged.connect(self._w.pages.setCurrentIndex)
         self._w.nav_list.currentRowChanged.connect(self._update_page_title)
+        self._w.pages.currentChanged.connect(lambda _i: play_entrance(self._w.pages.currentWidget()))
         self._w._show_page("download")
         self._update_page_title(self._w.nav_list.currentRow())
 

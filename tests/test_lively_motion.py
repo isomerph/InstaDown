@@ -314,3 +314,36 @@ class AddFabTests(unittest.TestCase):
         motion.set_lively(False)
         fab.sync()
         self.assertFalse(fab.isVisible())
+
+
+class PageEntranceTests(unittest.TestCase):
+    def setUp(self):
+        os.environ["MD_REDUCED_MOTION"] = "0"
+        motion.reset_cache()
+        self.addCleanup(
+            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
+        )
+
+    def test_entrance_slides_in_then_removes_its_effect(self):
+        from PySide6.QtWidgets import QLabel
+
+        from ui.toolkit.lively import _Slide, play_entrance
+
+        page = QLabel("page")
+        page.resize(200, 100)
+        page.show()
+        self.addCleanup(page.deleteLater)
+        motion.set_lively(False)
+        play_entrance(page)
+        self.assertIsNone(page.graphicsEffect())
+        motion.set_lively(True)
+        play_entrance(page)
+        self.assertIsInstance(page.graphicsEffect(), _Slide)
+        self.assertFalse(page.grab().isNull())
+        import time
+
+        deadline = time.monotonic() + 5
+        while page.graphicsEffect() is not None and time.monotonic() < deadline:
+            _app.processEvents()
+            time.sleep(0.01)
+        self.assertIsNone(page.graphicsEffect(), "the effect is removed once the spring settles")
