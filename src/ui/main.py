@@ -225,6 +225,9 @@ def main() -> None:
     from ui.toolkit.kit import ButtonEffects, install_accessibility_namer
 
     ButtonEffects.install(app)
+    from ui.toolkit.lively import LivelyEffects
+
+    LivelyEffects.install(app)
     install_accessibility_namer(app)
     install_menu_style(app)
     install_screen_fit(app)

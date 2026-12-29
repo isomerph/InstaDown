@@ -170,6 +170,8 @@ class StateLayerOverlay(QWidget):
         button = getattr(self, "_button", None)
         if button is None or not hasattr(self, "_ripple_alpha") or not button.isEnabled():
             return
+        if button.property("morphing"):
+            return  # lively motion draws the whole face itself (ui/toolkit/lively.py)
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         base = self._content_color()
         painter = QPainter(self)

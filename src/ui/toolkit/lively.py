@@ -1,0 +1,228 @@
+"""Lively motion: springy, shape-changing buttons and check boxes (the "Lively motion" setting, off by default).
+
+One application-wide filter attaches a small helper to every push button that has a style variant and to every check
+box. While the setting is off the helpers do nothing and Qt draws the widgets as usual. While it is on, they draw the
+widget themselves:
+
+* a button grows a little under the pointer, squeezes to a sharp-cornered shape while pressed, and a toggled-on button
+  turns into a more rectangular, accent-coloured shape than its pill-shaped neighbours;
+* a check box turns from an outlined square into a filled, rounder shape while the tick draws itself.
+
+Every value follows a spring (`motion.Spring`), so a quick second click flows on from the first."""
+
+import math
+import weakref
+
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+from PySide6.QtWidgets import QAbstractButton, QCheckBox, QPushButton
+
+from ui.toolkit import motion
+from ui.toolkit.kit_base import _app_closing, color, pal, rounded, theme_signal
+
+VARIANTS = ("accent", "tonal", "danger", "text")
+MARGIN = 3.0  # room for the hover growth inside the widget's own rectangle
+
+
+def _mix(a: QColor, b: QColor, t: float) -> QColor:
+    t = max(0.0, min(1.0, t))
+    return QColor(
+        round(a.red() + (b.red() - a.red()) * t),
+        round(a.green() + (b.green() - a.green()) * t),
+        round(a.blue() + (b.blue() - a.blue()) * t),
+        round(a.alpha() + (b.alpha() - a.alpha()) * t),
+    )
+
+
+def button_colours(variant: str, hovered: bool, palette: dict) -> tuple[QColor, QColor]:
+    """(fill, text) of a push button at rest."""
+    if variant == "accent":
+        return color(palette["accent_hover"] if hovered else palette["accent"]), color(palette["accent_fg"])
+    if variant == "danger":
+        return color(palette.get("danger_hover", palette["danger"]) if hovered else palette["danger"]), color(
+            palette["bg"]
+        )
+    if variant == "text":
+        return (color(palette["secondary_container"], 0.5 if hovered else 0.0)), color(palette["accent"])
+    return color(palette["container"] if hovered else palette["secondary_container"]), color(
+        palette["on_secondary_container"]
+    )
+
+
+class _Morph(QObject):
+    """The springs of one widget, and its drawing while Lively motion is on."""
+
+    def __init__(self, widget: QAbstractButton):
+        super().__init__(widget)
+        self._w = weakref.ref(widget)
+        update = widget.update
+        self.hover = motion.Spring(self, 0.0, update)
+        self.press = motion.Spring(self, 0.0, update)
+        self.on = motion.Spring(self, 1.0 if widget.isChecked() else 0.0, update)
+        widget.installEventFilter(self)
+        widget.setProperty("morphing", True)
+        widget.toggled.connect(self._toggled)
+        theme_signal().connect(widget.update)
+
+    def _toggled(self, checked: bool) -> None:
+        self.on.to(1.0 if checked else 0.0)
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if _app_closing():
+            return False
+        kind = event.type()
+        if kind == QEvent.Type.Enter:
+            self.hover.to(1.0)
+        elif kind == QEvent.Type.Leave:
+            self.hover.to(0.0)
+            self.press.to(0.0)
+        elif kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            self.press.to(1.0)
+        elif kind in (QEvent.Type.MouseButtonRelease, QEvent.Type.Hide):
+            self.press.to(0.0)
+        elif kind == QEvent.Type.Paint and motion.lively() and obj.isEnabled():
+            if isinstance(obj, QCheckBox):
+                self._paint_check(obj)
+                return True
+            if isinstance(obj, QPushButton):
+                self._paint_button(obj)
+                return True
+        return False
+
+    # -- push button -------------------------------------------------------------------------------------------
+
+    def _paint_button(self, w: QPushButton) -> None:
+        palette = pal()
+        p = QPainter(w)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        variant = str(w.property("variant") or "tonal")
+        on = max(0.0, self.on.value)
+        press = max(0.0, self.press.value)
+        hover = max(0.0, min(1.0, self.hover.value))
+        fill, ink = button_colours(variant, hover > 0.5, palette)
+        if w.isCheckable() or w.property("active"):
+            accent_fill, accent_ink = color(palette["accent"]), color(palette["accent_fg"])
+            fill, ink = _mix(fill, accent_fill, on), _mix(ink, accent_ink, on)
+        centre = QPointF(w.width() / 2, w.height() / 2)
+        p.translate(centre)
+        scale = 1 + hover * 0.03 - press * 0.07
+        p.scale(scale, scale)
+        p.translate(-centre)
+        face = QRectF(w.rect()).adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
+        pill = face.height() / 2
+        radius = max(5.0, pill * (1 - 0.42 * min(on, 1.3) - 0.38 * min(press, 1.3)))
+        p.fillPath(rounded(face, radius), fill)
+        self._paint_content(p, w, face, ink)
+        p.end()
+
+    @staticmethod
+    def _paint_content(p: QPainter, w: QPushButton, face: QRectF, ink: QColor) -> None:
+        p.setFont(w.font())
+        metrics = p.fontMetrics()
+        text = w.text().replace("&", "")
+        icon = w.icon()
+        icon_size = 18 if not icon.isNull() and text else 20
+        gap = 8 if text and not icon.isNull() else 0
+        text_w = metrics.horizontalAdvance(text) if text else 0
+        total = (icon_size if not icon.isNull() else 0) + gap + text_w
+        x = face.center().x() - total / 2
+        if not icon.isNull():
+            pix = icon.pixmap(icon_size, icon_size)
+            p.drawPixmap(QPointF(x, face.center().y() - icon_size / 2), pix)
+            x += icon_size + gap
+        if text:
+            p.setPen(ink)
+            p.drawText(
+                QRectF(x, face.top(), text_w + 2, face.height()),
+                int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
+                text,
+            )
+
+    # -- check box ---------------------------------------------------------------------------------------------
+
+    def _paint_check(self, w: QCheckBox) -> None:
+        palette = pal()
+        p = QPainter(w)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        size = 22.0
+        indicator = QRectF(2, (w.height() - size) / 2, size, size)
+        p.setFont(w.font())
+        p.setPen(color(palette["fg"]))
+        label = QRectF(indicator.right() + 8, 0, max(0.0, w.width() - indicator.right() - 8), w.height())
+        p.drawText(label, int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), w.text().replace("&", ""))
+        s = self.on.value
+        t = max(0.0, min(1.0, s))
+        centre = indicator.center()
+        p.save()
+        p.translate(centre)
+        p.rotate(math.degrees(-0.5 * math.sin(t * math.pi)))  # tilts while changing, upright at rest
+        pop = 1 + (s - t) * 0.8 + math.sin(t * math.pi) * 0.25 + max(0.0, self.hover.value) * 0.05
+        p.scale(pop, pop)
+        box = QRectF(-size / 2 + 1.5, -size / 2 + 1.5, size - 3, size - 3)
+        radius = box.height() * (0.25 + 0.3 * t)
+        off = color(palette.get("outline", palette["muted"]))
+        on_colour = color(palette["accent"])
+        edge = _mix(off, on_colour, t)
+        if t > 0.5:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(edge)
+        else:
+            p.setPen(QPen(edge, 2))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRoundedRect(box, radius, radius)
+        if t > 0.02:
+            unit = box.width() / 20
+            tick = QPainterPath()
+            tick.moveTo(box.left() + 5 * unit, box.top() + 10.5 * unit)
+            tick.lineTo(box.left() + 8.8 * unit, box.top() + 14.2 * unit)
+            tick.lineTo(box.left() + 15.5 * unit, box.top() + 6.5 * unit)
+            shown = QPainterPath()
+            shown.moveTo(tick.pointAtPercent(0))
+            steps = max(2, int(t * 24))
+            for i in range(1, steps + 1):
+                shown.lineTo(tick.pointAtPercent(t * i / steps))
+            pen = QPen(color(palette["accent_fg"]), max(2.0, size * 0.13))
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            p.setPen(pen)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawPath(shown)
+        p.restore()
+        p.end()
+
+
+class LivelyEffects(QObject):
+    """Application-wide filter that attaches a `_Morph` to variant buttons and check boxes when first shown."""
+
+    _instance: "LivelyEffects | None" = None
+
+    @classmethod
+    def install(cls, app) -> "LivelyEffects":
+        if cls._instance is None:
+            cls._instance = cls(app)
+            app.installEventFilter(cls._instance)
+        return cls._instance
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        try:
+            if event.type() == QEvent.Type.Show and not _app_closing() and self._wanted(obj):
+                if obj.findChild(_Morph, options=Qt.FindChildOption.FindDirectChildrenOnly) is None:
+                    _Morph(obj)
+        except RuntimeError:
+            pass  # widget deleted underneath us
+        return False
+
+    @staticmethod
+    def _wanted(obj) -> bool:
+        if isinstance(obj, QCheckBox):
+            return obj.property("morph") is not False
+        if isinstance(obj, QPushButton):
+            return (
+                obj.property("morph") is not False
+                and str(obj.property("variant") or "") in VARIANTS
+                and obj.menu() is None
+            )
+        return False
+
+
+__all__ = ["LivelyEffects", "button_colours"]

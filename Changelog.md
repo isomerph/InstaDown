@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- "Lively motion" (off by default): buttons grow under the pointer, squeeze when pressed and take a more rectangular accent shape when toggled on; check boxes turn from an outline into a filled shape while the tick draws itself; switch thumbs stretch while they travel.
 - New setting "Lively motion" (Colour and effects, off by default) with the groundwork for springy controls and a shape-changing busy indicator. Nothing changes on screen yet unless it is turned on.
 - Updated rapidfuzz to 4.0.1, texttable to 1.7.6 and playwright (build tools only) to 1.66.1; none of them is called from the app code, so nothing changes for users.
 - Torrents: when the DHT finds no node for 90 seconds, the event log now says why (usually UDP on the listen port is blocked) instead of only showing "DHT 0 nodes".

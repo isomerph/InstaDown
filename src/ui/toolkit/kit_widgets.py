@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.safe import clamp_pct
+from ui.toolkit import motion
 
 # Former module names. Call sites such as `icons.pixmap(...)` read the same as before the merge.
 from ui.toolkit.icons import icons
@@ -549,9 +550,11 @@ class Switch(QAbstractButton):
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self._pos = Tween(self, 1.0 if checked else 0.0, self.update, "spring")
         self._hover = Tween(self, 0.0, self.update, "fast")
+        self._spring = motion.Spring(self, 1.0 if checked else 0.0, self.update)
         if checked:
             self.setChecked(True)
         self.toggled.connect(lambda on: self._pos.to(1.0 if on else 0.0))
+        self.toggled.connect(lambda on: self._spring.to(1.0 if on else 0.0))
         ui_kit.theme_changed().connect(self.update)
 
     def sizeHint(self) -> QSize:  # noqa: N802
@@ -567,7 +570,10 @@ class Switch(QAbstractButton):
 
     def paintEvent(self, _event) -> None:  # noqa: N802
         palette = pal()
-        p = max(0.0, min(1.0, self._pos.value))
+        lively = motion.lively()
+        raw = self._spring.value if lively else self._pos.value
+        p = max(0.0, min(1.0, raw))
+        stretch = math.sin(p * math.pi) * 8 if lively else 0.0  # the thumb stretches while it travels
         alpha = 1.0 if self.isEnabled() else STATE["disabled_content"]
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
@@ -585,7 +591,7 @@ class Switch(QAbstractButton):
         painter.drawRoundedRect(track, 12, 12)
         # Thumb grows from 16 (off) to 24 (on) and slides.
         diameter = 16 + 8 * p + (2 if self.isDown() else 0)
-        cx = track.left() + 12 + (track.width() - 24) * p
+        cx = track.left() + 12 + (track.width() - 24) * (raw if lively else p)
         cy = track.center().y()
         if self._hover.value > 0.01 and self.isEnabled():
             halo = color(palette["accent"] if on else palette["fg"], STATE["hover"] * self._hover.value)
@@ -594,7 +600,14 @@ class Switch(QAbstractButton):
             painter.drawEllipse(QPointF(cx, cy), 20, 20)
         painter.setPen(Qt.NoPen)
         painter.setBrush(color(palette["accent_fg"] if on else palette.get("outline", palette["muted"]), alpha))
-        painter.drawEllipse(QPointF(cx, cy), diameter / 2, diameter / 2)
+        if stretch > 0.5:
+            painter.drawRoundedRect(
+                QRectF(cx - diameter / 2 - stretch * 0.4, cy - diameter / 2, diameter + stretch, diameter),
+                diameter / 2,
+                diameter / 2,
+            )
+        else:
+            painter.drawEllipse(QPointF(cx, cy), diameter / 2, diameter / 2)
         if p > 0.5:
             painter.setOpacity((p - 0.5) * 2)
             painter.drawPixmap(QPointF(cx - 7, cy - 7), icons.pixmap("check", palette["accent"], 14, 3))

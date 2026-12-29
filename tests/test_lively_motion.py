@@ -79,3 +79,94 @@ class LivelyMotionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LivelyWidgetTests(unittest.TestCase):
+    def setUp(self):
+        os.environ["MD_REDUCED_MOTION"] = "0"
+        motion.reset_cache()
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        os.environ.pop("MD_REDUCED_MOTION", None)
+        motion.set_lively(False)
+        motion.reset_cache()
+
+    def _shown(self, widget):
+        from ui.toolkit.lively import LivelyEffects
+
+        LivelyEffects.install(_app)
+        widget.show()
+        _app.processEvents()
+        self.addCleanup(widget.deleteLater)
+        return widget
+
+    def test_variant_button_and_check_box_get_a_helper_but_menu_and_plain_buttons_do_not(self):
+        from PySide6.QtWidgets import QCheckBox, QMenu, QPushButton
+
+        from ui.toolkit.lively import _Morph
+
+        tonal = QPushButton("Pause")
+        tonal.setProperty("variant", "tonal")
+        plain = QPushButton("Plain")
+        with_menu = QPushButton("Menu")
+        with_menu.setProperty("variant", "tonal")
+        with_menu.setMenu(QMenu(with_menu))
+        check = QCheckBox("Option")
+        for w in (tonal, plain, with_menu, check):
+            self._shown(w)
+        has = lambda w: w.findChild(_Morph) is not None  # noqa: E731
+        self.assertEqual([has(w) for w in (tonal, plain, with_menu, check)], [True, False, False, True])
+
+    def test_drawing_works_with_the_setting_off_and_on(self):
+        from PySide6.QtWidgets import QCheckBox, QPushButton
+
+        button = QPushButton("Pause")
+        button.setProperty("variant", "accent")
+        button.setCheckable(True)
+        check = QCheckBox("Embed thumbnail")
+        for w in (button, check):
+            self._shown(w)
+        for lively in (False, True):
+            motion.set_lively(lively)
+            for w in (button, check):
+                w.setChecked(not w.isChecked())
+                self.assertFalse(w.grab().isNull())
+
+    def test_pressed_button_squeezes_and_the_selected_one_changes_shape(self):
+        from PySide6.QtCore import QEvent, QPointF, Qt
+        from PySide6.QtGui import QMouseEvent
+        from PySide6.QtWidgets import QPushButton
+
+        from ui.toolkit.lively import _Morph
+
+        motion.set_lively(True)
+        button = QPushButton("Pause")
+        button.setProperty("variant", "tonal")
+        button.setCheckable(True)
+        self._shown(button)
+        morph = button.findChild(_Morph)
+        press = QMouseEvent(
+            QEvent.Type.MouseButtonPress,
+            QPointF(5, 5),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        morph.eventFilter(button, press)
+        self.assertEqual(morph.press.target, 1.0)
+        button.setChecked(True)
+        self.assertEqual(morph.on.target, 1.0)
+
+    def test_switch_thumb_overshoots_only_when_lively(self):
+        from ui.toolkit.kit_widgets import Switch
+
+        motion.set_lively(False)
+        off = Switch(False)
+        off.setChecked(True)
+        self.assertFalse(off._spring.running)
+        self.assertEqual(off._spring.value, 1.0)
+        motion.set_lively(True)
+        on = Switch(False)
+        on.setChecked(True)
+        self.assertTrue(on._spring.running)
