@@ -88,6 +88,9 @@ class ThemeController:
         except Exception:  # noqa: BLE001
             suppressed.note()
         self._w.appearance.end_fade(veil)
+        fab = getattr(self._w, "add_fab", None)
+        if fab is not None:
+            fab.sync()
 
     def _toggle_theme(self) -> None:
         self._w.theme_mode = "manual"

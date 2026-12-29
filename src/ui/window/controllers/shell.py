@@ -16,6 +16,7 @@ from core.base import (
     tr,
 )
 from core.system import suppressed
+from ui.toolkit import motion
 from ui.toolkit.kit import _extract_urls_from_mime
 from ui.window.main_parts import _NAV_ITEMS
 from ui.window.main_support import DEFAULT_WINDOW_SIZE, MIN_WINDOW_SIZE
@@ -75,6 +76,10 @@ class ShellController:
         self._w._bind_shortcuts()
 
     def _focus_url_box(self) -> None:
+        fab = getattr(self._w, "add_fab", None)
+        if fab is not None and motion.lively():  # lively motion: Ctrl+N opens the floating Add panel
+            fab.toggle()
+            return
         self._w._show_page("download")
         self._w.url_text.setFocus()
 
@@ -95,6 +100,10 @@ class ShellController:
     def _escape_current_page(self) -> None:
         """Progressive 'back out': each press undoes one level of the
         current page's state (filter -> selection -> nothing)."""
+        fab = getattr(self._w, "add_fab", None)
+        if fab is not None and fab.is_open():
+            fab.close_panel()
+            return
         current = self._w.pages.currentIndex()
         if current == self._w._nav_rows["queue"]:
             if self._w.queue_widget.filter_edit.text():

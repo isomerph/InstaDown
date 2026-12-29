@@ -275,12 +275,7 @@ no setting that is ambiguous between global default and one download, no removed
   6. *Wavy progress line* while a download runs, a flat line when paused or when motion is off.
 - **Steps** (a finished step is deleted from this list and recorded in `Changelog.md`; the whole task is retired when the
   list is empty). Reference: the owner's Flutter prototype v6 (`mdu_flutter_prototype_v6.zip`, not in the repo).
-  Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, and the side rail.
-  2. **Queue cards:** a card grows (taller, rounder, tinted) when opened and shrinks back; the percentage, speed and
-     the stat tiles (Active, Speed, Finished) count up and down with a spring; the wavy progress line with an accent
-     gradient; the item icon sits in the turning shape while running and stops when paused or finished.
-  3. **Add button and panel:** the round Add button turns its plus as it grows into the Add panel and gives a soft
-     highlight on click; Ctrl+N opens it, Escape closes it.
+  Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, the side rail, queue cards and the floating Add button (the count-up numbers and the wavy progress line already existed).
   4. **Page changes:** the page slides up a little and fades in with a bounce; queue cards enter one after another.
   5. **Search button:** a round button that stretches into the search field.
   6. **Speed graph:** a smooth, flowing area chart of the recent total speed on the Downloads page.

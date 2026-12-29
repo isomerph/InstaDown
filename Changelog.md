@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Lively motion: queue cards get rounder and more tinted under the pointer and when selected; a floating Add button grows into a "New download" panel (Ctrl+N opens it, Escape closes it); its Add button puts the links into the normal URL box.
 - Lively motion: the side rail highlight stretches and overshoots as it moves, and the icon under the pointer tilts.
 - "Lively motion" (off by default): buttons grow under the pointer, squeeze when pressed and take a more rectangular accent shape when toggled on; check boxes turn from an outline into a filled shape while the tick draws itself; switch thumbs stretch while they travel.
 - New setting "Lively motion" (Colour and effects, off by default) with the groundwork for springy controls and a shape-changing busy indicator. Nothing changes on screen yet unless it is turned on.

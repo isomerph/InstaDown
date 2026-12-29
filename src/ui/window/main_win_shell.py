@@ -349,6 +349,9 @@ class ShellMixin:
                 )
 
         self.follow_system_check.setChecked(self.theme_mode == "system")
+        from ui.window.add_fab import AddFab
+
+        self.add_fab = AddFab(self)
         self._apply_theme(self.dark_mode)
         if self.theme_mode == "system":
             self._sync_theme_with_system()
