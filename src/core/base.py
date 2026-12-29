@@ -1873,6 +1873,7 @@ def validate_settings(raw: dict, base: dict | None = None) -> dict:
     validated["fx_theme_fade"] = _bool_field(raw, base, "fx_theme_fade", True)
     validated["fx_window_fade"] = _bool_field(raw, base, "fx_window_fade", True)
     validated["lively_motion"] = _bool_field(raw, base, "lively_motion", False)
+    validated["lively_bounce"] = _int_field(raw, base, "lively_bounce", 50, min_val=0, max_val=100)
     # PART 2: layout direction. "auto" defers to Qt (which reads the
     # system locale), "ltr" / "rtl" force it. Used by main._apply_theme.
     validated["ui_layout_direction"] = _enum_field(

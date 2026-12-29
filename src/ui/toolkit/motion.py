@@ -75,6 +75,20 @@ def on_lively_changed(callback) -> None:
     _lively_listeners.append(weakref.WeakMethod(callback))
 
 
+_bounce = 50
+
+
+def set_bounce(percent: int) -> None:
+    """The "Bounciness" setting, 0 to 100: low is a firm spring, high overshoots and wobbles."""
+    global _bounce
+    _bounce = max(0, min(100, int(percent)))
+
+
+def bounce_damping() -> float:
+    """Spring damping for the current bounciness (34 at 0, 22 at the default 50, 10 at 100)."""
+    return 34.0 - 24.0 * _bounce / 100.0
+
+
 def set_lively(on: bool) -> None:
     """The "Lively motion" setting (off by default); the window sets it whenever the appearance is applied."""
     global _lively
@@ -166,7 +180,7 @@ class Spring(QObject):
         self._emit()
 
     def _advance(self) -> None:
-        self._x, self._v = spring_step(self._x, self._v, self._target, 0.016)
+        self._x, self._v = spring_step(self._x, self._v, self._target, 0.016, damping=bounce_damping())
         if spring_settled(self._x, self._v, self._target):
             self._x, self._v = self._target, 0.0
             self._timer.stop()

@@ -471,3 +471,22 @@ class PlaygroundControlTests(unittest.TestCase):
         self.assertEqual(seen[0], 3)
         rng.setRange(30, 10)
         self.assertEqual(rng.range(), (24, 24))
+
+
+class BouncinessTests(unittest.TestCase):
+    def test_bounciness_changes_damping_and_is_validated(self):
+        from core.base import validate_settings
+
+        self.assertEqual(validate_settings({})["lively_bounce"], 50)
+        self.assertEqual(validate_settings({"lively_bounce": 400})["lively_bounce"], 50)
+        self.assertEqual(validate_settings({"lively_bounce": 80})["lively_bounce"], 80)
+
+        motion.set_bounce(50)
+        self.assertAlmostEqual(motion.bounce_damping(), 22.0)
+        motion.set_bounce(100)
+        firm = motion.bounce_damping()
+        motion.set_bounce(0)
+        self.assertGreater(motion.bounce_damping(), firm)
+        motion.set_bounce(500)
+        self.assertEqual(motion.bounce_damping(), firm)
+        motion.set_bounce(50)

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QScrollArea,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -54,6 +55,7 @@ DEFAULTS = {
     "fx_theme_fade": True,
     "fx_window_fade": True,
     "lively_motion": False,
+    "lively_bounce": 50,
     "theme_preset": presets.DEFAULT_PRESET,
     "glass_strength": "bold",
     "reduce_transparency": False,
@@ -383,6 +385,7 @@ class AppearanceManager(QObject):
     def decorate(self, stylesheet: str) -> str:
         material = self.material()
         _motion.set_lively(bool(self.get("lively_motion")))
+        _motion.set_bounce(int(self.get("lively_bounce")))
         glass.set_strength(self.get("glass_strength"))
         glass.set_reduce_transparency(self.get("reduce_transparency"))
         palette = THEMES[self.theme_name()]
@@ -402,6 +405,7 @@ class AppearanceManager(QObject):
         # which dropped the taskbar icon, left old pages drawn underneath and broke the backdrop.
         # With the material set to None the window paints an opaque background itself (see ShellMixin).
         _motion.set_lively(bool(self.get("lively_motion")))
+        _motion.set_bounce(int(self.get("lively_bounce")))
         want_glass = WindowEffects.material_supported()
         if window.testAttribute(Qt.WA_TranslucentBackground) != want_glass and not window.isVisible():
             window.setAttribute(Qt.WA_TranslucentBackground, want_glass)
@@ -547,6 +551,18 @@ class AppearanceDialog(ExpressiveDialog):
             self.switches[key] = switch
             lay.addWidget(switch)
             body.addWidget(row)
+        bounce_row = QWidget()
+        bounce_lay = QHBoxLayout(bounce_row)
+        bounce_lay.setContentsMargins(0, 0, 0, 0)
+        bounce_lay.addWidget(QLabel(_tr("Bounciness (how far lively controls overshoot)")), 1)
+        self.bounce = QSlider(Qt.Orientation.Horizontal)
+        self.bounce.setRange(0, 100)
+        self.bounce.setValue(int(m.get("lively_bounce")))
+        self.bounce.setFixedWidth(180)
+        self.bounce.setAccessibleName(_tr("Bounciness"))
+        self.bounce.valueChanged.connect(lambda v: self._set("lively_bounce", int(v)))
+        bounce_lay.addWidget(self.bounce)
+        body.addWidget(bounce_row)
 
         self.add_button(_tr("Reset"), "text", on_click=self._reset)
         self.add_button(_tr("Cancel"), "text", role="reject")

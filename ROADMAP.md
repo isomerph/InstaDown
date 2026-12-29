@@ -275,12 +275,10 @@ no setting that is ambiguous between global default and one download, no removed
   6. *Wavy progress line* while a download runs, a flat line when paused or when motion is off.
 - **Steps** (a finished step is deleted from this list and recorded in `Changelog.md`; the whole task is retired when the
   list is empty). Reference: the owner's Flutter prototype v6 (`mdu_flutter_prototype_v6.zip`, not in the repo).
-  Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, the side rail, queue cards, the floating Add button, the page slide, the search button, the card entrance, the speed graph and the lively slider (the count-up numbers and the wavy progress line already existed).
+  Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, the side rail, queue cards, the floating Add button, the page slide, the search button, the card entrance, the speed graph and the lively slider, the Bounciness setting (the accent swatches are the option chips, which morph; Dark, Subtle glass and Reduce motion were already settings) (the count-up numbers and the wavy progress line already existed).
   7. **Playground elements in Settings:** the stepper, star rating and range slider exist (kit and gallery); use them
      where a setting needs one (a stepper for counts such as parallel downloads, a range slider for the schedule
      hours) and add the springy counter and the pop-out action menu.
-  8. **Style page:** accent colour swatches that morph when chosen, Dark, Subtle glass and Calm toggles, and a
-     "Bounciness" slider (spring damping) next to the Lively setting.
   9. **Swarm view:** the peers of a torrent orbiting it with data flowing in; tap a file to skip it.
   10. **Extras:** confetti of small turning shapes when a download finishes (Lively only); a slow drifting colour glow
       behind the window (Lively only, off when the window is hidden); a removal "Undo" toast; the loader in the update
