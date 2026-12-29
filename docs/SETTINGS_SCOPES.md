@@ -119,6 +119,7 @@ Every saved setting acts in one of three places. This file is made by `python to
 | `fx_theme_fade` | Whole app |
 | `fx_titlebar` | Whole app |
 | `fx_window_fade` | Whole app |
+| `lively_motion` | Whole app |
 | `ui_level` | Whole app |
 
 ## Automation

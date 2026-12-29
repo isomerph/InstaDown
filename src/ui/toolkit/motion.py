@@ -9,6 +9,7 @@ from collections.abc import Callable
 from PySide6.QtCore import (
     QEasingCurve,
     QObject,
+    QTimer,
     QVariantAnimation,
 )
 
@@ -63,6 +64,36 @@ def reduced() -> bool:
     return _cached_reduced
 
 
+_lively = False
+
+
+def set_lively(on: bool) -> None:
+    """The "Lively motion" setting (off by default); the window sets it whenever the appearance is applied."""
+    global _lively
+    _lively = bool(on)
+
+
+def lively() -> bool:
+    """True when springy, shape-changing motion should play: the setting is on and motion is not reduced."""
+    return _lively and not reduced()
+
+
+def spring_step(x: float, v: float, target: float, dt: float, stiffness: float = 380.0, damping: float = 22.0):
+    """One step of a damped spring (mass 1) toward `target`; returns the new (position, velocity).
+
+    Small fixed sub-steps keep it stable for any frame time."""
+    steps = max(1, int(dt / 0.004))
+    h = dt / steps
+    for _ in range(steps):
+        v += (stiffness * (target - x) - damping * v) * h
+        x += v * h
+    return x, v
+
+
+def spring_settled(x: float, v: float, target: float, eps: float = 0.002) -> bool:
+    return abs(target - x) < eps and abs(v) < eps
+
+
 def duration(token: str) -> int:
     """Milliseconds for a motion token ('fast', 'standard', 'emphasized', 'spring'); 0 when reduced."""
     return core.base.motion_ms(token, reduced())
@@ -71,6 +102,60 @@ def duration(token: str) -> int:
 def easing(token: str) -> QEasingCurve:
     name = core.base.MOTION_EASING.get(token, "InOutCubic")
     return QEasingCurve(getattr(QEasingCurve.Type, name))
+
+
+class Spring(QObject):
+    """Follows a target with a bouncy spring while "Lively motion" is on; otherwise it just jumps there.
+
+    Retargeting mid-flight keeps the current speed, so quick clicks flow into each other. The 16 ms timer runs only
+    while the value is moving."""
+
+    def __init__(self, parent: QObject | None = None, value: float = 0.0, on_value: Callable[[], None] | None = None):
+        super().__init__(parent)
+        self._x = float(value)
+        self._v = 0.0
+        self._target = float(value)
+        self._on_value = on_value
+        self._timer = QTimer(self)
+        self._timer.setInterval(16)
+        self._timer.timeout.connect(self._advance)
+
+    @property
+    def value(self) -> float:
+        return self._x
+
+    @property
+    def target(self) -> float:
+        return self._target
+
+    @property
+    def running(self) -> bool:
+        return self._timer.isActive()
+
+    def to(self, target: float) -> None:
+        self._target = float(target)
+        if not lively():
+            self.jump(target)
+            return
+        if not self._timer.isActive():
+            self._timer.start()
+
+    def jump(self, value: float) -> None:
+        self._timer.stop()
+        self._x = self._target = float(value)
+        self._v = 0.0
+        self._emit()
+
+    def _advance(self) -> None:
+        self._x, self._v = spring_step(self._x, self._v, self._target, 0.016)
+        if spring_settled(self._x, self._v, self._target):
+            self._x, self._v = self._target, 0.0
+            self._timer.stop()
+        self._emit()
+
+    def _emit(self) -> None:
+        if self._on_value is not None:
+            self._on_value()
 
 
 class Tween(QObject):

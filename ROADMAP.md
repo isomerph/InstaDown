@@ -258,19 +258,30 @@ no setting that is ambiguous between global default and one download, no removed
 
 ### U18. Redesign: springy, shape-morphing controls
 - **Status:** planned · **Priority:** soon · **Tags:** (owner)
-- **Goal:** the "alive" Material 3 Expressive feel of the owner's Flutter morph demo: a button squeezes its corners while
-  pressed and takes a rounder or squarer shape when selected; a card grows into a larger card when opened; the Add
-  button grows into the add panel; a progress line that waves while a download runs and goes flat when paused.
-- **Plan:** (1) one spring helper next to `Tween` in `ui/toolkit/motion.py` (stiffness 380, damping 22, retargeting from
-  the current value and velocity), used by every motion below; (2) `StateLayerOverlay` and the nav pill already follow
-  a spring tween, so start with buttons (corner radius from pressed and selected state, painted, not QSS), toggle chips
-  and the segmented view switch; (3) queue cards: expanding a card animates height, radius and fill; (4) the Add
-  button to panel growth on the Downloads page; (5) the wavy progress bar as an option of the existing progress
-  widget, a flat line when "Reduce motion" is on or the item is paused; (6) a 60 fps check with 300 cards (the Flutter
-  demo's own test) and a profile: no frame work for off-screen cards, nothing runs when the window is hidden.
-- **Rules:** reduced motion (the existing `reduced()` switch and OS setting) turns every spring into a jump; no
-  animation delays a click; no new library; Qt paint only.
-- **Open:** the owner's pick of how strong the effect is (a "Lively / Calm" setting like the demo's Calm switch).
+- **Goal:** the "alive" Material 3 Expressive feel of the owner's Flutter morph demo. **Off by default**; a setting
+  "Lively motion" (Settings > Appearance) turns it on. With it off, or with Reduce motion on, every effect below is an
+  instant change as today.
+- **What it does (the owner's list):**
+  1. *Things turn into each other, they are not swapped.* A card grows into its opened form, the Add button grows into
+     the Add panel, a page change scales and fades, so the eye follows one object.
+  2. *Active looks different from inactive.* A pressed-on toggle (Pause, a selected view, a chosen filter) is filled
+     with the accent colour and takes a more rectangular shape, while the same row's plain buttons stay pill shaped.
+  3. *Press feel.* While pressed, a button squeezes to a sharp-cornered square, and on release springs back out to its
+     rounded shape with a small overshoot.
+  4. *Add button.* The round Add button gives a soft highlight pulse when clicked, then grows into its panel.
+  5. *Shape-shifting loader.* The blob at the top left of the demo that keeps turning into the next shape: used while
+     diagnostics run, while updates or links are being checked, and anywhere a spinner is used now; a still dot when
+     motion is off.
+  6. *Wavy progress line* while a download runs, a flat line when paused or when motion is off.
+- **Plan:** (1) `Spring` helper next to `Tween` in `ui/toolkit/motion.py` (stiffness 380, damping 22, retargets from the
+  current value and velocity) and the setting `lively_motion` (default false); (2) `ShapeSpinner` widget (the
+  blob: a closed curve that blends between a circle, a soft square, a flower and a rounded triangle) with a static
+  fallback; (3) buttons: radius from pressed and selected state, painted rather than QSS; (4) queue cards;
+  (5) the Add button and panel; (6) the wavy progress bar as an option of the existing progress widget;
+  (7) a 60 fps check with 300 cards and a profile: no frame work for off-screen cards, nothing runs while the window is
+  hidden or minimised.
+- **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
+  both honoured.
 
 ### U19. Redesign: update banner and in-app update
 - **Status:** planned · **Priority:** soon
@@ -304,12 +315,12 @@ no setting that is ambiguous between global default and one download, no removed
   palette so it follows the theme and dynamic colour; screenshot baselines for off and on.
 
 ### U22. Redesign: dialog and popup cards
-- **Status:** planned · **Priority:** later · **Tags:** (owner)
+- **Status:** planned · **Priority:** later
 - **Goal:** the same card look for the add-link and link-info dialog (a file card with the name, size, type and host as
   chips, a free-space line, the save folder with a Remember checkbox per category) and for the finished popup (a ring
   with a tick, the name, size and average speed, "Open folder" and "Open").
-- **Plan:** build on `onboarding_widgets.py` (Card, Chip, BrandTile, CheckBadge); the finished popup is a toast
-  today, so decide first whether it stays a toast with a richer card or becomes a small window (owner).
+- **Plan:** build on `onboarding_widgets.py` (Card, Chip, BrandTile, CheckBadge). **Decided:** the finished popup stays a
+  toast (not a window) with a richer card, so it does not look copied from Prism.
 
 ### U23. Redesign: order and proof
 - **Status:** planned · **Priority:** later

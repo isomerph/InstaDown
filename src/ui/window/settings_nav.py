@@ -119,6 +119,7 @@ CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
         "fx_theme_fade",
         "fx_titlebar",
         "fx_window_fade",
+        "lively_motion",
         "ui_level",
     ),
     "Automation": (

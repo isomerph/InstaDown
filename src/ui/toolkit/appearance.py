@@ -26,6 +26,7 @@ from core.theme import dynamic_color as dc
 from core.theme import presets
 from ui.toolkit import glass
 from ui.toolkit import kit as motion
+from ui.toolkit import motion as _motion
 from ui.toolkit.kit import ChipGroup, ExpressiveDialog, Segmented, Switch, TextField, _animate
 
 SOURCES = (
@@ -52,6 +53,7 @@ DEFAULTS = {
     "fx_titlebar": True,
     "fx_theme_fade": True,
     "fx_window_fade": True,
+    "lively_motion": False,
     "theme_preset": presets.DEFAULT_PRESET,
     "glass_strength": "bold",
     "reduce_transparency": False,
@@ -396,6 +398,7 @@ class AppearanceManager(QObject):
         # changed while the window is hidden: switching it on a shown window recreates the native window,
         # which dropped the taskbar icon, left old pages drawn underneath and broke the backdrop.
         # With the material set to None the window paints an opaque background itself (see ShellMixin).
+        _motion.set_lively(bool(self.get("lively_motion")))
         want_glass = WindowEffects.material_supported()
         if window.testAttribute(Qt.WA_TranslucentBackground) != want_glass and not window.isVisible():
             window.setAttribute(Qt.WA_TranslucentBackground, want_glass)
@@ -530,6 +533,7 @@ class AppearanceDialog(ExpressiveDialog):
             ("fx_titlebar", "Colour the title bar to match"),
             ("fx_theme_fade", "Fade between light and dark"),
             ("fx_window_fade", "Fade the window in when it opens"),
+            ("lively_motion", "Lively motion (springy, shape-changing controls)"),
         ):
             row = QWidget()
             lay = QHBoxLayout(row)
