@@ -37,6 +37,16 @@ class EngineViewTests(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         return dialog
 
+    def test_busy_spinner_shows_only_while_checks_run(self):
+        dialog = self.make()  # a start-up dialog already began its checks
+        dialog._on_check_failed("first")
+        self.assertTrue(dialog.busy_spinner.isHidden())
+        with patch.object(D, "run_in_background"):
+            dialog._run_check([])
+        self.assertFalse(dialog.busy_spinner.isHidden())
+        dialog._on_check_failed("x")
+        self.assertTrue(dialog.busy_spinner.isHidden())
+
     def test_counters_and_hidden_errors_are_shown(self):
         engine_metrics.record("files.example.org", "downloads")
         engine_metrics.record("files.example.org", "rate_limited", 3)

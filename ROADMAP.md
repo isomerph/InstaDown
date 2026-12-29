@@ -281,7 +281,7 @@ no setting that is ambiguous between global default and one download, no removed
      hours) and add the springy counter and the pop-out action menu.
   10. **Extras:** confetti of small turning shapes when a download finishes (Lively only); a slow drifting colour glow
       behind the window (Lively only, off when the window is hidden); a removal "Undo" toast; the loader in the update
-      and diagnostics checks; the skeleton shimmer while lists load.
+      check; the skeleton shimmer while lists load.
   11. **Proof:** the 300-card smoothness check, a profile (nothing runs while hidden or minimised), screenshots of the
       lively state, and the owner's look on Windows.
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
