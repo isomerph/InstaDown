@@ -33,6 +33,8 @@ from ui.queue_view.lists_queue_cards import (
     _status_display,
 )
 from ui.toolkit import kit as theme
+from ui.toolkit import motion
+from ui.toolkit.lively import play_entrance
 
 
 class QueueActionsMixin:
@@ -292,6 +294,14 @@ class QueueActionsMixin:
         self._reposition_cards()
         self._apply_filter_to_row(item_id)
         self._apply_filter_to_card(item_id)
+        self._stagger_in(card)
+
+    def _stagger_in(self, card) -> None:
+        """With Lively motion on, new cards enter one after another (at most about a third of a second apart in total)."""
+        if not motion.lively():
+            return
+        self._enter_count = (getattr(self, "_enter_count", 0) + 1) % 9
+        play_entrance(card, delay_ms=self._enter_count * 40)
 
     def _on_item_changed(self, item_id: str) -> None:
         item = self.manager.get_item(item_id)

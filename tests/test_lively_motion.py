@@ -402,3 +402,30 @@ class SliderTests(unittest.TestCase):
             motion.set_lively(lively)
             self.assertFalse(slider.grab().isNull())
         motion.set_lively(False)
+
+
+class CardEntranceTests(unittest.TestCase):
+    def test_entrance_with_delay_starts_hidden_then_settles(self):
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QWidget
+
+        from ui.toolkit.lively import _Slide, play_entrance
+
+        parent = QWidget()
+        child = QWidget(parent)
+        parent.show()
+        self.addCleanup(parent.deleteLater)
+        motion.set_lively(False)
+        play_entrance(child, delay_ms=20)
+        self.assertIsNone(child.graphicsEffect())
+        motion.set_lively(True)
+        self.addCleanup(motion.set_lively, False)
+        play_entrance(child, delay_ms=20)
+        self.assertIsInstance(child.graphicsEffect(), _Slide)
+        self.assertEqual(child.graphicsEffect().value, 0.0)
+        for _ in range(200):
+            _app.processEvents()
+            QTest.qWait(10)
+            if child.graphicsEffect() is None:
+                break
+        self.assertIsNone(child.graphicsEffect())

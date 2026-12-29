@@ -13,7 +13,7 @@ Every value follows a spring (`motion.Spring`), so a quick second click flows on
 import math
 import weakref
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QAbstractButton, QCheckBox, QGraphicsEffect, QLineEdit, QPushButton, QSlider, QWidget
 
@@ -309,9 +309,10 @@ class _Slide(QGraphicsEffect):
         painter.drawPixmap(offset + QPoint(0, round((1 - self.value) * self.RISE)), pixmap)
 
 
-def play_entrance(widget: QWidget) -> None:
-    """A page that was just opened slides up into place with a small bounce. Nothing happens with motion off."""
-    if not motion.lively() or widget is None or not widget.isVisible():
+def play_entrance(widget: QWidget, delay_ms: int = 0) -> None:
+    """A page or card that was just shown slides up into place with a small bounce, after `delay_ms`. Nothing
+    happens with motion off."""
+    if not motion.lively() or widget is None or not widget.isVisibleTo(widget.window()):
         return
     old = widget.graphicsEffect()
     if old is not None and not isinstance(old, _Slide):
@@ -330,7 +331,17 @@ def play_entrance(widget: QWidget) -> None:
 
     spring._on_value = moved
     widget.setGraphicsEffect(effect)
-    spring.to(1.0)
+    if delay_ms <= 0:
+        spring.to(1.0)
+        return
+
+    def start() -> None:
+        try:
+            spring.to(1.0)
+        except RuntimeError:
+            pass  # deleted during the delay
+
+    QTimer.singleShot(delay_ms, start)
 
 
 class SearchPill(QObject):
