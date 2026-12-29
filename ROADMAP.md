@@ -279,8 +279,8 @@ no setting that is ambiguous between global default and one download, no removed
   7. **Playground elements in Settings:** the stepper, star rating and range slider exist (kit and gallery); use them
      where a setting needs one (a stepper for counts such as parallel downloads, a range slider for the schedule
      hours) and add the springy counter and the pop-out action menu.
-  11. **Proof:** the 300-card smoothness check, a profile (nothing runs while hidden or minimised), screenshots of the
-      lively state, and the owner's look on Windows.
+  11. **Proof:** the full test run on the final lively build, and the owner's look on Windows (the 300-card paint check
+      is `benchmarks/lively_cards.py`; the hidden-window timers are covered by `tests/test_lively_motion.py`).
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
   both honoured.
 

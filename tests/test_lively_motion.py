@@ -134,8 +134,8 @@ class LivelyWidgetTests(unittest.TestCase):
                 self.assertFalse(w.grab().isNull())
 
     def test_pressed_button_squeezes_and_the_selected_one_changes_shape(self):
-        from PySide6.QtCore import QEvent, QPointF, Qt
-        from PySide6.QtGui import QMouseEvent
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QPushButton
 
         from ui.toolkit.lively import _Morph
@@ -146,15 +146,9 @@ class LivelyWidgetTests(unittest.TestCase):
         button.setCheckable(True)
         self._shown(button)
         morph = button.findChild(_Morph)
-        press = QMouseEvent(
-            QEvent.Type.MouseButtonPress,
-            QPointF(5, 5),
-            Qt.MouseButton.LeftButton,
-            Qt.MouseButton.LeftButton,
-            Qt.KeyboardModifier.NoModifier,
-        )
-        morph.eventFilter(button, press)
+        QTest.mousePress(button, Qt.MouseButton.LeftButton)
         self.assertEqual(morph.press.target, 1.0)
+        QTest.mouseRelease(button, Qt.MouseButton.LeftButton)
         button.setChecked(True)
         self.assertEqual(morph.on.target, 1.0)
 

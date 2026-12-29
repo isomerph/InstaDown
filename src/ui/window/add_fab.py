@@ -150,7 +150,9 @@ class AddFab(QWidget):
         rect = QRectF(self.rect()).adjusted(3, 3, -3, -3)
         radius = max(14.0, min(rect.height() / 2, 22 + min(t, 1.2) * 16))
         for grow, alpha in ((6, 0.05), (3, 0.08)):  # a soft shadow
-            p.fillPath(rounded(rect.adjusted(-grow, -grow + 3, grow, grow + 3), radius + grow), color("#000000", alpha))
+            shadow = QColor(Qt.GlobalColor.black)
+            shadow.setAlphaF(alpha)
+            p.fillPath(rounded(rect.adjusted(-grow, -grow + 3, grow, grow + 3), radius + grow), shadow)
         closed = color(palette["accent"])
         opened = color(
             palette["surface_container_high"] if "surface_container_high" in palette else palette["container"]
