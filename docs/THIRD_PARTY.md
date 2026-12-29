@@ -64,7 +64,7 @@ keyring, its helpers (jaraco.classes, jaraco.context, jaraco.functools, more-ite
 | pyside6-webengine | 6.12.1.140 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only |
 | pywin32-ctypes | 0.2.3 | BSD-3-Clause |
 | pywinstyles | 1.8 | CC0 1.0 Universal (CC0 1.0) Public Domain Dedication |
-| rapidfuzz | 3.14.7 | MIT |
+| rapidfuzz | 4.0.1 | MIT |
 | requests | 2.34.2 | Apache Software License |
 | rfc3161-client | 1.0.9 | Apache Software License |
 | rfc8785 | 0.1.4 | Apache Software License |
@@ -77,7 +77,7 @@ keyring, its helpers (jaraco.classes, jaraco.context, jaraco.functools, more-ite
 | sigstore | 4.6.0 | Apache-2.0 |
 | sigstore-models | 0.0.6 | see the package |
 | sigstore-rekor-types | 0.0.18 | Apache Software License |
-| texttable | 1.7.5 | MIT |
+| texttable | 1.7.6 | MIT |
 | tuf | 7.0.1 | Apache-2.0 OR MIT |
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | typing-inspection | 0.4.5 | MIT |

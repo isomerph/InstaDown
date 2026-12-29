@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Updated rapidfuzz to 4.0.1, texttable to 1.7.6 and playwright (build tools only) to 1.66.1; none of them is called from the app code, so nothing changes for users.
 - Torrents: when the DHT finds no node for 90 seconds, the event log now says why (usually UDP on the listen port is blocked) instead of only showing "DHT 0 nodes".
 - Fixed a harmless "StateLayerOverlay has no attribute _button" message printed in the terminal when buttons first appeared.
 - Window material: with Mica, Mica Alt or Acrylic the title bar now shows the material too (it was painted a solid colour over it), and the side bar and top bar let more of it through.
