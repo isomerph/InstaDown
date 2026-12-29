@@ -15,9 +15,9 @@ import weakref
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QAbstractButton, QCheckBox, QGraphicsEffect, QPushButton, QWidget
+from PySide6.QtWidgets import QAbstractButton, QCheckBox, QGraphicsEffect, QLineEdit, QPushButton, QSlider, QWidget
 
-from ui.toolkit import motion
+from ui.toolkit import icons, motion
 from ui.toolkit.kit_base import _app_closing, color, pal, rounded, theme_signal
 
 VARIANTS = ("accent", "tonal", "danger", "text")
@@ -191,6 +191,64 @@ class _Morph(QObject):
         p.end()
 
 
+class _SliderMorph(QObject):
+    """A horizontal slider drawn with a pill track and a thumb that grows while it is held."""
+
+    def __init__(self, slider: QSlider):
+        super().__init__(slider)
+        self._w = weakref.ref(slider)
+        self.grow = motion.Spring(self, 0.0, slider.update)
+        slider.installEventFilter(self)
+        theme_signal().connect(slider.update)
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if _app_closing():
+            return False
+        kind = event.type()
+        if kind == QEvent.Type.MouseButtonPress:
+            self.grow.to(1.0)
+        elif kind in (QEvent.Type.MouseButtonRelease, QEvent.Type.Hide, QEvent.Type.Leave) and not obj.isSliderDown():
+            self.grow.to(0.0)
+        elif kind == QEvent.Type.Enter:
+            self.grow.to(0.35)
+        elif (
+            kind == QEvent.Type.Paint
+            and motion.lively()
+            and obj.isEnabled()
+            and obj.orientation() == Qt.Orientation.Horizontal
+        ):
+            self._paint(obj)
+            return True
+        return False
+
+    def _paint(self, w: QSlider) -> None:
+        palette = pal()
+        p = QPainter(w)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        grow = max(0.0, self.grow.value)
+        span = max(1, w.maximum() - w.minimum())
+        fraction = (w.value() - w.minimum()) / span
+        left, right = 12.0, w.width() - 12.0
+        x = left + (right - left) * fraction
+        cy = w.height() / 2
+        track = 6.0
+        p.setPen(Qt.PenStyle.NoPen)
+        p.fillPath(
+            rounded(QRectF(left - 4, cy - track / 2, right - left + 8, track), track / 2),
+            color(palette["secondary_container"]),
+        )
+        p.fillPath(
+            rounded(QRectF(left - 4, cy - track / 2, max(track, x - left + 4), track), track / 2),
+            color(palette["accent"]),
+        )
+        radius = 9 + grow * 4
+        p.setBrush(color(palette["accent"], 0.18 * min(grow, 1.0)))
+        p.drawEllipse(QPointF(x, cy), radius + 6, radius + 6)
+        p.setBrush(color(palette["accent"]))
+        p.drawEllipse(QPointF(x, cy), radius, radius)
+        p.end()
+
+
 class LivelyEffects(QObject):
     """Application-wide filter that attaches a `_Morph` to variant buttons and check boxes when first shown."""
 
@@ -205,8 +263,14 @@ class LivelyEffects(QObject):
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802
         try:
-            if event.type() == QEvent.Type.Show and not _app_closing() and self._wanted(obj):
-                if obj.findChild(_Morph, options=Qt.FindChildOption.FindDirectChildrenOnly) is None:
+            if event.type() == QEvent.Type.Show and not _app_closing():
+                if isinstance(obj, QSlider):
+                    if obj.findChild(_SliderMorph, options=Qt.FindChildOption.FindDirectChildrenOnly) is None:
+                        _SliderMorph(obj)
+                elif (
+                    self._wanted(obj)
+                    and obj.findChild(_Morph, options=Qt.FindChildOption.FindDirectChildrenOnly) is None
+                ):
                     _Morph(obj)
         except RuntimeError:
             pass  # widget deleted underneath us
@@ -235,7 +299,9 @@ class _Slide(QGraphicsEffect):
         self.value = 0.0
 
     def draw(self, painter: QPainter) -> None:
-        pixmap = self.sourcePixmap(Qt.CoordinateSystem.LogicalCoordinates, QPoint(), QGraphicsEffect.PixmapPadMode.NoPad)
+        pixmap = self.sourcePixmap(
+            Qt.CoordinateSystem.LogicalCoordinates, QPoint(), QGraphicsEffect.PixmapPadMode.NoPad
+        )
         offset = self.sourceBoundingRect(Qt.CoordinateSystem.LogicalCoordinates).topLeft().toPoint()
         if pixmap.isNull():
             return
@@ -265,6 +331,62 @@ def play_entrance(widget: QWidget) -> None:
     spring._on_value = moved
     widget.setGraphicsEffect(effect)
     spring.to(1.0)
+
+
+class SearchPill(QObject):
+    """With Lively motion on, a filter box rests as a round search button and stretches into the field when it
+    gets the focus or has text; with it off the box is left exactly as built."""
+
+    CLOSED = 44
+    OPEN = 240
+
+    def __init__(self, edit: QLineEdit):
+        super().__init__(edit)
+        self._edit = edit
+        self._normal_min = edit.minimumWidth()
+        self._normal_max = edit.maximumWidth()
+        self._placeholder = edit.placeholderText()
+        self._icon_action = edit.addAction(
+            icons.icon("search", pal()["muted"]), QLineEdit.ActionPosition.LeadingPosition
+        )
+        self._spring = motion.Spring(self, 1.0, self._apply)
+        edit.installEventFilter(self)
+        edit.textChanged.connect(self._retarget)
+        motion.on_lively_changed(self._lively_changed)
+        self._lively_changed()
+
+    def _wanted_open(self) -> bool:
+        return self._edit.hasFocus() or bool(self._edit.text())
+
+    def _lively_changed(self) -> None:
+        self._icon_action.setVisible(motion.lively())
+        if motion.lively():
+            self._spring.jump(1.0 if self._wanted_open() else 0.0)
+        else:
+            self._edit.setMinimumWidth(self._normal_min)
+            self._edit.setMaximumWidth(self._normal_max)
+            self._edit.setPlaceholderText(self._placeholder)
+
+    def _retarget(self, *_args) -> None:
+        if motion.lively():
+            self._spring.to(1.0 if self._wanted_open() else 0.0)
+
+    def _apply(self) -> None:
+        if not motion.lively():
+            return
+        t = max(0.0, self._spring.value)
+        width = round(self.CLOSED + t * (self.OPEN - self.CLOSED))
+        self._edit.setMinimumWidth(width)
+        self._edit.setMaximumWidth(width)
+        self._edit.setPlaceholderText(self._placeholder if t > 0.6 else "")
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if event.type() in (QEvent.Type.FocusIn, QEvent.Type.FocusOut):
+            self._retarget()
+        return False
+
+    def width_now(self) -> int:
+        return self._edit.maximumWidth()
 
 
 STATUS_TINT = {
@@ -298,4 +420,4 @@ def card_fill(status: str, hover: float, opened: float, palette: dict) -> QColor
     return _mix(base, color(palette["accent"]), 0.05 * hover + 0.1 * opened)
 
 
-__all__ = ["LivelyEffects", "button_colours", "card_fill", "card_shape", "lively_qss", "play_entrance"]
+__all__ = ["LivelyEffects", "button_colours", "card_fill", "card_shape", "lively_qss", "play_entrance", "SearchPill"]

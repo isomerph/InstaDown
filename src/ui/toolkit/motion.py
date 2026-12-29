@@ -67,10 +67,29 @@ def reduced() -> bool:
 _lively = False
 
 
+_lively_listeners: "list[weakref.WeakMethod]" = []
+
+
+def on_lively_changed(callback) -> None:
+    """Call `callback()` (a bound method; held weakly) whenever the Lively setting really changes."""
+    _lively_listeners.append(weakref.WeakMethod(callback))
+
+
 def set_lively(on: bool) -> None:
     """The "Lively motion" setting (off by default); the window sets it whenever the appearance is applied."""
     global _lively
+    changed = _lively != bool(on)
     _lively = bool(on)
+    if changed:
+        for ref in list(_lively_listeners):
+            method = ref()
+            if method is None:
+                _lively_listeners.remove(ref)
+                continue
+            try:
+                method()
+            except RuntimeError:
+                _lively_listeners.remove(ref)  # the widget behind it was deleted
 
 
 def lively() -> bool:

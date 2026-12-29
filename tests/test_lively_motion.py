@@ -347,3 +347,58 @@ class PageEntranceTests(unittest.TestCase):
             _app.processEvents()
             time.sleep(0.01)
         self.assertIsNone(page.graphicsEffect(), "the effect is removed once the spring settles")
+
+
+class SearchPillTests(unittest.TestCase):
+    def setUp(self):
+        os.environ["MD_REDUCED_MOTION"] = "0"
+        motion.reset_cache()
+        self.addCleanup(
+            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
+        )
+
+    def test_pill_rests_small_opens_on_text_and_is_untouched_when_off(self):
+        from PySide6.QtWidgets import QLineEdit
+
+        from ui.toolkit.lively import SearchPill
+
+        edit = QLineEdit()
+        edit.setMinimumWidth(180)
+        edit.setPlaceholderText("Filter")
+        pill = SearchPill(edit)
+        self.addCleanup(edit.deleteLater)
+        self.assertEqual(edit.minimumWidth(), 180)
+        motion.set_lively(True)
+        self.assertEqual(edit.maximumWidth(), SearchPill.CLOSED)
+        self.assertEqual(edit.placeholderText(), "")
+        edit.setText("abc")
+        self.assertTrue(pill._spring.running)
+        pill._spring.jump(1.0)
+        self.assertEqual(edit.maximumWidth(), SearchPill.OPEN)
+        edit.clear()
+        pill._spring.jump(0.0)
+        motion.set_lively(False)
+        self.assertEqual(edit.minimumWidth(), 180)
+        self.assertEqual(edit.placeholderText(), "Filter")
+
+
+class SliderTests(unittest.TestCase):
+    def test_slider_gets_a_helper_and_paints_in_both_modes(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QSlider
+
+        from ui.toolkit.lively import LivelyEffects, _SliderMorph
+
+        LivelyEffects.install(_app)
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(0, 10)
+        slider.setValue(4)
+        slider.resize(240, 30)
+        slider.show()
+        _app.processEvents()
+        self.addCleanup(slider.deleteLater)
+        self.assertIsNotNone(slider.findChild(_SliderMorph))
+        for lively in (False, True):
+            motion.set_lively(lively)
+            self.assertFalse(slider.grab().isNull())
+        motion.set_lively(False)

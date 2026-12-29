@@ -44,6 +44,7 @@ from core.utils import (
 from ui.queue_view.lists_queue_cards import QUEUE_DRAG_MIME, QueueGroupHeader, QueueItemCard, _muted
 from ui.queue_view.progress_graphs import SegmentMap, SpeedGraph
 from ui.toolkit import kit as ui_kit
+from ui.toolkit.lively import SearchPill
 
 
 class QueueBuildMixin:
@@ -241,6 +242,7 @@ class QueueBuildMixin:
         self.filter_edit.setPlaceholderText(tr("Filter by title, URL or folder", "QueueWidget"))
         self.filter_edit.setToolTip(tr("Filter by title, URL or folder", "QueueWidget"))
         self.filter_edit.setAccessibleName(tr("Filter queue by title, URL or folder", "QueueWidget"))
+        SearchPill(self.filter_edit)  # a round search button while lively motion is on and the box is idle
         self._filter_timer = QTimer(self)
         self._filter_timer.setSingleShot(True)
         self._filter_timer.timeout.connect(self._apply_filter)
