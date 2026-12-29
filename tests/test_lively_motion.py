@@ -170,3 +170,51 @@ class LivelyWidgetTests(unittest.TestCase):
         on = Switch(False)
         on.setChecked(True)
         self.assertTrue(on._spring.running)
+
+
+class LivelyRailTests(unittest.TestCase):
+    def setUp(self):
+        os.environ["MD_REDUCED_MOTION"] = "0"
+        motion.reset_cache()
+        self.addCleanup(
+            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
+        )
+
+    def _rail(self):
+        from ui.toolkit.sidebar_nav import NavRailList
+
+        rail = NavRailList()
+        for name in ("Add", "Queue", "History"):
+            rail.addItem(name)
+        rail.resize(120, 200)
+        rail.show()
+        rail.setCurrentRow(0)
+        _app.processEvents()
+        self.addCleanup(rail.deleteLater)
+        return rail
+
+    def test_pill_moves_by_spring_and_stretches_only_when_lively(self):
+        rail = self._rail()
+        motion.set_lively(False)
+        rail.setCurrentRow(2)
+        self.assertFalse(rail._spring.running or rail._spring.value != 2)
+        resting = rail._pill_rect()
+        motion.set_lively(True)
+        rail.setCurrentRow(0)
+        self.assertTrue(rail._spring.running)
+        rail._spring.jump(0.5)
+        moving = rail._pill_rect()
+        rail._spring.jump(0.0)
+        still = rail._pill_rect()
+        self.assertGreater(moving.height(), still.height())
+        self.assertIsNotNone(resting)
+
+    def test_icon_tilt_is_zero_when_motion_is_off(self):
+        rail = self._rail()
+        rail._tilt_row = 1
+        rail._tilt.jump(1.0)
+        motion.set_lively(False)
+        self.assertEqual(rail.tilt_for(1), 0.0)
+        motion.set_lively(True)
+        self.assertEqual(rail.tilt_for(1), 1.0)
+        self.assertEqual(rail.tilt_for(0), 0.0)

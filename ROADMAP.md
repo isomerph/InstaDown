@@ -273,13 +273,28 @@ no setting that is ambiguous between global default and one download, no removed
      diagnostics run, while updates or links are being checked, and anywhere a spinner is used now; a still dot when
      motion is off.
   6. *Wavy progress line* while a download runs, a flat line when paused or when motion is off.
-- **Plan:** (1) `Spring` helper next to `Tween` in `ui/toolkit/motion.py` (stiffness 380, damping 22, retargets from the
-  current value and velocity) and the setting `lively_motion` (default false); (2) `ShapeSpinner` widget (the
-  blob: a closed curve that blends between a circle, a soft square, a flower and a rounded triangle) with a static
-  fallback; (3) buttons: radius from pressed and selected state, painted rather than QSS; (4) queue cards;
-  (5) the Add button and panel; (6) the wavy progress bar as an option of the existing progress widget;
-  (7) a 60 fps check with 300 cards and a profile: no frame work for off-screen cards, nothing runs while the window is
-  hidden or minimised.
+- **Steps** (a finished step is deleted from this list and recorded in `Changelog.md`; the whole task is retired when the
+  list is empty). Reference: the owner's Flutter prototype v6 (`mdu_flutter_prototype_v6.zip`, not in the repo).
+  Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, and the side rail.
+  2. **Queue cards:** a card grows (taller, rounder, tinted) when opened and shrinks back; the percentage, speed and
+     the stat tiles (Active, Speed, Finished) count up and down with a spring; the wavy progress line with an accent
+     gradient; the item icon sits in the turning shape while running and stops when paused or finished.
+  3. **Add button and panel:** the round Add button turns its plus as it grows into the Add panel and gives a soft
+     highlight on click; Ctrl+N opens it, Escape closes it.
+  4. **Page changes:** the page slides up a little and fades in with a bounce; queue cards enter one after another.
+  5. **Search button:** a round button that stretches into the search field.
+  6. **Speed graph:** a smooth, flowing area chart of the recent total speed on the Downloads page.
+  7. **Playground elements in Settings:** bouncy check boxes, switches, sliders, option chips that morph, range slider,
+     stepper, a counter with springy numbers, a star rating, a pop-out action menu (the prototype's Playground and
+     Gallery pages, mapped to our settings controls, never a separate screen).
+  8. **Style page:** accent colour swatches that morph when chosen, Dark, Subtle glass and Calm toggles, and a
+     "Bounciness" slider (spring damping) next to the Lively setting.
+  9. **Swarm view:** the peers of a torrent orbiting it with data flowing in; tap a file to skip it.
+  10. **Extras:** confetti of small turning shapes when a download finishes (Lively only); a slow drifting colour glow
+      behind the window (Lively only, off when the window is hidden); a removal "Undo" toast; the loader in the update
+      and diagnostics checks; the skeleton shimmer while lists load.
+  11. **Proof:** the 300-card smoothness check, a profile (nothing runs while hidden or minimised), screenshots of the
+      lively state, and the owner's look on Windows.
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
   both honoured.
 

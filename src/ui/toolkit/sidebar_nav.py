@@ -21,6 +21,8 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
 )
 
+from ui.toolkit import motion
+
 # Former module names. Call sites such as `icons.pixmap(...)` read the same as before the merge.
 from ui.toolkit.kit_base import color, pal
 from ui.toolkit.kit_input import (  # noqa: F401  (re-exported: other modules use these through kit)
@@ -99,11 +101,16 @@ class NavRailDelegate(NavItemDelegate):
             dpr = view.devicePixelRatioF() if view is not None else 1.0
             mode = icon.Mode.Selected if selected else icon.Mode.Normal
             pixmap = icon.pixmap(size, dpr, mode)
-            painter.drawPixmap(
-                QRectF(left, row.top() + (row.height() - size.height()) / 2.0, size.width(), size.height()),
-                pixmap,
-                QRectF(pixmap.rect()),
-            )
+            icon_rect = QRectF(left, row.top() + (row.height() - size.height()) / 2.0, size.width(), size.height())
+            tilt = view.tilt_for(index.row()) if rail else 0.0
+            if tilt:  # lively motion: the icon under the pointer turns a little
+                painter.save()
+                painter.translate(icon_rect.center())
+                painter.rotate(math.degrees(tilt * 0.15))
+                painter.translate(-icon_rect.center())
+            painter.drawPixmap(icon_rect, pixmap, QRectF(pixmap.rect()))
+            if tilt:
+                painter.restore()
             left += size.width() + self.ICON_GAP
 
         if collapsed:
@@ -143,24 +150,52 @@ class NavRailList(QListWidget):
         super().__init__(parent)
         self.setMouseTracking(True)
         self._pill = Tween(self, 0.0, self.viewport().update, "spring")
+        self._spring = motion.Spring(self, 0.0, self.viewport().update)  # the lively pill: a real spring
+        self._tilt = motion.Spring(self, 0.0, self.viewport().update)
+        self._tilt_row = -1
         self._keyboard_focus = False
         self.currentRowChanged.connect(self._on_row_changed)
 
     @property
     def pill_position(self) -> float:
-        return self._pill.value
+        return self._spring.value if motion.lively() else self._pill.value
+
+    def tilt_for(self, row: int) -> float:
+        """How far the icon of `row` is turned (0 when lively motion is off or the row is not the hovered one)."""
+        return self._tilt.value if (row == self._tilt_row and motion.lively()) else 0.0
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802
+        super().mouseMoveEvent(event)
+        item = self.itemAt(event.position().toPoint())
+        row = self.row(item) if item is not None else -1
+        if row != self._tilt_row:
+            if row >= 0:
+                self._tilt_row = row
+                self._tilt.jump(0.0)
+                self._tilt.to(1.0)
+            else:
+                self._tilt.to(0.0)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        super().leaveEvent(event)
+        self._tilt.to(0.0)
+        self._tilt_row = -1
+        self.viewport().update()
 
     def _on_row_changed(self, row: int) -> None:
         if row < 0:
             return
         if not self.isVisible():
             self._pill.jump(row)
+            self._spring.jump(row)
         else:
             self._pill.to(row)
+            self._spring.to(row)
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
         self._pill.jump(max(0, self.currentRow()))
+        self._spring.jump(max(0, self.currentRow()))
 
     def focusInEvent(self, event) -> None:  # noqa: N802
         super().focusInEvent(event)
@@ -187,7 +222,8 @@ class NavRailList(QListWidget):
             step = self.visualRect(self.model().index(1, 0)).top() - first.top()
         else:
             step = first.height()
-        position = self._pill.value
+        lively = motion.lively()
+        position = self._spring.value if lively else self._pill.value
         fraction = position - math.floor(position)
         stretch = 1.0 + self.STRETCH * 4.0 * fraction * (1.0 - fraction)
         width = first.width() - 4
@@ -195,6 +231,10 @@ class NavRailList(QListWidget):
         if self.property("collapsed"):
             base = width = float(min(width, base))  # icons only: the pill is a circle, not an oval
         height = base * stretch
+        if lively:  # farther from a row means more stretch, wider as well (capped), and it overshoots
+            pull = min(30.0, abs(position - round(position)) * 60.0)
+            height = base + pull
+            width += pull / 2.0
         centre = first.top() + first.height() / 2.0 + position * step
         left = first.left() + (first.width() - width) / 2.0
         return QRectF(left, centre - height / 2.0, width, height)
