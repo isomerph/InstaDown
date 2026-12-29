@@ -540,12 +540,30 @@ class DynamicColourWindowTests(unittest.TestCase):
         self.assertEqual(w.appearance.material(), "mica")
         self.assertIn((a.DWMWA_SYSTEMBACKDROP_TYPE, 2), self.calls)
         self.assertIn("window material", app.styleSheet())
-        self.assertTrue(w.testAttribute(a.Qt.WA_TranslucentBackground))
         self.fx.build_getter = staticmethod(lambda: 19045)
         w._apply_theme(False)
         self.assertEqual(w.appearance.material(), "none")
         self.assertNotIn("window material", app.styleSheet())
-        self.assertFalse(w.testAttribute(a.Qt.WA_TranslucentBackground))
+
+    def test_translucency_follows_the_system_and_never_changes_on_a_shown_window(self):
+        from ui.toolkit import appearance as a
+
+        w = self.win
+        w.hide()
+        w.settings["window_material"] = "none"
+        w._apply_theme(False)
+        self.assertTrue(
+            w.testAttribute(a.Qt.WA_TranslucentBackground), "a Windows 11 window is translucent even with no material"
+        )
+        w.show()
+        self.addCleanup(w.hide)
+        for material in ("mica", "none", "mica_alt", "none"):
+            w.settings["window_material"] = material
+            w._apply_theme(False)
+            self.assertTrue(w.testAttribute(a.Qt.WA_TranslucentBackground), material)
+        self.fx.build_getter = staticmethod(lambda: 19045)
+        w._apply_theme(False)
+        self.assertTrue(w.testAttribute(a.Qt.WA_TranslucentBackground), "a shown window is never recreated")
 
     def test_titlebar_follows_theme_and_switch(self):
         from ui.system import tools as a

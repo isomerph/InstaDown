@@ -4,6 +4,7 @@ The code is in ui.window.controllers.shell; this mixin forwards to it."""
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import (
+    QColor,
     QIcon,
     QPainter,
     QPixmap,
@@ -30,13 +31,17 @@ from ui.window.services import WindowServices
 
 class ShellMixin:
     def paintEvent(self, event) -> None:  # noqa: N802
-        """With a window material the window is translucent and its children are transparent, so nothing
-        cleared the pixels of whatever was drawn before (doubled menu text, old pages showing through).
-        Clearing the dirty area first leaves the backdrop and fresh children only."""
+        """A window that can show a material is translucent for its whole life (changing that on a shown window
+        recreates it). Its children are transparent with a material, so the dirty area is cleared first: to
+        the backdrop with a material, to the opaque window colour without one. Either way nothing drawn
+        earlier (doubled menu text, old pages) shows through."""
         if self.testAttribute(Qt.WA_TranslucentBackground):
             painter = QPainter(self)
             painter.setCompositionMode(QPainter.CompositionMode_Source)
-            painter.fillRect(event.rect(), Qt.transparent)
+            if self.appearance.material() == "none":
+                painter.fillRect(event.rect(), QColor(ui_kit.palette()["bg"]))
+            else:
+                painter.fillRect(event.rect(), Qt.transparent)
             painter.end()
         super().paintEvent(event)
 

@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Window material: Mica, Mica Alt and Acrylic no longer recreate the window when switched on or off. That fixes the taskbar icon disappearing and the old page showing through when going back to None. The window stays translucent on Windows 11 and paints its own opaque background when the material is None.
 - First-start wizard and "What's new" dialog redesigned (design ideas from the Prism download manager): a step progress bar, a welcome page with a logo tile, grouped cards, a green tick on the last page, and release notes as a list of cards.
 - Add page: an unusable folder or an invalid clip range now shows a banner on the page instead of a pop-up.
 - Downloads page: a "Details" button shows the selected download's details in a side pane on wide windows (hidden by default).

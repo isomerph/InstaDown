@@ -392,12 +392,13 @@ class AppearanceManager(QObject):
         """Push material, title-bar colours and corners to the native window."""
         result = {"material": False, "titlebar": False, "corners": False}
         window = self.window
-        want_glass = self.material() != "none"
-        if window.testAttribute(Qt.WA_TranslucentBackground) != want_glass:
+        # Translucency is decided by what the system can do, never by the chosen material, and it is only
+        # changed while the window is hidden: switching it on a shown window recreates the native window,
+        # which dropped the taskbar icon, left old pages drawn underneath and broke the backdrop.
+        # With the material set to None the window paints an opaque background itself (see ShellMixin).
+        want_glass = WindowEffects.material_supported()
+        if window.testAttribute(Qt.WA_TranslucentBackground) != want_glass and not window.isVisible():
             window.setAttribute(Qt.WA_TranslucentBackground, want_glass)
-            if window.isVisible():  # Qt applies the attribute on re-show
-                window.hide()
-                window.show()
         try:
             hwnd = int(window.winId())
         except Exception:  # noqa: BLE001
@@ -413,6 +414,8 @@ class AppearanceManager(QObject):
             result["titlebar"] = WindowEffects.set_titlebar(hwnd, theme_name == "dark")
         result["corners"] = WindowEffects.set_corners(hwnd, True)
         self.last_result = result
+        if window.isVisible():
+            window.update()  # redraw everything once so no frame of the old material is left behind
         return result
 
     # -- motion ---------------------------------------------------------------------
