@@ -1549,7 +1549,6 @@ class ArchiveBudgetTests(unittest.TestCase):
                         archives._precheck_unrar("unrar", first, self.out, "", None)
 
 
-@unittest.skipIf(os.name == "nt", "the fake extractor is a shell-script launcher")
 class ArchivePasswordNotOnCommandLineTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -1557,14 +1556,20 @@ class ArchivePasswordNotOnCommandLineTests(unittest.TestCase):
         self.out = self.tmp / "out"
         self.out.mkdir()
         self.log = self.tmp / "seen.txt"
-        fake = self.tmp / "fake7z"
-        fake.write_text(
-            f"#!{sys.executable}\nimport sys\n"
+        script = self.tmp / "fake7z.py"
+        script.write_text(
+            "import sys\n"
             f"open({str(self.log)!r}, 'a').write(repr(sys.argv[1:]) + '|' + sys.stdin.readline() + '\\n')\n"
             "print('Path = a.txt'); print('Size = 1')\n",
             encoding="utf-8",
         )
-        fake.chmod(0o755)
+        if os.name == "nt":  # a .cmd launcher: Windows has no #! lines
+            fake = self.tmp / "fake7z.cmd"
+            fake.write_text(f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8")
+        else:
+            fake = self.tmp / "fake7z"
+            fake.write_text(f"#!{sys.executable}\n" + script.read_text(encoding="utf-8"), encoding="utf-8")
+            fake.chmod(0o755)
         self.fake = str(fake)
 
     def test_seven_zip_gets_the_password_on_its_input_not_in_its_arguments(self):
