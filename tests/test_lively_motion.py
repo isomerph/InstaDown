@@ -490,3 +490,30 @@ class BouncinessTests(unittest.TestCase):
         motion.set_bounce(500)
         self.assertEqual(motion.bounce_damping(), firm)
         motion.set_bounce(50)
+
+
+class SwarmViewTests(unittest.TestCase):
+    def test_swarm_draws_and_reports_clicks(self):
+        from PySide6.QtCore import QPoint, Qt
+        from PySide6.QtTest import QTest
+
+        from ui.pages.swarm_view import SwarmView
+
+        view = SwarmView()
+        view.resize(400, 200)
+        view.show()
+        self.addCleanup(view.deleteLater)
+        peers = [{"address": f"10.0.0.{i}", "down_rate": 1000 * i, "progress": 100 if i == 2 else 40} for i in range(5)]
+        for lively in (False, True):
+            motion.set_lively(lively)
+            view.set_peers(peers)
+            self.assertFalse(view.grab().isNull())
+        self.assertTrue(view._timer.isActive())
+        motion.set_lively(False)
+        view.set_peers(peers)
+        self.assertFalse(view._timer.isActive())
+        got = []
+        view.peerClicked.connect(got.append)
+        _c, _r, spots = view._layout()
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=QPoint(round(spots[3].x()), round(spots[3].y())))
+        self.assertEqual(got, [3])

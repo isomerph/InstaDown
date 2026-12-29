@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Lively motion: the torrent Peers tab shows a swarm view (peers around the torrent, data flowing in from those that send; click a peer to select its row).
 - Lively motion: a Bounciness slider in Appearance sets how far springy controls overshoot (setting `lively_bounce`, 0 to 100).
 - Lively motion: option chips turn more rectangular when chosen and squeeze when pressed; new stepper, star rating and range slider controls in the toolkit and the UI gallery.
 - Lively motion: the speed graphs draw a smooth curve with a fading fill and glide left as each new sample arrives.
