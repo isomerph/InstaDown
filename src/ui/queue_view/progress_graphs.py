@@ -1,12 +1,13 @@
 """Small drawings for the queue's detail panel: a speed graph and a map of the file's downloaded parts."""
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 from core.base import tr
 from core.downloads.progress_view import segment_cells, segment_rows, speed_summary
 from core.utils import format_speed
+from ui.toolkit import motion
 
 
 def _colors(widget):
@@ -24,8 +25,10 @@ class SpeedGraph(QWidget):
         self.setMinimumHeight(44 if compact else 64)
         self.setMaximumHeight(64 if compact else 96)
         self.setAccessibleName(name or tr("Speed graph", "QueueWidget"))
+        self._flow = motion.Spring(self, 0.0, self.update)  # the line glides left by one sample at each update
 
     def set_data(self, history) -> None:
+        had = len(self._history) >= 2
         self._history = [float(v) for v in (history or []) if isinstance(v, (int, float)) and v == v and v >= 0]
         summary = speed_summary(self._history)
         self.setAccessibleDescription(
@@ -34,6 +37,9 @@ class SpeedGraph(QWidget):
             )
         )
         self.setToolTip(self.accessibleDescription())
+        if had and motion.lively() and self.isVisible():
+            self._flow.jump(1.0)
+            self._flow.to(0.0)
         self.update()
 
     def paintEvent(self, _event) -> None:
@@ -51,19 +57,38 @@ class SpeedGraph(QWidget):
             return
         peak = max(max(values), 1.0)
         step = area.width() / (len(values) - 1)
+        shift = max(0.0, self._flow.value) * step if motion.lively() else 0.0
         points = [
-            QPointF(area.left() + i * step, area.bottom() - area.height() * (v / peak)) for i, v in enumerate(values)
+            QPointF(area.left() + i * step + shift, area.bottom() - area.height() * (v / peak))
+            for i, v in enumerate(values)
         ]
         line = QPainterPath(points[0])
-        for point in points[1:]:
-            line.lineTo(point)
+        if motion.lively():
+            for a, b in zip(points, points[1:], strict=False):
+                mid = (a.x() + b.x()) / 2
+                line.cubicTo(QPointF(mid, a.y()), QPointF(mid, b.y()), b)  # smooth, flowing curve
+        else:
+            for point in points[1:]:
+                line.lineTo(point)
         fill = QPainterPath(line)
         fill.lineTo(QPointF(points[-1].x(), area.bottom()))
         fill.lineTo(QPointF(points[0].x(), area.bottom()))
         fill.closeSubpath()
         shade = QColor(accent)
         shade.setAlpha(60)
-        painter.fillPath(fill, shade)
+        if motion.lively():
+            gradient = QLinearGradient(0, area.top(), 0, area.bottom())
+            top = QColor(accent)
+            top.setAlpha(110)
+            shade.setAlpha(0)
+            gradient.setColorAt(0.0, top)
+            gradient.setColorAt(1.0, shade)
+            painter.save()
+            painter.setClipRect(area.adjusted(-2, -4, 2, 4))
+            painter.fillPath(fill, gradient)
+            painter.restore()
+        else:
+            painter.fillPath(fill, shade)
         painter.setPen(QPen(accent, 1.6))
         painter.drawPath(line)
         painter.setPen(QColor(text.red(), text.green(), text.blue(), 170))

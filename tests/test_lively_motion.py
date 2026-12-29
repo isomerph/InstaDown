@@ -429,3 +429,19 @@ class CardEntranceTests(unittest.TestCase):
             if child.graphicsEffect() is None:
                 break
         self.assertIsNone(child.graphicsEffect())
+
+
+class SpeedGraphTests(unittest.TestCase):
+    def test_graph_paints_smoothly_and_plainly(self):
+        from ui.queue_view.progress_graphs import SpeedGraph
+
+        graph = SpeedGraph()
+        graph.resize(300, 80)
+        graph.show()
+        self.addCleanup(graph.deleteLater)
+        graph.set_data([1, 5, 3, 9, 4, 6])
+        for lively in (False, True):
+            motion.set_lively(lively)
+            graph.set_data([1, 5, 3, 9, 4, 6, 7])
+            self.assertFalse(graph.grab().isNull())
+        motion.set_lively(False)
