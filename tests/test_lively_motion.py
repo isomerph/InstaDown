@@ -218,3 +218,47 @@ class LivelyRailTests(unittest.TestCase):
         motion.set_lively(True)
         self.assertEqual(rail.tilt_for(1), 1.0)
         self.assertEqual(rail.tilt_for(0), 0.0)
+
+
+class LivelyCardTests(unittest.TestCase):
+    def setUp(self):
+        os.environ["MD_REDUCED_MOTION"] = "0"
+        motion.reset_cache()
+        self.addCleanup(
+            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
+        )
+
+    def test_shape_and_fill_follow_hover_and_selection(self):
+        from ui.toolkit.kit_base import pal
+        from ui.toolkit.lively import card_fill, card_shape
+
+        self.assertLess(card_shape(0, 0, 90), card_shape(1, 0, 90))
+        self.assertLess(card_shape(1, 0, 90), card_shape(1, 1, 90))
+        self.assertLessEqual(card_shape(1, 1, 40), 20.0, "never rounder than a pill")
+        palette = pal()
+        rest, picked = card_fill("downloading", 0, 0, palette), card_fill("downloading", 1, 1, palette)
+        self.assertNotEqual(rest.name(), picked.name())
+        self.assertNotEqual(card_fill("failed", 0, 0, palette).name(), card_fill("done", 0, 0, palette).name())
+
+    def test_stylesheet_hands_the_background_over_only_while_lively(self):
+        from ui.toolkit.lively import lively_qss
+
+        motion.set_lively(False)
+        self.assertEqual(lively_qss(), "")
+        motion.set_lively(True)
+        self.assertIn('QFrame[queueCard="true"][selected="true"]', lively_qss())
+
+    def test_queue_card_paints_in_both_modes_and_selection_moves_the_spring(self):
+        from ui.queue_view.lists_queue_cards import QueueItemCard
+
+        card = QueueItemCard("a")
+        card.resize(500, 80)
+        card.show()
+        self.addCleanup(card.deleteLater)
+        for lively in (False, True):
+            motion.set_lively(lively)
+            self.assertFalse(card.grab().isNull())
+        card.set_selected(True)
+        self.assertEqual(card._open_spring.target, 1.0)
+        card.set_selected(False)
+        self.assertEqual(card._open_spring.target, 0.0)

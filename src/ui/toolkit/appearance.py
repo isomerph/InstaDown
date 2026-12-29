@@ -382,13 +382,16 @@ class AppearanceManager(QObject):
 
     def decorate(self, stylesheet: str) -> str:
         material = self.material()
+        _motion.set_lively(bool(self.get("lively_motion")))
         glass.set_strength(self.get("glass_strength"))
         glass.set_reduce_transparency(self.get("reduce_transparency"))
         palette = THEMES[self.theme_name()]
         out = stylesheet
         if material != "none":
             out += mica_overlay(palette, material)
-        return out + glass.glass_qss(palette, material != "none")
+        from ui.toolkit.lively import lively_qss
+
+        return out + glass.glass_qss(palette, material != "none") + lively_qss()
 
     def apply_window(self, theme_name: str) -> dict[str, bool]:
         """Push material, title-bar colours and corners to the native window."""

@@ -225,4 +225,35 @@ class LivelyEffects(QObject):
         return False
 
 
-__all__ = ["LivelyEffects", "button_colours"]
+STATUS_TINT = {
+    "downloading": "accent",
+    "done": "success",
+    "failed": "danger",
+    "canceled": "warning",
+    "paused": "warning",
+}
+
+
+def lively_qss() -> str:
+    """Stylesheet that hands the card background to the card's own painting (ui/queue_view/lists_queue_cards.py)."""
+    if not motion.lively():
+        return ""
+    states = ("", ":hover", '[selected="true"]') + tuple(f'[status="{s}"]' for s in STATUS_TINT)
+    selectors = ",\n".join(f'QFrame[queueCard="true"]{state}' for state in states)
+    return f"\n/* lively motion: cards paint themselves */\n{selectors} {{ background: transparent; border: none; }}\n"
+
+
+def card_shape(hover: float, opened: float, height: float) -> float:
+    """Corner radius of a queue card: grows with the pointer and when selected, never past a pill."""
+    return max(10.0, min(height / 2.0, 22.0 + opened * 18.0 + hover * 6.0))
+
+
+def card_fill(status: str, hover: float, opened: float, palette: dict) -> QColor:
+    """The card colour: the status colour washes over the surface a little more when hovered or selected."""
+    base = color(palette["surface_container"])
+    if status in STATUS_TINT:
+        return _mix(base, color(palette[STATUS_TINT[status]]), 0.07 + 0.07 * hover + 0.08 * opened)
+    return _mix(base, color(palette["accent"]), 0.05 * hover + 0.1 * opened)
+
+
+__all__ = ["LivelyEffects", "button_colours", "card_fill", "card_shape", "lively_qss"]

@@ -2,7 +2,7 @@
 
 Split out of lists_queue.py; everything here is still importable from lists_queue."""
 
-from PySide6.QtCore import QMimeData, QPoint, Qt, Signal
+from PySide6.QtCore import QMimeData, QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QDrag, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -28,7 +28,9 @@ from core.utils import (
 )
 from ui.queue_view.facade import FacadeProxy
 from ui.toolkit import kit as ui_kit
+from ui.toolkit import motion
 from ui.toolkit.kit import CardProgress, StatusChip, focus_sibling_card, tone_for_status
+from ui.toolkit.lively import card_fill, card_shape
 
 # Former module names resolve through the facade at call time.
 library_dialogs = FacadeProxy()
@@ -210,6 +212,10 @@ class QueueItemCard(QFrame):
         # and the focus ring never drew.
         self.setFocusPolicy(Qt.StrongFocus)
 
+        # Lively motion: the card paints its own background, and its shape follows these springs.
+        self._hover_spring = motion.Spring(self, 0.0, self.update)
+        self._open_spring = motion.Spring(self, 0.0, self.update)
+
         layout = QHBoxLayout(self)
         layout.setContentsMargins(10, 8, 8, 8)
         layout.setSpacing(12)
@@ -366,7 +372,32 @@ class QueueItemCard(QFrame):
         else:
             self.quick_btn.setVisible(False)
 
+    def enterEvent(self, event) -> None:
+        self._hover_spring.to(1.0)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        self._hover_spring.to(0.0)
+        super().leaveEvent(event)
+
+    def paintEvent(self, event) -> None:
+        if motion.lively():
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.Antialiasing)
+            hover = max(0.0, self._hover_spring.value)
+            opened = max(0.0, self._open_spring.value)
+            rect = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+            radius = card_shape(hover, opened, rect.height())
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(
+                card_fill(str(self.property("status") or ""), min(hover, 1.0), min(opened, 1.0), ui_kit.pal())
+            )
+            painter.drawRoundedRect(rect, radius, radius)
+            painter.end()
+        super().paintEvent(event)
+
     def set_selected(self, selected: bool) -> None:
+        self._open_spring.to(1.0 if selected else 0.0)
         self.setProperty("selected", bool(selected))
         self.style().unpolish(self)
         self.style().polish(self)
