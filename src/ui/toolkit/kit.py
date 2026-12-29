@@ -68,6 +68,7 @@ from ui.toolkit.kit_input import (
     _extract_urls_from_mime,
     _read_text_file_safely,
 )
+from ui.toolkit.kit_playground import RangeSlider, StarRating, Stepper
 from ui.toolkit.kit_widgets import (
     ChipGroup,
     ElevatedCard,
@@ -197,6 +198,9 @@ __all__ = [
     "STYLE",
     "SYMBOLS",
     "Segmented",
+    "RangeSlider",
+    "StarRating",
+    "Stepper",
     "Skeleton",
     "StateLayerOverlay",
     "StatusChip",

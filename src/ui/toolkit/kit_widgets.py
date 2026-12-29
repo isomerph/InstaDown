@@ -356,6 +356,10 @@ class FilterChip(QAbstractButton):
         painter.setRenderHint(QPainter.Antialiasing, True)
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         radius = min(rect.height() / 2, 18.0)
+        if motion.lively():  # a chosen chip turns more rectangular; a pressed one squeezes
+            radius *= 1.0 - 0.45 * max(0.0, min(1.0, self._check.value))
+            if self.isDown():
+                radius *= 0.4
         checked = self.isChecked()
         enabled = self.isEnabled()
         fill = palette["secondary_container"] if checked else None

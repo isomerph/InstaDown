@@ -173,6 +173,11 @@ class Gallery(QMainWindow):
         extras.addChip("chapters", "Chapters")
         extras.setFixedWidth(330)
         root.addWidget(_section("Chips", resolution, extras))
+        root.addWidget(
+            _section(
+                "Playful controls", ui_kit.Stepper(0, 10, 3), ui_kit.StarRating(3), ui_kit.RangeSlider(0, 24, 6, 18)
+            )
+        )
         root.addWidget(_section("Switches", Switch(True), Switch(False), QLabel("Auto-check for updates")))
         folder = TextField("Download folder", text="C:/Users/you/Downloads", icon="folder", clearable=True)
         bad = TextField("Link", text="htp://oops")

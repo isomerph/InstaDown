@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Lively motion: option chips turn more rectangular when chosen and squeeze when pressed; new stepper, star rating and range slider controls in the toolkit and the UI gallery.
 - Lively motion: the speed graphs draw a smooth curve with a fading fill and glide left as each new sample arrives.
 - Lively motion: new queue cards enter one after another with a small bounce.
 - Lively motion: the Downloads filter box rests as a round search button and stretches into the field when focused or filled; sliders get a pill track and a thumb that grows while held.

@@ -445,3 +445,29 @@ class SpeedGraphTests(unittest.TestCase):
             graph.set_data([1, 5, 3, 9, 4, 6, 7])
             self.assertFalse(graph.grab().isNull())
         motion.set_lively(False)
+
+
+class PlaygroundControlTests(unittest.TestCase):
+    def test_stepper_rating_and_range(self):
+        from ui.toolkit.kit import RangeSlider, StarRating, Stepper
+
+        stepper, stars, rng = Stepper(0, 5, 2), StarRating(1), RangeSlider(0, 24, 6, 18)
+        seen = []
+        stepper.valueChanged.connect(seen.append)
+        for w in (stepper, stars, rng):
+            w.resize(w.sizeHint().expandedTo(w.minimumSize()))
+            self.addCleanup(w.deleteLater)
+        for lively in (False, True):
+            motion.set_lively(lively)
+            stepper.setValue(stepper.value() + 1)
+            stars.setValue(3)
+            stars.setValue(0)
+            rng.setRange(4, 20)
+            for w in (stepper, stars, rng):
+                self.assertFalse(w.grab().isNull())
+        motion.set_lively(False)
+        stepper.setValue(99)
+        self.assertEqual(stepper.value(), 5)
+        self.assertEqual(seen[0], 3)
+        rng.setRange(30, 10)
+        self.assertEqual(rng.range(), (24, 24))
