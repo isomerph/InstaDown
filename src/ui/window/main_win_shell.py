@@ -355,9 +355,6 @@ class ShellMixin:
                 )
 
         self.follow_system_check.setChecked(self.theme_mode == "system")
-        from ui.window.add_fab import AddFab
-
-        self.add_fab = AddFab(self)
         from ui.toolkit.lively_extras import BusyBadge, ConfettiOverlay, DriftGlow
 
         self.confetti = ConfettiOverlay(self)

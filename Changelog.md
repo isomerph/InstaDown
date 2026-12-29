@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Removed the floating Add button that was added earlier in this unreleased version: the Add page, Ctrl+N and Paste link already cover it.
 - A `benchmarks/lively_cards.py` check of the paint cost of 300 queue cards with Lively motion off and on.
 - Lively motion extras: confetti when a download finishes, a slow drifting colour glow behind the window (stops when hidden or minimised), a loading skeleton in the diagnostics dialog, and a busy badge with the shape-changing loader during manual update checks.
 - The diagnostics dialog shows the shape-changing loader while its checks run.
@@ -122,7 +123,7 @@ loosely: practical releases use date-based versions in the pattern
 - Lively motion: new queue cards enter one after another with a small bounce.
 - Lively motion: the Downloads filter box rests as a round search button and stretches into the field when focused or filled; sliders get a pill track and a thumb that grows while held.
 - Lively motion: a page slides up into place with a small bounce when you open it.
-- Lively motion: queue cards get rounder and more tinted under the pointer and when selected; a floating Add button grows into a "New download" panel (Ctrl+N opens it, Escape closes it); its Add button puts the links into the normal URL box.
+- Lively motion: queue cards get rounder and more tinted under the pointer and when selected.
 - Lively motion: the side rail highlight stretches and overshoots as it moves, and the icon under the pointer tilts.
 - "Lively motion" (off by default): buttons grow under the pointer, squeeze when pressed and take a more rectangular accent shape when toggled on; check boxes turn from an outline into a filled shape while the tick draws itself; switch thumbs stretch while they travel.
 - New setting "Lively motion" (Colour and effects, off by default) with the groundwork for springy controls and a shape-changing busy indicator. Nothing changes on screen yet unless it is turned on.

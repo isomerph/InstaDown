@@ -88,9 +88,6 @@ class ThemeController:
         except Exception:  # noqa: BLE001
             suppressed.note()
         self._w.appearance.end_fade(veil)
-        fab = getattr(self._w, "add_fab", None)
-        if fab is not None:
-            fab.sync()
         glow = getattr(self._w, "glow", None)
         if glow is not None:
             glow.sync()

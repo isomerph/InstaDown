@@ -262,20 +262,20 @@ no setting that is ambiguous between global default and one download, no removed
   "Lively motion" (Settings > Appearance) turns it on. With it off, or with Reduce motion on, every effect below is an
   instant change as today.
 - **What it does (the owner's list):**
-  1. *Things turn into each other, they are not swapped.* A card grows into its opened form, the Add button grows into
-     the Add panel, a page change scales and fades, so the eye follows one object.
+  1. *Things turn into each other, they are not swapped.* A card grows into its opened form, a page change scales and fades, so the eye follows one object.
   2. *Active looks different from inactive.* A pressed-on toggle (Pause, a selected view, a chosen filter) is filled
      with the accent colour and takes a more rectangular shape, while the same row's plain buttons stay pill shaped.
   3. *Press feel.* While pressed, a button squeezes to a sharp-cornered square, and on release springs back out to its
      rounded shape with a small overshoot.
-  4. *Add button.* The round Add button gives a soft highlight pulse when clicked, then grows into its panel.
+  4. *Add button.* The Add buttons give a soft highlight pulse when clicked. (A floating Add button was tried and
+     removed: the Add page and Paste link already do its job.)
   5. *Shape-shifting loader.* The blob at the top left of the demo that keeps turning into the next shape: used while
      diagnostics run, while updates or links are being checked, and anywhere a spinner is used now; a still dot when
      motion is off.
   6. *Wavy progress line* while a download runs, a flat line when paused or when motion is off.
 - **Steps** (a finished step is deleted from this list and recorded in `Changelog.md`; the whole task is retired when the
   list is empty). Reference: the owner's Flutter prototype v6 (`mdu_flutter_prototype_v6.zip`, not in the repo).
-  Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, the side rail, queue cards, the floating Add button, the page slide, the search button, the card entrance, the speed graph and the lively slider, the swarm view of peers, the extras (confetti, drifting glow, update-check loader, loading skeleton; removal Undo already existed), the Bounciness setting (the accent swatches are the option chips, which morph; Dark, Subtle glass and Reduce motion were already settings) (the count-up numbers and the wavy progress line already existed).
+  Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, the side rail, queue cards, the page slide, the search button, the card entrance, the speed graph and the lively slider, the swarm view of peers, the extras (confetti, drifting glow, update-check loader, loading skeleton; removal Undo already existed), the Bounciness setting (the accent swatches are the option chips, which morph; Dark, Subtle glass and Reduce motion were already settings) (the count-up numbers and the wavy progress line already existed).
   7. **Playground elements in Settings:** the stepper, star rating and range slider exist (kit and gallery); use them
      where a setting needs one (a stepper for counts such as parallel downloads, a range slider for the schedule
      hours) and add the springy counter and the pop-out action menu.

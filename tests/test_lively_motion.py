@@ -258,58 +258,6 @@ class LivelyCardTests(unittest.TestCase):
         self.assertEqual(card._open_spring.target, 0.0)
 
 
-class AddFabTests(unittest.TestCase):
-    def setUp(self):
-        os.environ["MD_REDUCED_MOTION"] = "0"
-        motion.reset_cache()
-        self.addCleanup(
-            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
-        )
-
-    def test_size_grows_from_a_round_button_to_a_panel(self):
-        from ui.window.add_fab import CLOSED, PANEL_H, PANEL_W, fab_size
-
-        self.assertEqual(fab_size(0), (CLOSED, CLOSED))
-        self.assertEqual(fab_size(1), (PANEL_W, PANEL_H))
-        self.assertGreater(fab_size(1.1)[0], PANEL_W)
-
-    def test_hidden_unless_lively_and_add_hands_links_to_the_url_box(self):
-        from PySide6.QtWidgets import QWidget
-
-        from ui.window.add_fab import AddFab
-
-        calls = []
-
-        class Host(QWidget):
-            _extract_url_candidates = staticmethod(lambda text: [t for t in text.split() if t.startswith("http")])
-            _url_allowed = staticmethod(lambda url: True)
-            _insert_url_line = lambda self, url: calls.append(("url", url))  # noqa: E731
-            _show_page = lambda self, name: calls.append(("page", name))  # noqa: E731
-            _toast = lambda self, *a, **k: calls.append(("toast", a[0]))  # noqa: E731
-
-        host = Host()
-        host.resize(900, 600)
-        host.show()
-        self.addCleanup(host.deleteLater)
-        fab = AddFab(host)
-        motion.set_lively(False)
-        fab.sync()
-        self.assertFalse(fab.isVisible())
-        motion.set_lively(True)
-        fab.sync()
-        self.assertTrue(fab.isVisible())
-        fab.open_panel()
-        self.assertTrue(fab.is_open())
-        fab.edit.setText("see https://example.com/a and nothing")
-        fab.submit()
-        self.assertIn(("url", "https://example.com/a"), calls)
-        self.assertIn(("page", "download"), calls)
-        self.assertFalse(fab.is_open())
-        motion.set_lively(False)
-        fab.sync()
-        self.assertFalse(fab.isVisible())
-
-
 class PageEntranceTests(unittest.TestCase):
     def setUp(self):
         os.environ["MD_REDUCED_MOTION"] = "0"
