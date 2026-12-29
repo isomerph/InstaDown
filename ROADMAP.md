@@ -35,7 +35,7 @@ file; earlier versions of this file are in git history.
   A finished task is **deleted from this file** and recorded in `Changelog.md` with its ID; its ID stays retired.
   Update this file in the same change that changes a task.
 
-**Next free IDs:** S9, C10, P8, U17, F42, A8, R11, E18, D5, B4.
+**Next free IDs:** S9, C10, P8, U24, F42, A8, R11, E18, D5, B4.
 
 ## Where the project stands
 
@@ -47,7 +47,7 @@ by the owner). What has shipped, and every finished task, is in `Changelog.md`; 
 1. **F3** the rest of the cloud upload follow-ups (folder picker, byte progress; a real Windows test is the owner's).
 2. the rest of F33 and F35 (per-download proxy override, language for presets)
    (small, high-value gaps found by the competitor audit of 2026-12-25).
-3. **U3 to U8** the UI redesign, in order, alongside the above (an immediate security exposure is never held back for the UI).
+3. **U17 to U23** the visual redesign (shape language, springy controls, update banner, What's new, state colours, popups), then **U3 to U8**, in order, alongside the above (an immediate security exposure is never held back for the UI).
 4. the rest of **F36** and **F37**, then **F4** once the owner has store accounts.
 5. **E7 to E18** engineering hardening, one small step at a time, never mixed with a feature.
 
@@ -244,6 +244,78 @@ no setting that is ambiguous between global default and one download, no removed
   entries from the active list" with a retention period for finished task records (the file and the history entry
   stay), per-item rename and queue choice when adding a batch.
 - **Was:** Q15.
+
+### U17. Redesign: one shape and spacing language
+- **Status:** planned · **Priority:** soon · **Tags:** (owner)
+- **Goal:** every surface uses the same few corner radii and the same gaps, so the window looks even, as in the Prism
+  download manager (one radius for cards and panels, one smaller radius for controls, one gap between neighbours).
+  Inspiration only: nothing is copied from Prism.
+- **Plan:** (1) an audit script lists every radius, margin and spacing value used in `ui/` against `design_tokens.py`
+  (`RADIUS`, `SPACE`); (2) reduce them to three card radii (`sm`, `md`, `xl`) and the 4-point gap scale, with one
+  helper per use (`card_margins()`, `row_gap()`) instead of literals; (3) a test fails when a new literal radius or gap
+  appears outside the tokens (like the existing colour-literal test); (4) refresh the 30 screenshot baselines once.
+- **Done when:** the audit lists no literal outside `design_tokens.py`, and the owner agrees on screen at 100% and 150%.
+
+### U18. Redesign: springy, shape-morphing controls
+- **Status:** planned · **Priority:** soon · **Tags:** (owner)
+- **Goal:** the "alive" Material 3 Expressive feel of the owner's Flutter morph demo: a button squeezes its corners while
+  pressed and takes a rounder or squarer shape when selected; a card grows into a larger card when opened; the Add
+  button grows into the add panel; a progress line that waves while a download runs and goes flat when paused.
+- **Plan:** (1) one spring helper next to `Tween` in `ui/toolkit/motion.py` (stiffness 380, damping 22, retargeting from
+  the current value and velocity), used by every motion below; (2) `StateLayerOverlay` and the nav pill already follow
+  a spring tween, so start with buttons (corner radius from pressed and selected state, painted, not QSS), toggle chips
+  and the segmented view switch; (3) queue cards: expanding a card animates height, radius and fill; (4) the Add
+  button to panel growth on the Downloads page; (5) the wavy progress bar as an option of the existing progress
+  widget, a flat line when "Reduce motion" is on or the item is paused; (6) a 60 fps check with 300 cards (the Flutter
+  demo's own test) and a profile: no frame work for off-screen cards, nothing runs when the window is hidden.
+- **Rules:** reduced motion (the existing `reduced()` switch and OS setting) turns every spring into a jump; no
+  animation delays a click; no new library; Qt paint only.
+- **Open:** the owner's pick of how strong the effect is (a "Lively / Calm" setting like the demo's Calm switch).
+
+### U19. Redesign: update banner and in-app update
+- **Status:** planned · **Priority:** soon
+- **Goal:** the app checks for a new version at start (it already does, once a day) and shows a banner at the top of
+  the window, "Version x is ready. You have y. What's new", with "Restart and update" and a close button; "What's new"
+  opens the release page; "Restart and update" runs the existing verified updater (`download_and_apply_app_update`:
+  checksum, trusted host, backup) and restarts with the settings kept.
+- **Plan:** (1) a banner widget under the title bar instead of the current message box (one place for all notices);
+  (2) the update runs in the background and the banner turns into a progress bar, then "Restarting"; (3) after the first
+  start on the new version, show "What's new" (U20); (4) tests with a fake release feed and a fake updater, including
+  a failed download and a bad checksum (the banner shows the error and keeps the old version).
+- **Not changed:** the checksum, host and backup rules (S-tasks); a portable and an installed copy are both handled by
+  the existing code.
+
+### U20. Redesign: What's new from the release notes
+- **Status:** planned · **Priority:** soon
+- **Goal:** after an update the dialog shows the new version's release notes as the list of cards that the 0.1.6+ dialog
+  already has, with icons per item and links such as "Open the setting"; the first-run wizard and this dialog share
+  the same pieces (`ui/dialogs/onboarding_widgets.py`, done).
+- **Plan:** (1) release notes written in a small fixed format in `Changelog.md` (title line, one line per change,
+  optional `[setting: key]` link) and read by `parse_notes`; (2) an icon per item chosen from a keyword table with a
+  default; (3) the "Open the setting" link jumps to the settings page and group by key (the settings search already
+  knows the keys); (4) a test that the newest Changelog section parses with no unknown format.
+
+### U21. Redesign: state colours and chips
+- **Status:** planned · **Priority:** later
+- **Goal:** a control shows its state with colour, as the Prism speed-limit button turns amber when a limit is on: the
+  status bar's speed limit, the schedule, the proxy and the VPN guard chips change colour and fill when they are
+  active, with a tooltip saying what is on.
+- **Plan:** one `StateChip` widget (off, on, warning), used by the status bar and the toolbar; every colour from the
+  palette so it follows the theme and dynamic colour; screenshot baselines for off and on.
+
+### U22. Redesign: dialog and popup cards
+- **Status:** planned · **Priority:** later · **Tags:** (owner)
+- **Goal:** the same card look for the add-link and link-info dialog (a file card with the name, size, type and host as
+  chips, a free-space line, the save folder with a Remember checkbox per category) and for the finished popup (a ring
+  with a tick, the name, size and average speed, "Open folder" and "Open").
+- **Plan:** build on `onboarding_widgets.py` (Card, Chip, BrandTile, CheckBadge); the finished popup is a toast
+  today, so decide first whether it stays a toast with a richer card or becomes a small window (owner).
+
+### U23. Redesign: order and proof
+- **Status:** planned · **Priority:** later
+- **Goal:** do U17 first (it changes every screen once), then U18 and U21 (shared controls), then U19 and U20 (what
+  the owner sees on update), then U22. After each step: screenshots at both themes and the three materials, the
+  accessibility tests, a start-up time check, and the owner's look on Windows before the next step.
 
 ## F. Features
 
