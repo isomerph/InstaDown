@@ -242,7 +242,8 @@ def glass_qss(palette: dict, material_on: bool) -> str:
             f"QGroupBox#addBox, QTabWidget#torrentTabs::pane {{ background: {palette['surface_container_high']}; }}"
         )
     s = STRENGTHS[_strength]
-    alpha = s["tint_top"] if material_on else max(s["tint_top"], 0.9)
+    # With a real material behind the layer, let more of it through (the material is the blur).
+    alpha = s["tint_top"] * 0.7 if material_on else max(s["tint_top"], 0.9)
     edge = with_alpha("#FFFFFF" if QColor(palette["bg"]).lightness() < 128 else palette["fg"], s["border"] * 0.8)
     return f"""
     /* ---- glass layers ---- */

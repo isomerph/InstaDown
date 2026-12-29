@@ -211,7 +211,7 @@ class WindowEffects:
 def mica_overlay(palette: dict, material: str) -> str:
     """QSS appended to the app stylesheet so the backdrop shows through. Cards,
     dialogs and inputs keep their own opaque fills."""
-    alpha = 0.55 if material == "acrylic" else 0.40
+    alpha = 0.55 if material == "acrylic" else 0.28
     from core.base import with_alpha
 
     side = with_alpha(palette["surface_container_low"], alpha)
@@ -406,7 +406,7 @@ class AppearanceManager(QObject):
             return result
         palette = THEMES[theme_name]
         result["material"] = WindowEffects.set_material(hwnd, self.material())
-        if self.get("fx_titlebar"):
+        if self.get("fx_titlebar") and self.material() == "none":
             result["titlebar"] = WindowEffects.set_titlebar(
                 hwnd, theme_name == "dark", palette["surface_container_low"], palette["fg"], palette["outline_variant"]
             )
