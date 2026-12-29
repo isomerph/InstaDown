@@ -517,3 +517,70 @@ class SwarmViewTests(unittest.TestCase):
         _c, _r, spots = view._layout()
         QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=QPoint(round(spots[3].x()), round(spots[3].y())))
         self.assertEqual(got, [3])
+
+
+class ExtrasTests(unittest.TestCase):
+    def test_confetti_only_with_lively_and_stops(self):
+        from PySide6.QtWidgets import QWidget
+
+        from ui.toolkit.lively_extras import ConfettiOverlay
+
+        host = QWidget()
+        host.resize(400, 300)
+        host.show()
+        self.addCleanup(host.deleteLater)
+        confetti = ConfettiOverlay(host)
+        motion.set_lively(False)
+        confetti.burst()
+        self.assertFalse(confetti.active())
+        motion.set_lively(True)
+        self.addCleanup(motion.set_lively, False)
+        confetti.burst()
+        self.assertTrue(confetti.active())
+        self.assertFalse(confetti.grab().isNull())
+        motion.set_lively(False)
+        confetti._tick()
+        self.assertFalse(confetti.active())
+        self.assertTrue(confetti.isHidden())
+
+    def test_glow_timer_follows_lively_and_visibility(self):
+        from PySide6.QtWidgets import QWidget
+
+        from ui.toolkit.lively_extras import DriftGlow
+
+        host = QWidget()
+        host.resize(200, 120)
+        glow = DriftGlow(host)
+        motion.set_lively(True)
+        self.addCleanup(motion.set_lively, False)
+        glow.sync()
+        self.assertFalse(glow._timer.isActive())  # hidden window: nothing runs
+        host.show()
+        self.addCleanup(host.deleteLater)
+        glow.sync()
+        self.assertTrue(glow._timer.isActive())
+        motion.set_lively(False)
+        self.assertFalse(glow._timer.isActive())
+
+    def test_skeleton_and_badge_paint(self):
+        from PySide6.QtWidgets import QWidget
+
+        from ui.toolkit.lively_extras import BusyBadge, SkeletonShimmer
+
+        host = QWidget()
+        host.resize(400, 200)
+        host.show()
+        self.addCleanup(host.deleteLater)
+        skeleton = SkeletonShimmer(3, host)
+        skeleton.resize(300, 70)
+        skeleton.show()
+        badge = BusyBadge(host)
+        for lively in (False, True):
+            motion.set_lively(lively)
+            self.assertFalse(skeleton.grab().isNull())
+            badge.show_busy("Checking for updates...")
+            self.assertFalse(badge.grab().isNull())
+            self.assertTrue(badge.isVisible())
+        badge.hide_busy()
+        self.assertFalse(badge.isVisible())
+        motion.set_lively(False)

@@ -142,6 +142,13 @@ class UpdateController:
         "Check now" doesn't reset the daily cadence."""
         self._w.settings["last_ytdlp_update_check"] = datetime.now().isoformat()
 
+    def _busy(self, silent: bool, on: bool) -> None:
+        """The loader badge while a check the person asked for is running."""
+        badge = getattr(self._w, "busy_badge", None)
+        if badge is None or (silent and on):
+            return
+        badge.show_busy(tr("Checking for updates...", "MainWindow")) if on else badge.hide_busy()
+
     def _check_ytdlp_update(self, silent: bool = False, on_success=None) -> None:
         """Query PyPI for the latest yt-dlp version.
 
@@ -166,7 +173,10 @@ class UpdateController:
             with opener.open("https://pypi.org/pypi/yt-dlp/json", timeout=8) as resp:
                 return json.load(resp).get("info", {}).get("version")
 
+        self._busy(silent, True)
+
         def on_done(latest):
+            self._busy(silent, False)
             # Fire on_success first: _show_update_result pops a dialog
             # on the non-silent path, and a failure inside that (a
             # dialog handler raising, or anything downstream) must not
@@ -182,6 +192,7 @@ class UpdateController:
             self._show_update_result(current, latest, silent)
 
         def on_error(err):
+            self._busy(silent, False)
             # Log the failure regardless of "silent" - a network error on
             # an auto-check used to be completely invisible (no dialog,
             # no log line), so a user whose daily check was quietly
@@ -562,7 +573,10 @@ class UpdateController:
             # is reserved for genuinely unexpected exceptions.
             return check_app_update(current, channel, proxy=proxy)
 
+        self._busy(silent, True)
+
         def on_done(result):
+            self._busy(silent, False)
             # L26: fire on_success only when the check actually
             # completed. "error" means we couldn't tell — network down,
             # GitHub API unreachable, malformed response — and the
@@ -582,6 +596,7 @@ class UpdateController:
             self._show_app_update_result(current, result, silent)
 
         def on_error(err):
+            self._busy(silent, False)
             self._w.log(f"{APP_NAME} update check failed unexpectedly: {err}")
             if not silent:
                 QMessageBox.critical(

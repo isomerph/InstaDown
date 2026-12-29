@@ -35,6 +35,7 @@ from core.utils import (
 from ui.dialogs.dialogs_common import _REPAIR_HINTS, _guarded, _muted
 from ui.system.tools import run_in_background
 from ui.toolkit import kit as ui_kit
+from ui.toolkit.lively_extras import SkeletonShimmer
 from ui.toolkit.shape_spinner import ShapeSpinner
 
 
@@ -85,6 +86,9 @@ class DependencyDialog(QDialog):
         status_row.addWidget(self.busy_spinner)
         status_row.addWidget(self.status_label, 1)
         self._layout.addLayout(status_row)
+        self.skeleton = SkeletonShimmer(3)  # placeholder bars while the first results are on their way
+        self.skeleton.setVisible(False)
+        self._layout.addWidget(self.skeleton)
 
         self.website_edit = QLineEdit("https://www.youtube.com/")
         self.website_edit.setPlaceholderText(tr("Website URL to test", "Dialogs"))
@@ -160,6 +164,7 @@ class DependencyDialog(QDialog):
         self.refresh_engine_text()
         self.status_label.setText(tr("Running diagnostics...", "Dialogs"))
         self.busy_spinner.setVisible(True)
+        self.skeleton.setVisible(not self._last_results)
         self.recheck_btn.setEnabled(False)
         self.run_all_btn.setEnabled(False)
         run_in_background(
@@ -175,6 +180,7 @@ class DependencyDialog(QDialog):
 
     def _on_check_failed(self, message: str) -> None:
         self.busy_spinner.setVisible(False)
+        self.skeleton.setVisible(False)
         self.status_label.setText(tr("The diagnostics could not run: {err}", "Dialogs").format(err=message))
         self.recheck_btn.setEnabled(True)
         self.run_all_btn.setEnabled(True)
@@ -182,6 +188,7 @@ class DependencyDialog(QDialog):
     def _on_results(self, results: list) -> None:
         self._last_results = results
         self.busy_spinner.setVisible(False)
+        self.skeleton.setVisible(False)
         self.recheck_btn.setEnabled(True)
         self.run_all_btn.setEnabled(True)
         self.results_ready.emit(results)

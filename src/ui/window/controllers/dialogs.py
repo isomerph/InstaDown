@@ -613,6 +613,9 @@ class DialogsController:
 
         if not (self._w.isVisible() and not self._w.isMinimized() and hasattr(self._w, "_toasts")):
             return
+        confetti = getattr(self._w, "confetti", None)
+        if confetti is not None:
+            confetti.burst()  # only with Lively motion on
         item = self._w.queue_manager.get_item(item_id) or {}
         path = item.get("file_path") or ""
         group = getattr(self._w, "_finish_group", None)

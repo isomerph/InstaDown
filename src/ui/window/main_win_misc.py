@@ -39,6 +39,20 @@ class MiscMixin:
         the X button hides the app to the tray.
         """
         super().changeEvent(event)
+        self._sync_glow()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._sync_glow()
+
+    def hideEvent(self, event) -> None:  # noqa: N802
+        super().hideEvent(event)
+        self._sync_glow()
+
+    def _sync_glow(self) -> None:
+        glow = getattr(self, "glow", None)
+        if glow is not None:
+            glow.sync()
 
     def closeEvent(self, event) -> None:
         if self._should_hide_to_tray():

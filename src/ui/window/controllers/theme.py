@@ -91,6 +91,9 @@ class ThemeController:
         fab = getattr(self._w, "add_fab", None)
         if fab is not None:
             fab.sync()
+        glow = getattr(self._w, "glow", None)
+        if glow is not None:
+            glow.sync()
 
     def _toggle_theme(self) -> None:
         self._w.theme_mode = "manual"

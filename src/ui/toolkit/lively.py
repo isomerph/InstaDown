@@ -357,9 +357,7 @@ class SearchPill(QObject):
         self._normal_min = edit.minimumWidth()
         self._normal_max = edit.maximumWidth()
         self._placeholder = edit.placeholderText()
-        self._icon_action = edit.addAction(
-            icons.icon("search", pal()["muted"]), QLineEdit.ActionPosition.LeadingPosition
-        )
+        self._icon_action = edit.addAction(icons.icon("search", pal()["fg"]), QLineEdit.ActionPosition.LeadingPosition)
         self._spring = motion.Spring(self, 1.0, self._apply)
         edit.installEventFilter(self)
         edit.textChanged.connect(self._retarget)

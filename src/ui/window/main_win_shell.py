@@ -24,6 +24,7 @@ from ui.pages.panels import OptionsPanel, VideoTabWidget
 from ui.queue_view.lists import LinkCard
 from ui.system.tools import AppearanceManager
 from ui.toolkit import kit as ui_kit
+from ui.toolkit import motion
 from ui.window.controllers.shell import ShellController
 from ui.window.main_support import MIN_WINDOW_SIZE, _find_app_icon_path
 from ui.window.services import WindowServices
@@ -42,6 +43,11 @@ class ShellMixin:
                 painter.fillRect(event.rect(), QColor(ui_kit.palette()["bg"]))
             else:
                 painter.fillRect(event.rect(), Qt.transparent)
+            painter.end()
+        glow = getattr(self, "glow", None)
+        if glow is not None and motion.lively():
+            painter = QPainter(self)
+            glow.paint(painter)
             painter.end()
         super().paintEvent(event)
 
@@ -352,6 +358,11 @@ class ShellMixin:
         from ui.window.add_fab import AddFab
 
         self.add_fab = AddFab(self)
+        from ui.toolkit.lively_extras import BusyBadge, ConfettiOverlay, DriftGlow
+
+        self.confetti = ConfettiOverlay(self)
+        self.busy_badge = BusyBadge(self)
+        self.glow = DriftGlow(self)
         self._apply_theme(self.dark_mode)
         if self.theme_mode == "system":
             self._sync_theme_with_system()
