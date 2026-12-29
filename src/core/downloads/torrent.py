@@ -24,6 +24,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+import warnings
 from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
@@ -1482,6 +1483,8 @@ class TorrentEngine:
         what = (
             "Cannot listen for connections"
             if kind == "listen_failed_alert"
+            else "No DHT peers"
+            if kind == "dht_quiet"
             else "The DHT (peer discovery) cannot reach its routers; magnet links without trackers will wait"
         )
         self._event("network", "", f"{what}: {str(message)[:200]}")
@@ -1495,9 +1498,36 @@ class TorrentEngine:
             self._enforce_seeding_limits()
             self._guard_disk()
             self._follow_alt_speed(now)
+            self._watch_dht()
             if time.monotonic() - self._last_resume >= self.settings["resume_save_seconds"]:
                 self.save_resume_all()
                 self.save_session_state()
+
+    DHT_QUIET_SECONDS = 90.0
+
+    def _watch_dht(self) -> None:
+        """With the DHT on but no node found for a while, say why that usually is (once), instead of a bare "0"."""
+        if not self.settings.get("dht"):
+            return
+        started = self.__dict__.setdefault("_dht_since", time.monotonic())
+        if time.monotonic() - started < self.DHT_QUIET_SECONDS or "dht_quiet" in self.__dict__.get("_net_notes", ()):
+            return
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                nodes = int(self.session.status().dht_nodes)
+        except Exception:  # noqa: BLE001 - a missing statistic is not worth a warning
+            suppressed.note()
+            return
+        if nodes > 0:
+            self.__dict__["_dht_since"] = float("inf")  # found some: stay quiet from now on
+            return
+        self._network_note(
+            "dht_quiet",
+            "no DHT node found yet. Usually UDP on port "
+            f"{self.settings.get('listen_port')} is blocked (firewall, VPN, router or ISP), or the DHT routers are "
+            "unreachable. Allow the app in the firewall, or use torrents and magnet links that list trackers",
+        )
 
     def _follow_alt_speed(self, now: datetime | None) -> None:
         want = effective_alt_speed(self.settings, now)

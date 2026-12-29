@@ -112,6 +112,8 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Torrents: when the DHT finds no node for 90 seconds, the event log now says why (usually UDP on the listen port is blocked) instead of only showing "DHT 0 nodes".
+- Fixed a harmless "StateLayerOverlay has no attribute _button" message printed in the terminal when buttons first appeared.
 - Window material: with Mica, Mica Alt or Acrylic the title bar now shows the material too (it was painted a solid colour over it), and the side bar and top bar let more of it through.
 - Window material: Mica, Mica Alt and Acrylic no longer recreate the window when switched on or off. That fixes the taskbar icon disappearing and the old page showing through when going back to None. The window stays translucent on Windows 11 and paints its own opaque background when the material is None.
 - First-start wizard and "What's new" dialog redesigned (design ideas from the Prism download manager): a step progress bar, a welcome page with a logo tile, grouped cards, a green tick on the last page, and release notes as a list of cards.

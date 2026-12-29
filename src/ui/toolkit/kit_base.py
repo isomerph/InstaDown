@@ -166,7 +166,9 @@ class StateLayerOverlay(QWidget):
         return min(float(core.base.QSS_PILL.get(key, 16)), self.height() / 2.0)
 
     def paintEvent(self, _event) -> None:  # noqa: N802
-        if not self._button.isEnabled():
+        # A paint can arrive before __init__ has stored the button (the child is created inside a shown parent).
+        button = getattr(self, "_button", None)
+        if button is None or not hasattr(self, "_ripple_alpha") or not button.isEnabled():
             return
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         base = self._content_color()
