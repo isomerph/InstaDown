@@ -48,7 +48,7 @@ class DesignTokenTests(unittest.TestCase):
         # Qt draws square corners if a radius exceeds half the height.
         self.assertLess(core.base.QSS_PILL["chip"], 11)
         for value in core.base.QSS_PILL.values():
-            self.assertLessEqual(value, 18)
+            self.assertLessEqual(value, 20)
 
     def test_motion_is_zero_when_reduced(self):
         self.assertEqual(core.base.motion_ms("emphasized", reduced=True), 0)
@@ -394,7 +394,7 @@ class SwitchTests(unittest.TestCase):
         for on in (True, False):
             switch = Switch(on)
             switch.resize(switch.sizeHint())
-            self.assertEqual((switch.width(), switch.height()), (52, 32))
+            self.assertEqual((switch.width(), switch.height()), (62, 34))
             self.assertFalse(switch.grab().isNull())
 
     def test_disabled_switch_ignores_clicks(self):

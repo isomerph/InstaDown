@@ -33,7 +33,7 @@ RADIUS: dict[str, int] = {
 # 999px gives square corners. For QSS, use these per-control pill radii, which are
 # slightly under half of each control's normal height (a radius above half the height renders square). (Custom painters can use h / 2.)
 QSS_PILL: dict[str, int] = {
-    "button": 16,
+    "button": 20,
     "icon": 14,
     "chip": 8,
     "tab": 14,

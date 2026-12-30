@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QSlider,
+    QToolButton,
     QWidget,
 )
 
@@ -53,8 +54,10 @@ def button_colours(variant: str, hovered: bool, palette: dict) -> tuple[QColor, 
         )
     if variant == "text":
         return (color(palette["secondary_container"], 0.5 if hovered else 0.0)), color(palette["accent"])
-    return color(palette["container"] if hovered else palette["secondary_container"]), color(
-        palette["on_secondary_container"]
+    if variant == "icon":
+        return (color(palette["secondary_container"], 0.6 if hovered else 0.0)), color(palette["fg"])
+    return color(palette["secondary_container"] if hovered else palette["surface_container_highest"]), color(
+        palette["fg"]
     )
 
 
@@ -89,18 +92,18 @@ class _Morph(QObject):
             self.press.to(1.0)
         elif kind in (QEvent.Type.MouseButtonRelease, QEvent.Type.Hide):
             self.press.to(0.0)
-        elif kind == QEvent.Type.Paint and motion.lively() and obj.isEnabled():
+        elif kind == QEvent.Type.Paint and obj.isEnabled():
             if isinstance(obj, QCheckBox):
                 self._paint_check(obj)
                 return True
-            if isinstance(obj, QPushButton):
+            if isinstance(obj, (QPushButton, QToolButton)):
                 self._paint_button(obj)
                 return True
         return False
 
     # -- push button -------------------------------------------------------------------------------------------
 
-    def _paint_button(self, w: QPushButton) -> None:
+    def _paint_button(self, w: QAbstractButton) -> None:
         palette = pal()
         p = QPainter(w)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -114,18 +117,19 @@ class _Morph(QObject):
             fill, ink = _mix(fill, accent_fill, on), _mix(ink, accent_ink, on)
         centre = QPointF(w.width() / 2, w.height() / 2)
         p.translate(centre)
-        scale = 1 + hover * 0.03 - press * 0.07
+        scale = 1 + hover * 0.03 - press * 0.07 if motion.lively() else 1.0
         p.scale(scale, scale)
         p.translate(-centre)
-        face = QRectF(w.rect()).adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
-        pill = face.height() / 2
-        radius = max(5.0, pill * (1 - 0.42 * min(on, 1.3) - 0.38 * min(press, 1.3)))
+        grow = MARGIN * max(0.0, min(1.0, on)) if (w.isCheckable() or w.property("active")) else 0.0
+        face = QRectF(w.rect()).adjusted(MARGIN - grow, MARGIN, -(MARGIN - grow), -MARGIN)
+        # The prototype's pill: a full pill at rest, 10 px squarer when on, another 10 px squarer while pressed.
+        radius = max(6.0, min(24.0, face.height() / 2) - 10.0 * min(on, 1.3) - 10.0 * min(press, 1.3))
         p.fillPath(rounded(face, radius), fill)
         self._paint_content(p, w, face, ink)
         p.end()
 
     @staticmethod
-    def _paint_content(p: QPainter, w: QPushButton, face: QRectF, ink: QColor) -> None:
+    def _paint_content(p: QPainter, w: QAbstractButton, face: QRectF, ink: QColor) -> None:
         p.setFont(w.font())
         metrics = p.fontMetrics()
         text = w.text().replace("&", "")
@@ -165,7 +169,11 @@ class _Morph(QObject):
         p.save()
         p.translate(centre)
         p.rotate(math.degrees(-0.5 * math.sin(t * math.pi)))  # tilts while changing, upright at rest
-        pop = 1 + (s - t) * 0.8 + math.sin(t * math.pi) * 0.25 + max(0.0, self.hover.value) * 0.05
+        pop = (
+            1 + (s - t) * 0.8 + math.sin(t * math.pi) * 0.25 + max(0.0, self.hover.value) * 0.05
+            if motion.lively()
+            else 1.0
+        )
         p.scale(pop, pop)
         box = QRectF(-size / 2 + 1.5, -size / 2 + 1.5, size - 3, size - 3)
         radius = box.height() * (0.25 + 0.3 * t)
@@ -190,7 +198,7 @@ class _Morph(QObject):
             steps = max(2, int(t * 24))
             for i in range(1, steps + 1):
                 shown.lineTo(tick.pointAtPercent(t * i / steps))
-            pen = QPen(color(palette["accent_fg"]), max(2.0, size * 0.13))
+            pen = QPen(QColor(Qt.GlobalColor.white), max(2.0, size * 0.13))
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
             p.setPen(pen)
@@ -220,12 +228,7 @@ class _SliderMorph(QObject):
             self.grow.to(0.0)
         elif kind == QEvent.Type.Enter:
             self.grow.to(0.35)
-        elif (
-            kind == QEvent.Type.Paint
-            and motion.lively()
-            and obj.isEnabled()
-            and obj.orientation() == Qt.Orientation.Horizontal
-        ):
+        elif kind == QEvent.Type.Paint and obj.isEnabled() and obj.orientation() == Qt.Orientation.Horizontal:
             self._paint(obj)
             return True
         return False
@@ -289,6 +292,15 @@ class LivelyEffects(QObject):
     def _wanted(obj) -> bool:
         if isinstance(obj, QCheckBox):
             return obj.property("morph") is not False
+        if type(obj) is QToolButton:  # exactly this class: subclasses paint themselves
+            return (
+                obj.property("morph") is not False
+                and obj.menu() is None
+                and obj.popupMode() != QToolButton.ToolButtonPopupMode.MenuButtonPopup
+                and not obj.autoRaise()
+                and obj.toolButtonStyle() != Qt.ToolButtonStyle.ToolButtonTextUnderIcon
+                and (obj.text() or not obj.icon().isNull())
+            )
         if isinstance(obj, QPushButton):
             return (
                 obj.property("morph") is not False

@@ -740,3 +740,37 @@ class SwatchChipTests(unittest.TestCase):
         group.setValue("#7C4DFF")
         self.assertTrue(chip.isChecked())
         chip.grab()
+
+
+class PrototypeControlTests(unittest.TestCase):
+    def test_plain_tool_buttons_get_the_pill_but_menu_buttons_do_not(self):
+        from PySide6.QtWidgets import QMenu, QToolButton
+
+        from ui.toolkit.lively import LivelyEffects, _Morph
+
+        LivelyEffects.install(QApplication.instance())
+        plain = QToolButton()
+        plain.setText("Details")
+        plain.setCheckable(True)
+        menu_button = QToolButton()
+        menu_button.setText("More")
+        menu_button.setMenu(QMenu(menu_button))
+        for button in (plain, menu_button):
+            self.addCleanup(button.deleteLater)
+            button.show()
+        self.assertIsNotNone(plain.findChild(_Morph))
+        self.assertIsNone(menu_button.findChild(_Morph))
+        plain.grab()  # painted by the pill, without errors
+        plain.setChecked(True)
+        plain.grab()
+
+    def test_switch_is_the_prototype_size_and_paints_both_states(self):
+        from ui.toolkit.kit_widgets import Switch
+
+        switch = Switch(False)
+        self.addCleanup(switch.deleteLater)
+        self.assertEqual((switch.sizeHint().width(), switch.sizeHint().height()), (62, 34))
+        switch.show()
+        switch.grab()
+        switch.setChecked(True)
+        switch.grab()

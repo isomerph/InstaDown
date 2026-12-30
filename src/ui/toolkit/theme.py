@@ -325,11 +325,11 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
 
     /* ---- Buttons ----------------------------------------------------- */
     QPushButton, QToolButton {{
-        background: {t["surface_container_high"]};
+        background: {t["surface_container_highest"]};
         color: {t["fg"]};
-        border: 1px solid {soft};
+        border: 1px solid {t["surface_container_highest"]};
         border-radius: {rb}px;
-        padding: 10px 18px;
+        padding: 13px 22px;
         min-height: 20px;       /* Qt draws square corners when the radius exceeds half the height */
         font-weight: 600;
     }}
@@ -364,7 +364,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["accent"]};
         color: {t["accent_fg"]};
         border: 1px solid {t["accent"]};
-        padding: 10px 22px;
+        padding: 13px 26px;
         font-size: {pt["body"]}pt;
         font-weight: 700;
     }}
@@ -395,10 +395,10 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         padding: 2px 10px;
     }}
     QPushButton[variant="tonal"], QToolButton[variant="tonal"] {{
-        background: {t["secondary_container"]};
-        color: {t["on_secondary_container"]};
-        border: 1px solid {t["secondary_container"]};
-        padding: 11px 20px;
+        background: {t["surface_container_highest"]};
+        color: {t["fg"]};
+        border: 1px solid {t["surface_container_highest"]};
+        padding: 13px 22px;
     }}
     QPushButton[variant="tonal"]:hover, QToolButton[variant="tonal"]:hover {{
         background: {t["container"]};
@@ -419,7 +419,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: transparent;
         color: {t["accent"]};
         border: 1px solid transparent;
-        padding: 7px 12px;
+        padding: 13px 18px;
     }}
     QPushButton[variant="text"]:hover, QToolButton[variant="text"]:hover {{
         background: {t["secondary_container"]};
@@ -1085,7 +1085,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["accent"]};
         color: {t["accent_fg"]};
         border: 1px solid {t["accent"]};
-        border-radius: {rm}px;
+        border-radius: 14px;
         font-weight: 700;
     }}
     QToolButton:checked:enabled:hover, QPushButton:checked:enabled:hover {{

@@ -414,10 +414,11 @@ class FilterChip(QAbstractButton):
 
 
 class SwatchChip(QAbstractButton):
-    """A round chip that is the colour itself (no name; the name is the tooltip). `ring` paints a second colour
-    around the middle one, for a theme whose background differs from its accent."""
+    """A colour chip that is the colour itself, as on the prototype's Style page: a circle that turns into a
+    rounded square with a check mark when chosen, grows a little under the pointer and squeezes when pressed.
+    The name is the tooltip. `ring` paints a second colour around the middle one (a theme's background)."""
 
-    SIZE = 40
+    SIZE = 56
 
     def __init__(self, colour: str, name: str, ring: str = "", parent: QWidget | None = None):
         super().__init__(parent)
@@ -428,8 +429,9 @@ class SwatchChip(QAbstractButton):
         self.setFocusPolicy(Qt.StrongFocus)
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
-        self._hover = Tween(self, 0.0, self.update, "fast")
-        self._check = Tween(self, 0.0, self.update, "spring")
+        self._hover = motion.Spring(self, 0.0, self.update)
+        self._press = motion.Spring(self, 0.0, self.update)
+        self._check = motion.Spring(self, 0.0, self.update)
         self.toggled.connect(lambda on: self._check.to(1.0 if on else 0.0))
         ui_kit.theme_changed().connect(self.update)
 
@@ -445,38 +447,43 @@ class SwatchChip(QAbstractButton):
 
     def leaveEvent(self, event) -> None:  # noqa: N802
         self._hover.to(0.0)
+        self._press.to(0.0)
         super().leaveEvent(event)
 
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        self._press.to(1.0)
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        self._press.to(0.0)
+        super().mouseReleaseEvent(event)
+
     def paintEvent(self, _event) -> None:  # noqa: N802
-        palette = pal()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
         alpha = 1.0 if self.isEnabled() else STATE["disabled_content"]
-        t = max(0.0, min(1.0, self._check.value))
-        rect = QRectF(self.rect()).adjusted(4, 4, -4, -4)
-        grow = 2.0 * self._hover.value - (2.0 if self.isDown() else 0.0)
-        rect = rect.adjusted(-grow, -grow, grow, grow)
-        radius = rect.width() / 2 * (1.0 - (0.35 * t if motion.lively() else 0.0))
-        outer = color(self._ring or self._colour, alpha)
-        painter.fillPath(rounded(rect, radius), outer)
+        chosen = self._check.value if motion.lively() else (1.0 if self.isChecked() else 0.0)
+        scale = 1.0 + 0.03 * self._hover.value - 0.07 * self._press.value if motion.lively() else 1.0
+        centre = QRectF(self.rect()).center()
+        painter.translate(centre)
+        painter.scale(scale, scale)
+        painter.translate(-centre)
+        face = QRectF(self.rect()).adjusted(4, 4, -4, -4)
+        half = face.width() / 2
+        radius = max(half * 0.3, min(half, half - chosen * half * 0.55))
+        painter.fillPath(rounded(face, radius), color(self._ring or self._colour, alpha))
         if self._ring:
-            inner = rect.adjusted(
-                rect.width() * 0.24, rect.height() * 0.24, -rect.width() * 0.24, -rect.height() * 0.24
+            inner = face.adjusted(
+                face.width() * 0.26, face.height() * 0.26, -face.width() * 0.26, -face.height() * 0.26
             )
-            painter.fillPath(rounded(inner, inner.width() / 2), color(self._colour, alpha))
-        painter.setPen(QPen(color(palette.get("outline", palette["border"]), 0.5 * alpha), 1))
-        painter.setBrush(Qt.NoBrush)
-        painter.drawPath(rounded(rect, radius))
-        if t > 0.01:
-            ring = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
-            painter.setPen(QPen(color(palette["accent"], alpha * t), 3))
-            painter.drawPath(rounded(ring, ring.width() / 2 * (1.0 - (0.35 * t if motion.lively() else 0.0))))
-            mid = self._colour
-            ink = Qt.GlobalColor.black if QColor(mid).lightnessF() > 0.6 else Qt.GlobalColor.white
-            painter.setPen(QPen(QColor(ink), 2.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-            c = QRectF(self.rect()).center()
+            painter.fillPath(rounded(inner, inner.width() / 2 * (1.0 - 0.5 * chosen)), color(self._colour, alpha))
+        if chosen > 0.05:
+            ink = Qt.GlobalColor.black if QColor(self._colour).lightnessF() > 0.7 else Qt.GlobalColor.white
+            painter.setPen(QPen(QColor(ink), 2.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            painter.setOpacity(min(1.0, chosen))
+            c = centre
             painter.drawPolyline(
-                [QPointF(c.x() - 5, c.y()), QPointF(c.x() - 1.5, c.y() + 4), QPointF(c.x() + 5.5, c.y() - 4)]
+                [QPointF(c.x() - 6, c.y()), QPointF(c.x() - 2, c.y() + 5), QPointF(c.x() + 6.5, c.y() - 5)]
             )
         painter.end()
 
@@ -616,7 +623,10 @@ class ChipGroup(QWidget):
 
 
 class Switch(QAbstractButton):
-    """52x32 Material switch. Use like a checkbox: isChecked(), toggled(bool)."""
+    """62x34 switch as in the prototype. Use like a checkbox: isChecked(), toggled(bool)."""
+
+    WIDTH = 62
+    HEIGHT = 34
 
     def __init__(self, checked: bool = False, parent: QWidget | None = None):
         super().__init__(parent)
@@ -634,7 +644,7 @@ class Switch(QAbstractButton):
         ui_kit.theme_changed().connect(self.update)
 
     def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(52, 32)
+        return QSize(self.WIDTH, self.HEIGHT)
 
     def enterEvent(self, event) -> None:  # noqa: N802
         self._hover.to(1.0)
@@ -645,52 +655,49 @@ class Switch(QAbstractButton):
         super().leaveEvent(event)
 
     def paintEvent(self, _event) -> None:  # noqa: N802
+        """The prototype's switch: a 62 x 34 track that takes the switch's own colour, and a white thumb that
+        stretches while it travels and turns over to change between a cross and a tick."""
         palette = pal()
         lively = motion.lively()
         raw = self._spring.value if lively else self._pos.value
-        p = max(0.0, min(1.0, raw))
-        stretch = math.sin(p * math.pi) * 8 if lively else 0.0  # the thumb stretches while it travels
+        t = max(0.0, min(1.0, raw))
+        stretch = math.sin(t * math.pi) * 12 if lively else 0.0
         alpha = 1.0 if self.isEnabled() else STATE["disabled_content"]
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
-        track = QRectF(2, 4, 48, 24)
         on = self.isChecked()
         key = self.accessibleName() or self.objectName()
-        track_on = hue(key) or palette["accent"]  # each switch takes its own colour from its name
-        track_off = (
-            palette["surface_container_highest"] if "surface_container_highest" in palette else palette["surface_high"]
+        track_on = QColor(hue(key) or palette["accent"])  # each switch takes its own colour from its name
+        track_off = QColor(palette.get("surface_container_highest", palette["surface_high"]))
+        fill = QColor(
+            round(track_off.red() + (track_on.red() - track_off.red()) * t),
+            round(track_off.green() + (track_on.green() - track_off.green()) * t),
+            round(track_off.blue() + (track_on.blue() - track_off.blue()) * t),
         )
-        painter.setBrush(color(track_on if on else track_off, alpha))
-        if on:
-            painter.setPen(Qt.NoPen)
-        else:
-            painter.setPen(QPen(color(palette.get("outline", palette["border"]), alpha), 2))
-        painter.drawRoundedRect(track, 12, 12)
-        # Thumb grows from 16 (off) to 24 (on) and slides.
-        diameter = 16 + 8 * p + (2 if self.isDown() else 0)
-        cx = track.left() + 12 + (track.width() - 24) * (raw if lively else p)
-        cy = track.center().y()
-        if self._hover.value > 0.01 and self.isEnabled():
-            halo = color(palette["accent"] if on else palette["fg"], STATE["hover"] * self._hover.value)
-            painter.setPen(Qt.NoPen)
-            painter.setBrush(halo)
-            painter.drawEllipse(QPointF(cx, cy), 20, 20)
+        fill.setAlphaF(alpha)
+        track = QRectF(0, 0, self.WIDTH, self.HEIGHT)
         painter.setPen(Qt.NoPen)
-        painter.setBrush(color(palette["accent_fg"] if on else palette.get("outline", palette["muted"]), alpha))
-        if stretch > 0.5:
-            painter.drawRoundedRect(
-                QRectF(cx - diameter / 2 - stretch * 0.4, cy - diameter / 2, diameter + stretch, diameter),
-                diameter / 2,
-                diameter / 2,
-            )
-        else:
-            painter.drawEllipse(QPointF(cx, cy), diameter / 2, diameter / 2)
-        if p > 0.5:
-            painter.setOpacity((p - 0.5) * 2)
-            painter.drawPixmap(QPointF(cx - 7, cy - 7), icons.pixmap("check", palette["accent"], 14, 3))
-            painter.setOpacity(1.0)
+        painter.setBrush(fill)
+        painter.drawRoundedRect(track, self.HEIGHT / 2, self.HEIGHT / 2)
+        squeeze = 2 if self.isDown() else 0
+        left = 4 + raw * 28 - stretch * t
+        thumb = QRectF(left, 4 - squeeze / 2, 26 + stretch + squeeze, 26 + squeeze)
+        if self._hover.value > 0.01 and self.isEnabled():
+            halo = QColor(palette["fg"])
+            halo.setAlphaF(STATE["hover"] * self._hover.value)
+            painter.setBrush(halo)
+            painter.drawEllipse(thumb.center(), 21, 21)
+        painter.setBrush(QColor(255, 255, 255, round(255 * alpha)))
+        painter.drawRoundedRect(thumb, thumb.height() / 2, thumb.height() / 2)
+        painter.save()
+        painter.translate(thumb.center())
+        if lively:
+            painter.rotate(math.degrees(raw * 2 * math.pi))
+        icon = icons.pixmap("check" if on else "x", QColor(Qt.GlobalColor.black).name(), 16, 3)
+        painter.drawPixmap(QPointF(-8, -8), icon)
+        painter.restore()
         if _keyboard_focus(self):
-            _focus_ring(painter, QRectF(0, 1, 52, 30), 15)
+            _focus_ring(painter, QRectF(0, 0, self.WIDTH, self.HEIGHT).adjusted(1, 1, -1, -1), self.HEIGHT / 2)
         painter.end()
 
 

@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Buttons, toggle buttons, switches, check boxes and colour swatches now follow the prototype's Style page: 48 px pill buttons that turn squarer when on and when pressed (and grow slightly under the pointer with Lively motion), a 62 px switch whose thumb stretches and turns between a cross and a tick, flower check boxes with a white tick, and rounded-square colour swatches with a check mark. Tool buttons get the same motion as push buttons.
 - Appearance: the accent colours and theme presets are shown as the colours themselves (round swatches, the name in the tooltip) instead of as names.
 - Loading placeholders (Supported sites list, diagnostics) now show rainbow-coloured bars with a sweeping light band and a row of bouncing rainbow bars, like the prototype, instead of grey bars.
 - Updated yt-dlp to 2026.12.12, numpy 2.6.0, inflate64 1.1.1, materialyoucolor 3.1.2, texttable 1.7.8 and a few indirect packages. curl-cffi stays at 0.17.1 (yt-dlp supports only versions below 0.18) and py7zr at 1.1.4 (1.1.5 would add a second crypto library, `pycryptodome`, which needs approval).
