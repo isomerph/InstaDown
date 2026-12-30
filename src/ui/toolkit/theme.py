@@ -156,7 +156,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     font = _font_family()
     a = _write_assets(theme_name)
     lv = level_colors(theme_name)
-    rs, rm, rl = RADIUS["sm"], RADIUS["md"], RADIUS["lg"]
+    rs, rm, rl, rx = RADIUS["sm"], RADIUS["md"], RADIUS["lg"], RADIUS["xl"]
     rb, ric, rc, rt, rn = (
         QSS_PILL[k] for k in ("button", "icon", "chip", "tab", "nav")
     )  # pill radii (Qt won't clamp 999px)
@@ -305,9 +305,9 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
 
     /* ---- Group boxes ------------------------------------------------- */
     QGroupBox {{
-        background: {t["surface_container_low"]};
-        border: 1px solid {soft};
-        border-radius: {rl}px;
+        background: {t["surface_container"]};
+        border: none;
+        border-radius: {rx}px;
         margin-top: 30px;
         padding: 16px 14px 14px 14px;
         font-weight: 600;

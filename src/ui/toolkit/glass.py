@@ -18,6 +18,7 @@ from PySide6.QtCore import QObject, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QGraphicsDropShadowEffect, QWidget
 
+from core.theme.design_tokens import RADIUS
 from ui.toolkit import kit
 
 # Strength levels. "bold" is the default: the translucency is plainly visible.
@@ -253,7 +254,7 @@ def glass_qss(palette: dict, material_on: bool) -> str:
     QGroupBox#addBox {{
         background: {with_alpha(palette["surface_container_high"], alpha)};
         border: 1px solid {edge};
-        border-radius: 24px;
+        border-radius: {RADIUS["xl"]}px;
         margin-top: 14px;
         padding-top: 10px;
     }}
@@ -269,8 +270,8 @@ def glass_qss(palette: dict, material_on: bool) -> str:
     QFrame[toast="true"][level="info"] {{ border: 1px solid {palette["accent"]}; }}
     QTabWidget#settingsTabs QGroupBox {{
         background: {with_alpha(palette["surface_container"], max(alpha, 0.85))};
-        border: 1px solid {edge};
-        border-radius: 20px;
+        border: none;
+        border-radius: {RADIUS["xl"]}px;
         margin-top: 16px;
         padding: 14px 10px 10px 10px;
     }}
@@ -278,7 +279,7 @@ def glass_qss(palette: dict, material_on: bool) -> str:
     QTabWidget#torrentTabs::pane {{
         background: {with_alpha(palette["surface_container_high"], alpha)};
         border: 1px solid {edge};
-        border-radius: 20px;
+        border-radius: {RADIUS["xl"]}px;
         top: 8px;
     }}
     QGroupBox#addBox::title {{ subcontrol-origin: margin; left: 18px; padding: 0 8px; }}
