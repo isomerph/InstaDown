@@ -566,3 +566,12 @@ class ActiveButtonLookTests(unittest.TestCase):
         button = QToolButton()
         button.setCheckable(True)
         self.assertTrue(button.isCheckable())
+
+
+class StateChipTests(unittest.TestCase):
+    def test_limit_and_proxy_chips_are_styled(self):
+        from ui.toolkit.theme import build_stylesheet
+
+        qss = build_stylesheet("dark")
+        self.assertIn('QToolButton[limitActive="true"]', qss)
+        self.assertIn('QLabel[stateChip="on"]', qss)

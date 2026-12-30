@@ -381,11 +381,18 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         border: 1px solid {t["surface_high"]};
     }}
 
+    /* State chips: a control that is "on" takes a colour (a speed limit is amber, a proxy is the accent). */
     QToolButton[limitActive="true"] {{
-        color: {t["on_secondary_container"]};
-        background: {t["secondary_container"]};
-        border-radius: 8px;
-        padding: 2px 8px;
+        color: {t["fg"]};
+        background: {_mix(t["warning"], t["bg"], 0.28)};
+        border-radius: {rm}px;
+        padding: 2px 22px 2px 10px;  /* room for the menu arrow */
+    }}
+    QLabel[stateChip="on"] {{
+        color: {t["on_primary_container"]};
+        background: {t["primary_container"]};
+        border-radius: {rm}px;
+        padding: 2px 10px;
     }}
     QPushButton[variant="tonal"], QToolButton[variant="tonal"] {{
         background: {t["secondary_container"]};

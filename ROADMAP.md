@@ -308,12 +308,10 @@ no setting that is ambiguous between global default and one download, no removed
   knows the keys); (4) a test that the newest Changelog section parses with no unknown format.
 
 ### U21. Redesign: state colours and chips
-- **Status:** planned · **Priority:** later
-- **Goal:** a control shows its state with colour, as the Prism speed-limit button turns amber when a limit is on: the
-  status bar's speed limit, the schedule, the proxy and the VPN guard chips change colour and fill when they are
-  active, with a tooltip saying what is on.
-- **Plan:** one `StateChip` widget (off, on, warning), used by the status bar and the toolbar; every colour from the
-  palette so it follows the theme and dynamic colour; screenshot baselines for off and on.
+- **Status:** partly done (speed limit chip is amber, a Proxy chip shows in the status bar) · **Priority:** later
+- **Goal:** a control shows its state with colour. Left: the schedule chip (when bandwidth schedules or a scheduled
+  start are set), with a tooltip saying what is on; a VPN guard chip if the app gets such a setting.
+- **Plan:** reuse the `QLabel[stateChip]` style from `_build_state_chips`; screenshot baseline for on.
 
 ### U22. Redesign: dialog and popup cards
 - **Status:** planned · **Priority:** later

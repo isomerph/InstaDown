@@ -538,6 +538,25 @@ class SettingsController:
 
         return box
 
+    def _build_state_chips(self) -> None:
+        """A chip in the status bar for each quiet setting that changes where downloads go (a proxy), so it is
+        visible while it is on. It shows only while on."""
+        panel = getattr(self._w, "options_panel", None)
+        if panel is None or not hasattr(panel, "proxy_edit"):
+            return
+        chip = QLabel(tr("Proxy on", "MainWindow"))
+        chip.setProperty("stateChip", "on")
+        chip.setAccessibleName(tr("Proxy is on", "MainWindow"))
+        chip.setToolTip(tr("Downloads go through the proxy set in Settings > Network.", "MainWindow"))
+        self._w._proxy_chip = chip
+        self._w.statusBar().insertPermanentWidget(0, chip)
+
+        def refresh(*_args) -> None:
+            chip.setVisible(bool(panel.proxy()))
+
+        panel.proxy_edit.textChanged.connect(refresh)
+        refresh()
+
     def _build_status_bar(self) -> None:
         self._w.statusBar().showMessage(tr("Ready", "MainWindow"))
         self._w._queue_status_label = QLabel("")
@@ -547,6 +566,7 @@ class SettingsController:
 
             self._w._quick_limits_btn = QuickLimitsButton(self._w.queue_widget)
             self._w.statusBar().addPermanentWidget(self._w._quick_limits_btn)
+        self._build_state_chips()
         self._w.queue_manager.summary_changed.connect(self._w._update_queue_status_label)
         self._w.queue_manager.summary_changed.connect(self._w._refresh_nav_badge)
         self._w._update_queue_status_label()

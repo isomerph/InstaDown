@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- State chips: the speed-limit chip in the status bar is amber while a limit is on, and a "Proxy on" chip shows while a proxy is set.
 - A toggle button that is switched on (Speed graph, Details and the like) is filled with the accent colour and a little more rectangular than the plain buttons beside it.
 - Larger, softer section cards in Settings, Tools and the Add page (28 px corners, filled instead of outlined), taken from the shape tokens.
 - Downloads page in the new look: three big tiles (Active, Speed, Finished) with counting numbers, queue cards with a status-coloured icon tile instead of an empty thumbnail box and a big coloured percent, and a centred search icon on the lively filter button.
