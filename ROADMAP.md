@@ -285,13 +285,13 @@ no setting that is ambiguous between global default and one download, no removed
   both honoured.
 
 ### U19. Redesign: update banner and in-app update
-- **Status:** planned · **Priority:** soon
+- **Status:** step 1 done (banner after a background check, What's new and Update now); steps 2 to 4 open · **Priority:** soon
 - **Goal:** the app checks for a new version at start (it already does, once a day) and shows a banner at the top of
   the window, "Version x is ready. You have y. What's new", with "Restart and update" and a close button; "What's new"
   opens the release page; "Restart and update" runs the existing verified updater (`download_and_apply_app_update`:
   checksum, trusted host, backup) and restarts with the settings kept.
-- **Plan:** (1) a banner widget under the title bar instead of the current message box (one place for all notices);
-  (2) the update runs in the background and the banner turns into a progress bar, then "Restarting"; (3) after the first
+- **Plan:** (1) done: `ui/window/update_banner.py`, shown after a background check (a check you start yourself keeps
+  its dialog); (2) the update runs in the background and the banner turns into a progress bar, then "Restarting"; (3) after the first
   start on the new version, show "What's new" (U20); (4) tests with a fake release feed and a fake updater, including
   a failed download and a bad checksum (the banner shows the error and keeps the old version).
 - **Not changed:** the checksum, host and backup rules (S-tasks); a portable and an installed copy are both handled by

@@ -282,6 +282,10 @@ class PagesController:
         content_layout.setSpacing(0)
         content_layout.addWidget(self._w._build_top_bar())
 
+        from ui.window.update_banner import UpdateBanner
+
+        self._w.update_banner = UpdateBanner()
+        content_layout.addWidget(self._w.update_banner)
         self._w.pages = FadeStack()
         content_layout.addWidget(self._w.pages, 1)
         root.addWidget(content_column, 1)

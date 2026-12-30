@@ -595,3 +595,25 @@ class BouncinessStoredTests(unittest.TestCase):
         self.assertEqual(manager.get("lively_bounce"), 100)
         manager.set("lively_bounce", "junk")
         self.assertEqual(manager.get("lively_bounce"), 50)
+
+
+class UpdateBannerTests(unittest.TestCase):
+    def test_banner_offers_and_signals(self):
+        from ui.window.update_banner import UpdateBanner
+
+        banner = UpdateBanner()
+        self.addCleanup(banner.deleteLater)
+        self.assertTrue(banner.isHidden())
+        got = []
+        banner.updateNow.connect(lambda: got.append("go"))
+        banner.whatsNew.connect(lambda: got.append("notes"))
+        banner.offer("1.2.3", True)
+        self.assertFalse(banner.isHidden())
+        self.assertIn("1.2.3", banner.label.text())
+        banner.install_btn.click()
+        banner.notes_btn.click()
+        self.assertEqual(got, ["go", "notes"])
+        banner.offer("1.2.3", False)
+        self.assertTrue(banner.install_btn.isHidden())
+        banner.close_btn.click()
+        self.assertTrue(banner.isHidden())

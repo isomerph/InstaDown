@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- A background update check now shows a banner under the top bar ("Version x is ready", What's new, Update now, dismiss) next to the notification.
 - Fixed: the Bounciness slider always read 0 and forgot its value; the springs now follow real elapsed time so they are not slowed by late timer ticks; the side rail highlight moves faster (280 ms, and a stiffer spring with Lively motion).
 - State chips: the speed-limit chip in the status bar is amber while a limit is on, and a "Proxy on" chip shows while a proxy is set.
 - A toggle button that is switched on (Speed graph, Details and the like) is filled with the accent colour and a little more rectangular than the plain buttons beside it.

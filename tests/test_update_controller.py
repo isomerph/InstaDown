@@ -18,6 +18,7 @@ def make(checked=True, settings=None):
         _auto_app_update_action=SimpleNamespace(isChecked=lambda: checked),
         log=MagicMock(),
         _show_notification=MagicMock(),
+        update_banner=MagicMock(),
     )
     ctl = U.UpdateController(window)
     ctl._check_ytdlp_update = MagicMock()
@@ -132,6 +133,7 @@ class AppResultTests(unittest.TestCase):
         ctl, window, _i, _c = self.run_result(result, silent=True)
         ctl._offer_app_update.assert_not_called()
         window._show_notification.assert_called_once()
+        window.update_banner.offer.assert_called_once_with("2.0.0", False)
 
 
 if __name__ == "__main__":

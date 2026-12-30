@@ -655,6 +655,7 @@ class UpdateController:
 
             self._w.log(f"{APP_NAME} {release.get('version')} is available (you have {current}).")
             if silent:
+                self._show_update_banner(current, release)
                 self._w._show_notification(
                     tr("App Update Available", "MainWindow"),
                     tr("{app} {version} is available.", "MainWindow").format(
@@ -674,6 +675,27 @@ class UpdateController:
                 tr("Update Check", "MainWindow"),
                 tr("Couldn't check for updates.", "MainWindow"),
             )
+
+    def _show_update_banner(self, current: str, release: dict) -> None:
+        """Show the banner under the top bar: What's new opens the release page, Update now starts the verified
+        download and install the update dialog also offers."""
+        banner = getattr(self._w, "update_banner", None)
+        if banner is None:
+            return
+        for signal in (banner.whatsNew, banner.updateNow):
+            try:
+                signal.disconnect()
+            except (RuntimeError, TypeError):
+                pass  # nothing connected yet
+        asset = release.get("asset_url")
+        banner.whatsNew.connect(
+            lambda: self._w._open_url_in_browser(release["html_url"]) if release.get("html_url") else None
+        )
+        if asset:
+            banner.updateNow.connect(
+                lambda: self._run_app_update(asset, release.get("expected_sha256"), release.get("signature", ""))
+            )
+        banner.offer(str(release.get("version", "?")), bool(asset))
 
     def _offer_app_update(self, current: str, release: dict) -> None:
         """Show the update-available dialog and, if the user picks
