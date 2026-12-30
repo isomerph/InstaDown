@@ -9,6 +9,7 @@
 - Dependabot opens grouped weekly pull requests for Python packages (`uv`) and for GitHub Actions (`.github/dependabot.yml`).
 - Nothing is merged without a green run of the checks on `unstable` (tests, code quality, security, build). Read the changelog of the package for anything that touches downloading, parsing, archives or networking, and run the app on Windows for a dependency that the UI or the engine depends on (PySide6, yt-dlp, libtorrent).
 - yt-dlp changes often; a yt-dlp bump is a normal update, but check the sites you care about after it.
+- Held back on purpose (re-check at the next update): **curl-cffi** stays below 0.18 because yt-dlp 2026.12.12 declares `curl-cffi<0.18` and marks anything newer unsupported; **py7zr** stays at 1.1.4 because 1.1.5 adds `pycryptodome` next to the `pycryptodomex` we already ship, which is a new library and needs the owner's approval first (see below).
 
 ## Security scanning
 - The security workflow runs `pip-audit` on the locked set. A known vulnerability that cannot be fixed yet may be ignored only with `--ignore-vuln <ID>` and a comment that says why it is not reachable and when to remove the ignore (see the current entry in `.github/workflows/security.yml`). An ignore is removed as soon as a fixed version is locked.

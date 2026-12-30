@@ -24,7 +24,7 @@ keyring, its helpers (jaraco.classes, jaraco.context, jaraco.functools, more-ite
 | greenlet | 3.5.6 | MIT AND PSF-2.0 |
 | id | 1.6.1 | Apache Software License |
 | idna | 3.22 | BSD-3-Clause |
-| inflate64 | 1.0.4 | GNU Lesser General Public License v2 or later (LGPLv2+) |
+| inflate64 | 1.1.1 | GNU Lesser General Public License v2 or later (LGPLv2+) |
 | jaraco.classes | 3.4.0 | MIT |
 | jaraco.context | 6.1.2 | MIT |
 | jaraco.functools | 4.6.0 | MIT |
@@ -32,12 +32,12 @@ keyring, its helpers (jaraco.classes, jaraco.context, jaraco.functools, more-ite
 | keyring | 25.7.0 | MIT |
 | libtorrent | 2.1.3 | BSD |
 | markdown-it-py | 4.3.0 | MIT License |
-| materialyoucolor | 3.1.0 | see the package |
+| materialyoucolor | 3.1.2 | see the package |
 | mdurl | 0.1.2 | MIT License |
 | more-itertools | 11.2.1 | MIT |
 | multivolumefile | 0.2.3 | GNU Lesser General Public License v2 or later (LGPLv2+) |
 | mutagen | 1.48.1 | GPL-2.0-or-later |
-| numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
+| numpy | 2.6.0 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pefile | 2024.8.26 | MIT |
 | pillow | 13.0.0 | MIT-CMU |
@@ -77,13 +77,13 @@ keyring, its helpers (jaraco.classes, jaraco.context, jaraco.functools, more-ite
 | sigstore | 4.6.0 | Apache-2.0 |
 | sigstore-models | 0.0.6 | see the package |
 | sigstore-rekor-types | 0.0.18 | Apache Software License |
-| texttable | 1.7.6 | MIT |
+| texttable | 1.7.8 | MIT |
 | tuf | 7.0.1 | Apache-2.0 OR MIT |
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | typing-inspection | 0.4.5 | MIT |
 | urllib3 | 2.8.1 | MIT |
 | websockets | 17.4 | BSD-3-Clause |
-| yt-dlp | 2026.12.6 | Unlicense |
+| yt-dlp | 2026.12.12 | Unlicense |
 | yt-dlp-ejs | 0.9.0 | Unlicense AND MIT AND ISC |
 
 ## Programs shipped or used next to the app

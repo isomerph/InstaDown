@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Updated yt-dlp to 2026.12.12, numpy 2.6.0, inflate64 1.1.1, materialyoucolor 3.1.2, texttable 1.7.8 and a few indirect packages. curl-cffi stays at 0.17.1 (yt-dlp supports only versions below 0.18) and py7zr at 1.1.4 (1.1.5 would add a second crypto library, `pycryptodome`, which needs approval).
 - Lively motion: a failing listener can no longer stop the setting from being applied, and the Appearance dialog says so when the system itself asks for reduced animation (which keeps Lively motion off).
 - Downloads without a thumbnail show a morphing blob in the card colour with the file kind in the middle (a disc for ISO images, a zipped folder for archives); the Supported sites dialog shows a shape spinner and shimmering placeholder bars while the extractor list loads; the side menu is a floating rounded panel; moving between pages slides in the direction of travel.
 - Closer to the design prototype: each queue card and its progress bar take their own colour from a seven-colour rainbow (a failed one stays red), switches take a colour from their name, buttons are larger (about 40 px tall) with a taller top bar.
