@@ -15,6 +15,7 @@ from PySide6.QtCore import (
 )
 
 import core.base
+from core.system import suppressed
 from ui.toolkit.kit_input import (  # noqa: F401  (re-exported: other modules use these through kit)
     FlowLayout,
     NavItemDelegate,
@@ -105,6 +106,8 @@ def set_lively(on: bool) -> None:
                 method()
             except RuntimeError:
                 _lively_listeners.remove(ref)  # the widget behind it was deleted
+            except Exception:  # noqa: BLE001 - one broken listener must not stop the setting from applying
+                suppressed.note()
 
 
 def lively() -> bool:

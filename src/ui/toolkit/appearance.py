@@ -556,6 +556,15 @@ class AppearanceDialog(ExpressiveDialog):
             self.switches[key] = switch
             lay.addWidget(switch)
             body.addWidget(row)
+        if _motion.reduced():
+            note = QLabel(
+                _tr(
+                    "Your system asks apps to reduce animation (Windows: Settings > Accessibility > Visual effects > Animation effects), so Lively motion stays off until that is turned on."
+                )
+            )
+            note.setWordWrap(True)
+            note.setObjectName("reducedMotionNote")
+            body.addWidget(note)
         bounce_row = QWidget()
         bounce_lay = QHBoxLayout(bounce_row)
         bounce_lay.setContentsMargins(0, 0, 0, 0)

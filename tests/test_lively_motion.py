@@ -699,3 +699,25 @@ class SupportedSitesLoaderTests(unittest.TestCase):
         self.assertTrue(dlg.skeleton.isHidden())
         self.assertTrue(dlg.busy_spinner.isHidden())
         self.assertTrue(dlg.list_widget.isVisible())
+
+
+class BrokenListenerTests(unittest.TestCase):
+    def test_a_failing_listener_does_not_stop_the_setting_from_applying(self):
+        class Broken:
+            def fire(self):
+                raise ValueError("boom")
+
+        broken = Broken()
+        motion.on_lively_changed(broken.fire)
+        self.addCleanup(motion.set_lively, False)
+        motion.set_lively(False)
+        motion.set_lively(True)  # must not raise
+        before = os.environ.get("MD_REDUCED_MOTION")
+        self.addCleanup(
+            os.environ.pop if before is None else os.environ.__setitem__,
+            *(("MD_REDUCED_MOTION",) if before is None else ("MD_REDUCED_MOTION", before)),
+        )
+        self.addCleanup(motion.reset_cache)
+        os.environ["MD_REDUCED_MOTION"] = "0"
+        motion.reset_cache()
+        self.assertTrue(motion.lively())
