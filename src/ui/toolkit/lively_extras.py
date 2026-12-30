@@ -10,6 +10,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QRadialGradient
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
+from core.theme.design_tokens import RAINBOW
 from ui.toolkit import motion
 from ui.toolkit.kit_base import color, pal, rounded, theme_signal
 from ui.toolkit.shape_spinner import ShapeSpinner
@@ -153,7 +154,8 @@ class DriftGlow:
 
 
 class SkeletonShimmer(QWidget):
-    """Grey bars with a light band sweeping across, shown where a list is still loading. Still with motion off."""
+    """Coloured placeholder bars (one rainbow colour each) with a light band sweeping across, and a row of rainbow
+    bars that bounce, shown where a list is still loading. Still with motion off."""
 
     def __init__(self, rows: int = 3, parent: QWidget | None = None):
         super().__init__(parent)
@@ -162,7 +164,8 @@ class SkeletonShimmer(QWidget):
         self._timer = QTimer(self)
         self._timer.setInterval(33)
         self._timer.timeout.connect(self._tick)
-        self.setMinimumHeight(rows * 22)
+        self._t = 0.0
+        self.setMinimumHeight(rows * 22 + 48)
         self.setAccessibleName("Loading")
         theme_signal().connect(self.update)
 
@@ -181,24 +184,29 @@ class SkeletonShimmer(QWidget):
 
     def _tick(self) -> None:
         self._x = (self._x + 0.02) % 1.4
+        self._t += 0.033
         self.update()
 
     def paintEvent(self, _event) -> None:  # noqa: N802
         palette = pal()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        base = color(palette["fg"], 0.08)
         band_x = (self._x - 0.2) * self.width()
         for i in range(self._rows):
             width = self.width() * (0.92 - 0.18 * (i % 3))
             bar = QRectF(0, 4 + i * 22, width, 12)
             path = rounded(bar, 6)
-            p.fillPath(path, base)
+            p.fillPath(path, color(RAINBOW[i % len(RAINBOW)], 0.26))
             if motion.lively():
                 p.save()
                 p.setClipPath(path)
-                p.fillRect(QRectF(band_x, bar.top(), self.width() * 0.2, bar.height()), color(palette["fg"], 0.08))
+                p.fillRect(QRectF(band_x, bar.top(), self.width() * 0.2, bar.height()), color(palette["fg"], 0.10))
                 p.restore()
+        base_y = self._rows * 22 + 40
+        for i, tint in enumerate(RAINBOW[:5]):
+            lift = max(0.0, math.sin(self._t * 6.0 - i * 0.7)) if motion.lively() else 0.0
+            height = 14 + 22 * lift
+            p.fillPath(rounded(QRectF(i * 20, base_y - height, 14, height), 7), color(tint))
         p.end()
 
 
