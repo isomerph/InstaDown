@@ -721,3 +721,22 @@ class BrokenListenerTests(unittest.TestCase):
         os.environ["MD_REDUCED_MOTION"] = "0"
         motion.reset_cache()
         self.assertTrue(motion.lively())
+
+
+class SwatchChipTests(unittest.TestCase):
+    def test_appearance_colour_choices_are_swatches_not_names(self):
+        from ui.toolkit.kit import ChipGroup
+        from ui.toolkit.kit_widgets import SwatchChip
+
+        group = ChipGroup(exclusive=True)
+        self.addCleanup(group.deleteLater)
+        group.addChip("#7C4DFF", "Violet", swatch="#7C4DFF")
+        group.resize(300, 60)
+        group.show()
+        chip = group.chip("#7C4DFF")
+        self.assertIsInstance(chip, SwatchChip)
+        self.assertEqual(chip.toolTip(), "Violet")
+        self.assertEqual(chip.accessibleName(), "Violet")
+        group.setValue("#7C4DFF")
+        self.assertTrue(chip.isChecked())
+        chip.grab()

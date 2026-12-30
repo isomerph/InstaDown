@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Appearance: the accent colours and theme presets are shown as the colours themselves (round swatches, the name in the tooltip) instead of as names.
 - Loading placeholders (Supported sites list, diagnostics) now show rainbow-coloured bars with a sweeping light band and a row of bouncing rainbow bars, like the prototype, instead of grey bars.
 - Updated yt-dlp to 2026.12.12, numpy 2.6.0, inflate64 1.1.1, materialyoucolor 3.1.2, texttable 1.7.8 and a few indirect packages. curl-cffi stays at 0.17.1 (yt-dlp supports only versions below 0.18) and py7zr at 1.1.4 (1.1.5 would add a second crypto library, `pycryptodome`, which needs approval).
 - Lively motion: a failing listener can no longer stop the setting from being applied, and the Appearance dialog says so when the system itself asks for reduced animation (which keeps Lively motion off).

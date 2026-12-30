@@ -13,6 +13,7 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtGui import (
+    QColor,
     QFontMetrics,
     QPainter,
     QPainterPath,
@@ -412,6 +413,74 @@ class FilterChip(QAbstractButton):
         painter.end()
 
 
+class SwatchChip(QAbstractButton):
+    """A round chip that is the colour itself (no name; the name is the tooltip). `ring` paints a second colour
+    around the middle one, for a theme whose background differs from its accent."""
+
+    SIZE = 40
+
+    def __init__(self, colour: str, name: str, ring: str = "", parent: QWidget | None = None):
+        super().__init__(parent)
+        self._colour, self._ring = colour, ring
+        self.setText(name)
+        self.setToolTip(name)
+        self.setCheckable(True)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        self._hover = Tween(self, 0.0, self.update, "fast")
+        self._check = Tween(self, 0.0, self.update, "spring")
+        self.toggled.connect(lambda on: self._check.to(1.0 if on else 0.0))
+        ui_kit.theme_changed().connect(self.update)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return QSize(self.SIZE, self.SIZE)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return self.sizeHint()
+
+    def enterEvent(self, event) -> None:  # noqa: N802
+        self._hover.to(1.0)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        self._hover.to(0.0)
+        super().leaveEvent(event)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        palette = pal()
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        alpha = 1.0 if self.isEnabled() else STATE["disabled_content"]
+        t = max(0.0, min(1.0, self._check.value))
+        rect = QRectF(self.rect()).adjusted(4, 4, -4, -4)
+        grow = 2.0 * self._hover.value - (2.0 if self.isDown() else 0.0)
+        rect = rect.adjusted(-grow, -grow, grow, grow)
+        radius = rect.width() / 2 * (1.0 - (0.35 * t if motion.lively() else 0.0))
+        outer = color(self._ring or self._colour, alpha)
+        painter.fillPath(rounded(rect, radius), outer)
+        if self._ring:
+            inner = rect.adjusted(
+                rect.width() * 0.24, rect.height() * 0.24, -rect.width() * 0.24, -rect.height() * 0.24
+            )
+            painter.fillPath(rounded(inner, inner.width() / 2), color(self._colour, alpha))
+        painter.setPen(QPen(color(palette.get("outline", palette["border"]), 0.5 * alpha), 1))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawPath(rounded(rect, radius))
+        if t > 0.01:
+            ring = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
+            painter.setPen(QPen(color(palette["accent"], alpha * t), 3))
+            painter.drawPath(rounded(ring, ring.width() / 2 * (1.0 - (0.35 * t if motion.lively() else 0.0))))
+            mid = self._colour
+            ink = Qt.GlobalColor.black if QColor(mid).lightnessF() > 0.6 else Qt.GlobalColor.white
+            painter.setPen(QPen(QColor(ink), 2.4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            c = QRectF(self.rect()).center()
+            painter.drawPolyline(
+                [QPointF(c.x() - 5, c.y()), QPointF(c.x() - 1.5, c.y() + 4), QPointF(c.x() + 5.5, c.y() - 4)]
+            )
+        painter.end()
+
+
 class ChipGroup(QWidget):
     """A wrapping row of FilterChips.
 
@@ -460,8 +529,11 @@ class ChipGroup(QWidget):
         self._reflow(self.width(), True)
         self.updateGeometry()
 
-    def addChip(self, value, text: str, caption: str = "", checked: bool = False) -> FilterChip:  # noqa: N802
-        chip = FilterChip(text, caption)
+    def addChip(  # noqa: N802
+        self, value, text: str, caption: str = "", checked: bool = False, swatch: str = "", ring: str = ""
+    ) -> FilterChip | SwatchChip:
+        """`swatch` (a hex colour) makes the chip the colour itself instead of a name; `ring` adds an outer colour."""
+        chip = SwatchChip(swatch, text, ring) if swatch else FilterChip(text, caption)
         chip.setParent(self)
         chip.setAccessibleName(text)
         self._chips[value] = chip
@@ -482,7 +554,7 @@ class ChipGroup(QWidget):
         self._order.clear()
         self._changed()
 
-    def chip(self, value) -> FilterChip | None:
+    def chip(self, value) -> FilterChip | SwatchChip | None:
         return self._chips.get(value)
 
     def values(self) -> list:

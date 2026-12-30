@@ -493,14 +493,16 @@ class AppearanceDialog(ExpressiveDialog):
 
         self.presets = ChipGroup(exclusive=True)
         for name, hex_value in dc.SEED_PRESETS:
-            self.presets.addChip(hex_value, _tr(name))
+            self.presets.addChip(hex_value, _tr(name), swatch=hex_value)
         if m.get("accent_color") in dict((h, n) for n, h in dc.SEED_PRESETS):
             self.presets.setValue(m.get("accent_color"))
         self.presets.valueChanged.connect(self._on_preset)
         body.addWidget(self.presets)
         self.theme_presets = ChipGroup(exclusive=True)
         for ident, info in presets.PRESETS.items():
-            self.theme_presets.addChip(ident, _tr(info["label"]))
+            self.theme_presets.addChip(
+                ident, _tr(info["label"]), swatch=info["palette"]["accent"], ring=info["palette"]["bg"]
+            )
         self.theme_presets.setValue(m.get("theme_preset"))
         self.theme_presets.valueChanged.connect(self._on_theme_preset)
         body.addWidget(self.theme_presets)
