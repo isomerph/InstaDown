@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Downloads without a thumbnail show a morphing blob in the card colour with the file kind in the middle (a disc for ISO images, a zipped folder for archives); the Supported sites dialog shows a shape spinner and shimmering placeholder bars while the extractor list loads; the side menu is a floating rounded panel; moving between pages slides in the direction of travel.
 - Closer to the design prototype: each queue card and its progress bar take their own colour from a seven-colour rainbow (a failed one stays red), switches take a colour from their name, buttons are larger (about 40 px tall) with a taller top bar.
 - A background update check now shows a banner under the top bar ("Version x is ready", What's new, Update now, dismiss) next to the notification.
 - Fixed: the Bounciness slider always read 0 and forgot its value; the springs now follow real elapsed time so they are not slowed by late timer ticks; the side rail highlight moves faster (280 ms, and a stiffer spring with Lively motion).

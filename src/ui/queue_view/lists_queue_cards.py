@@ -27,8 +27,9 @@ from core.utils import (
     format_speed,
 )
 from ui.queue_view.facade import FacadeProxy
-from ui.toolkit import icons, motion
 from ui.toolkit import kit as ui_kit
+from ui.toolkit import motion
+from ui.toolkit.kind_blob import KindBlob
 from ui.toolkit.kit import CardProgress, StatusChip, focus_sibling_card, tone_for_status
 from ui.toolkit.kit_base import hue, pal
 from ui.toolkit.lively import STATUS_TINT, card_fill, card_shape
@@ -200,6 +201,7 @@ class QueueItemCard(QFrame):
         self.item_id = item_id
         self._status = "Queued"
         self._has_thumbnail = False
+        self._kind = ""
         self.setProperty("queueCard", True)
         self.setProperty("selected", False)
         self.setProperty("status", "queued")
@@ -227,6 +229,7 @@ class QueueItemCard(QFrame):
         self.thumbnail.setStyleSheet("QLabel#queueCardThumb { background: transparent; border: none; }")
         self.thumbnail.setFixedSize(self.THUMB_W, self.THUMB_H)
         self.thumbnail.setAlignment(Qt.AlignCenter)
+        self._blob = KindBlob(self.thumbnail)
         self._render_placeholder()
         layout.addWidget(self.thumbnail, 0, Qt.AlignTop)
 
@@ -290,13 +293,13 @@ class QueueItemCard(QFrame):
         self.setProperty("status", self._status_tag(status))
         self.style().unpolish(self)
         self.style().polish(self)
-        if not self._has_thumbnail:
+        if not self._has_thumbnail or self._kind:
             self._render_placeholder()
 
         raw_title = item.get("title") or item.get("url") or "Untitled"
         display_title = raw_title if len(raw_title) <= 90 else raw_title[:87] + "\u2026"
         self.title_label.setText(display_title)
-        if not self._has_thumbnail:
+        if not self._has_thumbnail or self._kind:
             self._render_placeholder()
         self.title_label.setToolTip(raw_title)
 
@@ -459,6 +462,8 @@ class QueueItemCard(QFrame):
         y = int(round((self.THUMB_H - scaled_logical_h) / 2))
         painter.drawPixmap(x, y, scaled)
         painter.end()
+        self._blob.hide()
+        self._kind = ""
         self.thumbnail.setPixmap(canvas)
         self._has_thumbnail = True
 
@@ -509,8 +514,9 @@ class QueueItemCard(QFrame):
 
     def set_kind_icon(self, kind: str) -> None:
         """A file-type icon in the thumbnail slot, for downloads that are plain files."""
-        self.thumbnail.setPixmap(ui_kit.file_kind_pixmap(kind, self.THUMB_W, self.THUMB_H, self._device_pixel_ratio()))
+        self._kind = kind
         self._has_thumbnail = True
+        self._render_placeholder()
 
     PLACEHOLDER_ICONS = {
         "Downloading": "download",
@@ -523,26 +529,16 @@ class QueueItemCard(QFrame):
     }
 
     def _render_placeholder(self) -> None:
-        """A rounded tile in the status colour with the status icon, until a real thumbnail arrives."""
-        dpr = self._device_pixel_ratio()
-        physical_w = int(round(self.THUMB_W * dpr))
-        physical_h = int(round(self.THUMB_H * dpr))
-        pm = QPixmap(physical_w, physical_h)
-        pm.setDevicePixelRatio(dpr)
-        pm.fill(Qt.transparent)
-        tint = self._card_tint()
-        painter = QPainter(pm)
-        painter.setRenderHint(QPainter.Antialiasing)
-        fill = QColor(tint)
-        fill.setAlphaF(0.22)
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(fill)
-        painter.drawRoundedRect(QRectF(0, 0, self.THUMB_W, self.THUMB_H), 16, 16)
-        name = self.PLACEHOLDER_ICONS.get(self._status, "download")
-        glyph = icons.icon(name, tint.name(), 24).pixmap(24, 24)
-        painter.drawPixmap(int((self.THUMB_W - 24) / 2), int((self.THUMB_H - 24) / 2), glyph)
-        painter.end()
-        self.thumbnail.setPixmap(pm)
+        """A blob in the card's colour with the status icon (or the file kind's glyph) until a real thumbnail arrives."""
+        self.thumbnail.clear()
+        self._blob.setGeometry(0, 0, self.THUMB_W, self.THUMB_H)
+        self._blob.set_look(
+            self._card_tint(),
+            self._kind,
+            self.PLACEHOLDER_ICONS.get(self._status, "download"),
+            self._status == "Downloading" or self._status == "Verifying",
+        )
+        self._blob.show()
 
     def _on_quick_clicked(self) -> None:
         action = self._primary_action_for_status(self._status)

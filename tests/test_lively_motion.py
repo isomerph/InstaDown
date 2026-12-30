@@ -552,7 +552,46 @@ class V6LookTests(unittest.TestCase):
         self.assertFalse(card.pct_label.isHidden())
         card.update_from_item({"status": "Done", "title": "t"})
         self.assertTrue(card.pct_label.isHidden())
-        self.assertFalse(card.thumbnail.pixmap().isNull())
+        self.assertTrue(card._blob.isVisibleTo(card))  # no thumbnail: the blob tile stands in
+
+
+class KindBlobTests(unittest.TestCase):
+    def test_plain_file_card_shows_the_kind_in_the_blob_and_a_real_thumbnail_hides_it(self):
+        from PySide6.QtGui import QColor, QPixmap
+
+        from ui.queue_view.lists_queue_cards import QueueItemCard
+
+        card = QueueItemCard("a")
+        self.addCleanup(card.deleteLater)
+        card.update_from_item({"status": "Downloading", "title": "distro.iso"})
+        card.set_kind_icon("disc")
+        self.assertEqual(card._blob._kind, "disc")
+        self.assertTrue(card.has_thumbnail)
+        card.grab()  # paints without errors
+        pm = QPixmap(40, 30)
+        pm.fill(QColor("#336699"))
+        card._has_thumbnail = False
+        card.set_thumbnail(pm)
+        self.assertTrue(card._blob.isHidden())
+
+    def test_blob_only_animates_while_lively_and_active(self):
+        from PySide6.QtGui import QColor
+
+        from ui.toolkit.kind_blob import KindBlob
+
+        blob = KindBlob()
+        self.addCleanup(blob.deleteLater)
+        blob.resize(96, 54)
+        blob.show()
+        motion.set_lively(False)
+        blob.set_look(QColor("#ff5c8a"), "disc", "download", True)
+        self.assertFalse(blob.animating())
+        motion.set_lively(True)
+        self.addCleanup(motion.set_lively, False)
+        blob.set_look(QColor("#ff5c8a"), "disc", "download", True)
+        self.assertTrue(blob.animating())
+        blob.set_look(QColor("#ff5c8a"), "disc", "download", False)
+        self.assertFalse(blob.animating())
 
 
 class ActiveButtonLookTests(unittest.TestCase):
@@ -617,3 +656,46 @@ class UpdateBannerTests(unittest.TestCase):
         self.assertTrue(banner.install_btn.isHidden())
         banner.close_btn.click()
         self.assertTrue(banner.isHidden())
+
+
+class PageSlideTests(unittest.TestCase):
+    def test_pages_slide_in_the_direction_of_travel(self):
+        from PySide6.QtWidgets import QLabel
+
+        from ui.toolkit import surfaces
+
+        stack = surfaces.FadeStack()
+        for text in ("one", "two", "three"):
+            stack.addWidget(QLabel(text))
+        stack.resize(300, 100)
+        stack.show()
+        self.addCleanup(stack.deleteLater)
+        _app.processEvents()
+        stack.setCurrentIndex(2)
+        veil = stack.findChildren(surfaces._Veil)[0]
+        self.assertEqual(veil._direction, 1)
+        veil.set_progress(0.5)
+        self.assertFalse(veil.grab().isNull())
+        stack._finish()
+        stack.setCurrentIndex(0)
+        self.assertEqual(stack.findChildren(surfaces._Veil)[-1]._direction, -1)
+        stack._finish()
+
+
+class SupportedSitesLoaderTests(unittest.TestCase):
+    def test_loader_shows_until_the_list_arrives(self):
+        from unittest import mock
+
+        from ui.dialogs.dialogs_deps_sites import SupportedSitesDialog
+
+        with mock.patch.object(SupportedSitesDialog, "_load_extractors_async"):
+            dlg = SupportedSitesDialog()
+        self.addCleanup(dlg.deleteLater)
+        dlg.show()
+        self.assertTrue(dlg.skeleton.isVisible())
+        self.assertTrue(dlg.busy_spinner.isVisible())
+        self.assertFalse(dlg.list_widget.isVisible())
+        dlg._on_extractors_loaded([])
+        self.assertTrue(dlg.skeleton.isHidden())
+        self.assertTrue(dlg.busy_spinner.isHidden())
+        self.assertTrue(dlg.list_widget.isVisible())

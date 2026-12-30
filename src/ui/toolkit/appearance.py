@@ -222,7 +222,7 @@ def mica_overlay(palette: dict, material: str) -> str:
     return f"""
     /* ---- window material ---- */
     QMainWindow, QWidget#pageRoot, QScrollArea, QMenuBar, QStatusBar {{ background: transparent; }}
-    #sidebar, #topBar {{ background: {side}; }}
+    #sidebar {{ background: {side}; }}
     """
 
 

@@ -768,7 +768,8 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
 
     #sidebar {{
         background: {t["surface_container_low"]};
-        border-right: 1px solid {soft};
+        border: none;
+        border-radius: {rx}px;   /* a rounded card beside the page, no straight dividing line */
     }}
     #sidebar QLabel[role="title"] {{
         padding: 4px 6px;
@@ -837,8 +838,8 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
 
     /* ---- Phase 2: top bar + tighter nav rows -------------------------- */
     #topBar {{
-        background: {t["surface"]};
-        border-bottom: 1px solid {t["border"]};
+        background: transparent;
+        border: none;
     }}
     #topBar QLabel[role="subtitle"] {{
         color: {t["muted"]};

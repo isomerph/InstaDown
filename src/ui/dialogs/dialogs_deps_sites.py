@@ -351,9 +351,17 @@ class SupportedSitesDialog(QDialog):
                 "Dialogs",
             )
         )
-        layout.addWidget(self.count_label)
+        status_row = QHBoxLayout()
+        self.busy_spinner = ShapeSpinner(26)
+        status_row.addWidget(self.busy_spinner)
+        status_row.addWidget(self.count_label, 1)
+        layout.addLayout(status_row)
+
+        self.skeleton = SkeletonShimmer(9)  # coloured placeholder bars where the names will go
+        layout.addWidget(self.skeleton, 1)
 
         self.list_widget = QListWidget()
+        self.list_widget.setVisible(False)
         self.list_widget.setAlternatingRowColors(True)
         self.list_widget.itemSelectionChanged.connect(self._on_selection_changed)
         layout.addWidget(self.list_widget, 1)
@@ -397,11 +405,18 @@ class SupportedSitesDialog(QDialog):
             on_error=_guarded(self, self._on_extractors_failed),
         )
 
+    def _loading_done(self) -> None:
+        self.busy_spinner.setVisible(False)
+        self.skeleton.setVisible(False)
+        self.list_widget.setVisible(True)
+
     def _on_extractors_loaded(self, rows: list) -> None:
+        self._loading_done()
         self._all_rows = rows
         self._apply_filter()
 
     def _on_extractors_failed(self, message: str) -> None:
+        self._loading_done()
         self.count_label.setText(
             tr(
                 "Couldn't load the extractor list: {err}",

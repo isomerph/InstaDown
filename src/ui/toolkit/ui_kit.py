@@ -141,6 +141,45 @@ _KIND_ICON_NAMES = {
 }
 
 
+def draw_kind_glyph(painter: QPainter, kind: str, area: QRectF, color: QColor) -> None:
+    """The glyph for a file kind (a disc, a zipped folder, or a stock icon), centred in `area`."""
+    width, height = area.width(), area.height()
+    side = min(width, height) * 0.56
+    box = QRectF(area.x() + (width - side) / 2, area.y() + (height - side) / 2, side, side)
+    pen = QPen(color, max(2.0, side / 13))
+    pen.setCapStyle(Qt.RoundCap)
+    pen.setJoinStyle(Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+    if kind == "disc":
+        centre, radius = box.center(), side / 2
+        painter.drawEllipse(centre, radius, radius)
+        painter.drawEllipse(centre, radius * 0.26, radius * 0.26)
+        shine = QRectF(centre.x() - radius * 0.66, centre.y() - radius * 0.66, radius * 1.32, radius * 1.32)
+        painter.drawArc(shine, 95 * 16, 55 * 16)
+    elif kind == "archive":
+        x, w = box.x(), side
+        top, bottom = box.y() + side * 0.12, box.bottom() - side * 0.06
+        h = bottom - top
+        path = QPainterPath()
+        path.moveTo(x, bottom)
+        path.lineTo(x, top)
+        path.lineTo(x + w * 0.38, top)
+        path.lineTo(x + w * 0.48, top + h * 0.17)
+        path.lineTo(x + w, top + h * 0.17)
+        path.lineTo(x + w, bottom)
+        path.closeSubpath()
+        painter.drawPath(path)
+        cx = x + w / 2
+        for i in range(4):  # the zipper: alternating teeth down the middle
+            y = top + h * (0.34 + i * 0.15)
+            dx = w * 0.07
+            painter.drawLine(QPointF(cx - dx if i % 2 == 0 else cx, y), QPointF(cx if i % 2 == 0 else cx + dx, y))
+    else:
+        glyph = pixmap(_KIND_ICON_NAMES.get(kind, "files"), color.name(), max(8, int(side)))
+        painter.drawPixmap(box.toRect(), glyph)
+
+
 def file_kind_pixmap(kind: str, width: int, height: int, dpr: float = 1.0) -> QPixmap:
     """An icon tile standing in for a thumbnail when a link is a plain file rather than a video.
 
@@ -160,40 +199,7 @@ def file_kind_pixmap(kind: str, width: int, height: int, dpr: float = 1.0) -> QP
         painter.setPen(Qt.NoPen)
         painter.setBrush(tile)
         painter.drawRoundedRect(QRectF(0, 0, width, height), 8, 8)
-        side = min(width, height) * 0.56
-        box = QRectF((width - side) / 2, (height - side) / 2, side, side)
-        pen = QPen(color, max(2.0, side / 13))
-        pen.setCapStyle(Qt.RoundCap)
-        pen.setJoinStyle(Qt.RoundJoin)
-        painter.setPen(pen)
-        painter.setBrush(Qt.NoBrush)
-        if kind == "disc":
-            centre, radius = box.center(), side / 2
-            painter.drawEllipse(centre, radius, radius)
-            painter.drawEllipse(centre, radius * 0.26, radius * 0.26)
-            shine = QRectF(centre.x() - radius * 0.66, centre.y() - radius * 0.66, radius * 1.32, radius * 1.32)
-            painter.drawArc(shine, 95 * 16, 55 * 16)
-        elif kind == "archive":
-            x, w = box.x(), side
-            top, bottom = box.y() + side * 0.12, box.bottom() - side * 0.06
-            h = bottom - top
-            path = QPainterPath()
-            path.moveTo(x, bottom)
-            path.lineTo(x, top)
-            path.lineTo(x + w * 0.38, top)
-            path.lineTo(x + w * 0.48, top + h * 0.17)
-            path.lineTo(x + w, top + h * 0.17)
-            path.lineTo(x + w, bottom)
-            path.closeSubpath()
-            painter.drawPath(path)
-            cx = x + w / 2
-            for i in range(4):  # the zipper: alternating teeth down the middle
-                y = top + h * (0.34 + i * 0.15)
-                dx = w * 0.07
-                painter.drawLine(QPointF(cx - dx if i % 2 == 0 else cx, y), QPointF(cx if i % 2 == 0 else cx + dx, y))
-        else:
-            glyph = pixmap(_KIND_ICON_NAMES.get(kind, "files"), color.name(), max(8, int(side)))
-            painter.drawPixmap(box.toRect(), glyph)
+        draw_kind_glyph(painter, kind, QRectF(0, 0, width, height), color)
     finally:
         painter.end()
     return pm
