@@ -910,7 +910,7 @@ class GlassAddBoxStyleTests(unittest.TestCase):
         pal = presets.PRESETS["obsidian"]["palette"]
         try:
             glass.set_reduce_transparency(False)
-            self.assertIn("border-radius: 24px", glass.glass_qss(pal, True))
+            self.assertIn("border-radius: 28px", glass.glass_qss(pal, True))
             glass.set_reduce_transparency(True)
             solid = glass.glass_qss(pal, True)
             self.assertIn("QGroupBox#addBox", solid)

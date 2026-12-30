@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import (
     QEasingCurve,
+    QElapsedTimer,
     QObject,
     QTimer,
     QVariantAnimation,
@@ -143,8 +144,16 @@ class Spring(QObject):
     Retargeting mid-flight keeps the current speed, so quick clicks flow into each other. The 16 ms timer runs only
     while the value is moving."""
 
-    def __init__(self, parent: QObject | None = None, value: float = 0.0, on_value: Callable[[], None] | None = None):
+    def __init__(
+        self,
+        parent: QObject | None = None,
+        value: float = 0.0,
+        on_value: Callable[[], None] | None = None,
+        stiffness: float = 380.0,
+    ):
         super().__init__(parent)
+        self._stiffness = float(stiffness)
+        self._clock = QElapsedTimer()
         self._x = float(value)
         self._v = 0.0
         self._target = float(value)
@@ -171,6 +180,7 @@ class Spring(QObject):
             self.jump(target)
             return
         if not self._timer.isActive():
+            self._clock.start()
             self._timer.start()
 
     def jump(self, value: float) -> None:
@@ -180,7 +190,11 @@ class Spring(QObject):
         self._emit()
 
     def _advance(self) -> None:
-        self._x, self._v = spring_step(self._x, self._v, self._target, 0.016, damping=bounce_damping())
+        # Real elapsed time, so a late timer tick (Windows timers can be 15 to 30 ms apart, or the window is busy
+        # painting) does not slow the motion down; capped so a long stall does not make a big jump.
+        dt = min(0.05, max(0.004, self._clock.restart() / 1000.0))
+        damping = bounce_damping() * (self._stiffness / 380.0) ** 0.5
+        self._x, self._v = spring_step(self._x, self._v, self._target, dt, stiffness=self._stiffness, damping=damping)
         if spring_settled(self._x, self._v, self._target):
             self._x, self._v = self._target, 0.0
             self._timer.stop()

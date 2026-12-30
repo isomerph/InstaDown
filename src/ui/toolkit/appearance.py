@@ -296,6 +296,11 @@ class AppearanceManager(QObject):
                 return max(0.0, min(1.0, float(value)))
             except (TypeError, ValueError):
                 return default
+        if key == "lively_bounce":
+            try:
+                return max(0, min(100, int(value)))
+            except (TypeError, ValueError):
+                return default
         return bool(value)
 
     def set(self, key: str, value) -> None:
@@ -687,6 +692,7 @@ class AppearanceDialog(ExpressiveDialog):
         self.hex_field.setText(DEFAULTS["accent_color"])
         self.theme_presets.setValue(DEFAULTS["theme_preset"])
         self.glass.setValue(DEFAULTS["glass_strength"], emit=False)
+        self.bounce.setValue(DEFAULTS["lively_bounce"])
         for key, switch in self.switches.items():
             switch.setChecked(DEFAULTS[key])
         self._busy = False

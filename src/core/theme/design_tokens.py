@@ -86,7 +86,7 @@ MOTION_MS: dict[str, int] = {
     "fast": 100,
     "standard": 200,
     "emphasized": 350,
-    "spring": 450,
+    "spring": 280,
 }
 
 

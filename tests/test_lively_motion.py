@@ -575,3 +575,23 @@ class StateChipTests(unittest.TestCase):
         qss = build_stylesheet("dark")
         self.assertIn('QToolButton[limitActive="true"]', qss)
         self.assertIn('QLabel[stateChip="on"]', qss)
+
+
+class BouncinessStoredTests(unittest.TestCase):
+    def test_manager_returns_the_number_not_a_bool(self):
+        from PySide6.QtWidgets import QWidget
+
+        from ui.toolkit.appearance import AppearanceManager
+
+        window = QWidget()
+        window.settings = {}
+        window.dark_mode = True
+        self.addCleanup(window.deleteLater)
+        manager = AppearanceManager(window)
+        self.assertEqual(manager.get("lively_bounce"), 50)
+        manager.set("lively_bounce", 80)
+        self.assertEqual(manager.get("lively_bounce"), 80)
+        manager.set("lively_bounce", 400)
+        self.assertEqual(manager.get("lively_bounce"), 100)
+        manager.set("lively_bounce", "junk")
+        self.assertEqual(manager.get("lively_bounce"), 50)

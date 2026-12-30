@@ -150,7 +150,9 @@ class NavRailList(QListWidget):
         super().__init__(parent)
         self.setMouseTracking(True)
         self._pill = Tween(self, 0.0, self.viewport().update, "spring")
-        self._spring = motion.Spring(self, 0.0, self.viewport().update)  # the lively pill: a real spring
+        self._spring = motion.Spring(
+            self, 0.0, self.viewport().update, stiffness=620.0
+        )  # the lively pill: a quick spring
         self._tilt = motion.Spring(self, 0.0, self.viewport().update)
         self._tilt_row = -1
         self._keyboard_focus = False
