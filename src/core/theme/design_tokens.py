@@ -130,3 +130,7 @@ def with_alpha(hex_color: str, opacity: float) -> str:
         raise ValueError(f"expected #RRGGBB, got {hex_color!r}")
     r, g, b = (int(value[i : i + 2], 16) for i in (0, 2, 4))
     return f"rgba({r}, {g}, {b}, {max(0.0, min(1.0, opacity)):.2f})"
+
+
+# Seven bright colours for things that should contrast with their neighbours (switches, queue cards).
+RAINBOW = ("#FF5C8A", "#FF922B", "#FCC419", "#51CF66", "#22B8CF", "#5C7CFA", "#BE4BDB")

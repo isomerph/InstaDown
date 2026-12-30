@@ -30,7 +30,7 @@ from ui.toolkit import motion
 
 # Former module names. Call sites such as `icons.pixmap(...)` read the same as before the merge.
 from ui.toolkit.icons import icons
-from ui.toolkit.kit_base import STATE, color, hover_lift, pal, rounded
+from ui.toolkit.kit_base import STATE, color, hover_lift, hue, pal, rounded
 from ui.toolkit.kit_input import (  # noqa: F401  (re-exported: other modules use these through kit)
     FlowLayout,
     NavItemDelegate,
@@ -583,7 +583,8 @@ class Switch(QAbstractButton):
         painter.setRenderHint(QPainter.Antialiasing, True)
         track = QRectF(2, 4, 48, 24)
         on = self.isChecked()
-        track_on = palette["accent"]
+        key = self.accessibleName() or self.objectName()
+        track_on = hue(key) or palette["accent"]  # each switch takes its own colour from its name
         track_off = (
             palette["surface_container_highest"] if "surface_container_highest" in palette else palette["surface_high"]
         )
@@ -905,6 +906,11 @@ class WavyProgress(QWidget):
             path.lineTo(x, cy + amp * math.sin(x / 7.0 - self._phase))
         return path
 
+    def set_tint(self, tint: str | None) -> None:
+        """A second colour for the finished part of the bar (None for the plain accent)."""
+        self._tint = tint
+        self.update()
+
     def paintEvent(self, _event) -> None:  # noqa: N802
         palette = pal()
         painter = QPainter(self)
@@ -940,7 +946,16 @@ class WavyProgress(QWidget):
             painter.setPen(pen)
             painter.drawLine(QPointF(min(w - pad, end + gap), cy), QPointF(w - pad, cy))
         if end > pad + 0.5:
-            pen.setColor(active)
+            tint = getattr(self, "_tint", None)
+            if tint:  # the bar fades from the accent into the card's own colour
+                from PySide6.QtGui import QLinearGradient
+
+                fade = QLinearGradient(pad, 0, max(pad + 1.0, end), 0)
+                fade.setColorAt(0.0, active)
+                fade.setColorAt(1.0, color(tint))
+                pen.setBrush(fade)
+            else:
+                pen.setColor(active)
             painter.setPen(pen)
             painter.drawPath(self._wave(pad, end, cy, amp))
         painter.end()

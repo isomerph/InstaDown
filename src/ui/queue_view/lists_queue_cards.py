@@ -30,7 +30,7 @@ from ui.queue_view.facade import FacadeProxy
 from ui.toolkit import icons, motion
 from ui.toolkit import kit as ui_kit
 from ui.toolkit.kit import CardProgress, StatusChip, focus_sibling_card, tone_for_status
-from ui.toolkit.kit_base import pal
+from ui.toolkit.kit_base import hue, pal
 from ui.toolkit.lively import STATUS_TINT, card_fill, card_shape
 
 # Former module names resolve through the facade at call time.
@@ -296,6 +296,8 @@ class QueueItemCard(QFrame):
         raw_title = item.get("title") or item.get("url") or "Untitled"
         display_title = raw_title if len(raw_title) <= 90 else raw_title[:87] + "\u2026"
         self.title_label.setText(display_title)
+        if not self._has_thumbnail:
+            self._render_placeholder()
         self.title_label.setToolTip(raw_title)
 
         self.status_chip.setText(_status_display(item))
@@ -368,8 +370,8 @@ class QueueItemCard(QFrame):
         self.progress_bar.setVisible(status in ("Downloading", "Verifying", "Paused") or pct > 0)
         self.pct_label.setText(f"{pct}%")
         self.pct_label.setVisible(status in ("Downloading", "Verifying", "Paused"))
-        tint = pal()[STATUS_TINT.get(self._status_tag(status), "accent")]
-        self.pct_label.setStyleSheet(f"color: {tint}; font-weight: 800; font-size: 15pt;")
+        self.progress_bar.set_tint(self._card_tint().name())
+        self.pct_label.setStyleSheet(f"color: {self._card_tint().name()}; font-weight: 800; font-size: 15pt;")
 
         action = self._primary_action_for_status(status)
         if action:
@@ -404,7 +406,13 @@ class QueueItemCard(QFrame):
             radius = card_shape(hover, opened, rect.height())
             painter.setPen(Qt.NoPen)
             painter.setBrush(
-                card_fill(str(self.property("status") or ""), min(hover, 1.0), min(opened, 1.0), ui_kit.pal())
+                card_fill(
+                    str(self.property("status") or ""),
+                    min(hover, 1.0),
+                    min(opened, 1.0),
+                    ui_kit.pal(),
+                    self._card_tint(),
+                )
             )
             painter.drawRoundedRect(rect, radius, radius)
             painter.end()
@@ -457,6 +465,15 @@ class QueueItemCard(QFrame):
     # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------
+
+    def _card_tint(self) -> QColor:
+        """Each card has its own colour from the rainbow, picked by its title; a failed one is always the error red."""
+        palette = pal()
+        status = self._status
+        if status in ("Failed", "Canceled"):
+            return QColor(palette[STATUS_TINT.get(self._status_tag(status), "danger")])
+        label = getattr(self, "title_label", None)
+        return QColor(hue(label.text() if label is not None else "") or palette["accent"])
 
     @staticmethod
     def _status_tag(status: str) -> str:
@@ -513,8 +530,7 @@ class QueueItemCard(QFrame):
         pm = QPixmap(physical_w, physical_h)
         pm.setDevicePixelRatio(dpr)
         pm.fill(Qt.transparent)
-        palette = pal()
-        tint = QColor(palette[STATUS_TINT.get(str(self.property("status")), "fg")])
+        tint = self._card_tint()
         painter = QPainter(pm)
         painter.setRenderHint(QPainter.Antialiasing)
         fill = QColor(tint)

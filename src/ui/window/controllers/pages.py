@@ -499,7 +499,7 @@ class PagesController:
     def _build_top_bar(self) -> QWidget:
         bar = QWidget()
         bar.setObjectName("topBar")
-        bar.setFixedHeight(max(48, self._w.fontMetrics().height() + 22))
+        bar.setFixedHeight(max(58, self._w.fontMetrics().height() + 34))
 
         layout = QHBoxLayout(bar)
         layout.setContentsMargins(16, 6, 16, 6)

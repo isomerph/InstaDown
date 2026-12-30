@@ -243,6 +243,7 @@ class QueueBuildMixin:
         self.filter_edit.setPlaceholderText(tr("Filter by title, URL or folder", "QueueWidget"))
         self.filter_edit.setToolTip(tr("Filter by title, URL or folder", "QueueWidget"))
         self.filter_edit.setAccessibleName(tr("Filter queue by title, URL or folder", "QueueWidget"))
+        self.filter_edit.setMinimumHeight(42)
         SearchPill(self.filter_edit)  # a round search button while lively motion is on and the box is idle
         self._filter_timer = QTimer(self)
         self._filter_timer.setSingleShot(True)

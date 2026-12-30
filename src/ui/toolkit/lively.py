@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from ui.toolkit import icons, motion
-from ui.toolkit.kit_base import _app_closing, color, pal, rounded, theme_signal
+from ui.toolkit.kit_base import _app_closing, color, hue, pal, rounded, theme_signal
 
 VARIANTS = ("accent", "tonal", "danger", "text")
 MARGIN = 3.0  # room for the hover growth inside the widget's own rectangle
@@ -170,7 +170,7 @@ class _Morph(QObject):
         box = QRectF(-size / 2 + 1.5, -size / 2 + 1.5, size - 3, size - 3)
         radius = box.height() * (0.25 + 0.3 * t)
         off = color(palette.get("outline", palette["muted"]))
-        on_colour = color(palette["accent"])
+        on_colour = color(hue(w.text().replace("&", "")) or palette["accent"])
         edge = _mix(off, on_colour, t)
         if t > 0.5:
             p.setPen(Qt.PenStyle.NoPen)
@@ -448,9 +448,11 @@ def card_shape(hover: float, opened: float, height: float) -> float:
     return max(10.0, min(height / 2.0, 22.0 + opened * 18.0 + hover * 6.0))
 
 
-def card_fill(status: str, hover: float, opened: float, palette: dict) -> QColor:
+def card_fill(status: str, hover: float, opened: float, palette: dict, tint: QColor | None = None) -> QColor:
     """The card colour: the status colour washes over the surface a little more when hovered or selected."""
     base = color(palette["surface_container"])
+    if tint is not None:
+        return _mix(base, tint, 0.08 + 0.08 * hover + 0.1 * opened)
     if status in STATUS_TINT:
         return _mix(base, color(palette[STATUS_TINT[status]]), 0.07 + 0.07 * hover + 0.08 * opened)
     return _mix(base, color(palette["accent"]), 0.05 * hover + 0.1 * opened)

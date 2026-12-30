@@ -64,6 +64,15 @@ def color(hex_value: str, alpha: float = 1.0) -> QColor:
     return c
 
 
+from core.theme.design_tokens import RAINBOW  # noqa: E402
+
+
+def hue(key: str) -> str:
+    """A steady colour from the rainbow for a piece of text (a setting's name, a download's title), so neighbouring
+    switches and cards contrast with each other the way the design prototype's do."""
+    return RAINBOW[sum(key.encode("utf-8", "ignore")) % len(RAINBOW)] if key else ""
+
+
 def rounded(rect: QRectF, radius: float) -> QPainterPath:
     path = QPainterPath()
     path.addRoundedRect(rect, radius, radius)

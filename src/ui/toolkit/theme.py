@@ -329,8 +329,8 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         color: {t["fg"]};
         border: 1px solid {soft};
         border-radius: {rb}px;
-        padding: 8px 16px;
-        min-height: 18px;       /* Qt draws square corners when the radius exceeds half the height */
+        padding: 10px 18px;
+        min-height: 20px;       /* Qt draws square corners when the radius exceeds half the height */
         font-weight: 600;
     }}
     QPushButton:hover, QToolButton:hover {{
@@ -398,7 +398,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["secondary_container"]};
         color: {t["on_secondary_container"]};
         border: 1px solid {t["secondary_container"]};
-        padding: 9px 18px;
+        padding: 11px 20px;
     }}
     QPushButton[variant="tonal"]:hover, QToolButton[variant="tonal"]:hover {{
         background: {t["container"]};
