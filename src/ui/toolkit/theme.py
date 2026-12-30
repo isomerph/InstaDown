@@ -1071,6 +1071,19 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["accent_hover"]};
         border: 1px solid {t["accent_hover"]};
     }}
+    /* Any other switch-like button (Speed graph, Details...) that is on: filled with the accent and a little
+       more rectangular than the plain pills beside it, so "on" reads at a glance. */
+    QToolButton:checked:enabled, QPushButton:checked:enabled {{
+        background: {t["accent"]};
+        color: {t["accent_fg"]};
+        border: 1px solid {t["accent"]};
+        border-radius: {rm}px;
+        font-weight: 700;
+    }}
+    QToolButton:checked:enabled:hover, QPushButton:checked:enabled:hover {{
+        background: {t["accent_hover"]};
+        border: 1px solid {t["accent_hover"]};
+    }}
     """
 
 

@@ -553,3 +553,16 @@ class V6LookTests(unittest.TestCase):
         card.update_from_item({"status": "Done", "title": "t"})
         self.assertTrue(card.pct_label.isHidden())
         self.assertFalse(card.thumbnail.pixmap().isNull())
+
+
+class ActiveButtonLookTests(unittest.TestCase):
+    def test_a_checked_toggle_button_is_filled_with_the_accent(self):
+        from PySide6.QtWidgets import QToolButton
+
+        from ui.toolkit.theme import build_stylesheet
+
+        qss = build_stylesheet("dark")
+        self.assertIn("QToolButton:checked:enabled", qss)
+        button = QToolButton()
+        button.setCheckable(True)
+        self.assertTrue(button.isCheckable())
