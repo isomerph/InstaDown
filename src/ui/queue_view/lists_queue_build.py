@@ -43,6 +43,7 @@ from core.utils import (
 )
 from ui.queue_view.lists_queue_cards import QUEUE_DRAG_MIME, QueueGroupHeader, QueueItemCard, _muted
 from ui.queue_view.progress_graphs import SegmentMap, SpeedGraph
+from ui.queue_view.stat_tiles import StatTiles
 from ui.toolkit import kit as ui_kit
 from ui.toolkit.lively import SearchPill
 
@@ -283,9 +284,13 @@ class QueueBuildMixin:
         bulk.addWidget(self.speed_btn)
         layout.addLayout(bulk)
 
+        self.stat_tiles = StatTiles()
+        layout.addWidget(self.stat_tiles)
+
         # -- Summary and overall progress (one compact row) ------------------
         progress_row = QHBoxLayout()
         self.summary_label = _muted(tr("Nothing queued yet", "QueueWidget"))
+        self.summary_label.setVisible(False)  # the tiles above say the same, in big numbers
         progress_row.addWidget(self.summary_label)
         self.overall_progress_label = _muted("")
         progress_row.addWidget(self.overall_progress_label, 1)

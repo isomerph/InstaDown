@@ -27,10 +27,11 @@ from core.utils import (
     format_speed,
 )
 from ui.queue_view.facade import FacadeProxy
+from ui.toolkit import icons, motion
 from ui.toolkit import kit as ui_kit
-from ui.toolkit import motion
 from ui.toolkit.kit import CardProgress, StatusChip, focus_sibling_card, tone_for_status
-from ui.toolkit.lively import card_fill, card_shape
+from ui.toolkit.kit_base import pal
+from ui.toolkit.lively import STATUS_TINT, card_fill, card_shape
 
 # Former module names resolve through the facade at call time.
 library_dialogs = FacadeProxy()
@@ -223,6 +224,7 @@ class QueueItemCard(QFrame):
         # -- Thumbnail ------------------------------------------------
         self.thumbnail = QLabel()
         self.thumbnail.setObjectName("queueCardThumb")
+        self.thumbnail.setStyleSheet("QLabel#queueCardThumb { background: transparent; border: none; }")
         self.thumbnail.setFixedSize(self.THUMB_W, self.THUMB_H)
         self.thumbnail.setAlignment(Qt.AlignCenter)
         self._render_placeholder()
@@ -258,7 +260,13 @@ class QueueItemCard(QFrame):
 
         layout.addLayout(middle, 1)
 
-        # -- Right column: quick action + menu ------------------------
+        # -- Right column: big percent, quick action + menu -----------
+        self.pct_label = QLabel("")
+        self.pct_label.setObjectName("queueCardPercent")
+        self.pct_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.pct_label.setMinimumWidth(58)
+        self.pct_label.setVisible(False)
+        layout.addWidget(self.pct_label, 0, Qt.AlignVCenter)
         self.quick_btn = ui_kit.icon_button("pause", tr("Pause", "QueueWidget"))
         self.quick_btn.clicked.connect(self._on_quick_clicked)
         self.quick_btn.setVisible(False)
@@ -282,6 +290,8 @@ class QueueItemCard(QFrame):
         self.setProperty("status", self._status_tag(status))
         self.style().unpolish(self)
         self.style().polish(self)
+        if not self._has_thumbnail:
+            self._render_placeholder()
 
         raw_title = item.get("title") or item.get("url") or "Untitled"
         display_title = raw_title if len(raw_title) <= 90 else raw_title[:87] + "\u2026"
@@ -356,6 +366,10 @@ class QueueItemCard(QFrame):
         self.progress_bar.set_waving(status == "Downloading")
         self.progress_bar.setValue(pct)
         self.progress_bar.setVisible(status in ("Downloading", "Verifying", "Paused") or pct > 0)
+        self.pct_label.setText(f"{pct}%")
+        self.pct_label.setVisible(status in ("Downloading", "Verifying", "Paused"))
+        tint = pal()[STATUS_TINT.get(self._status_tag(status), "accent")]
+        self.pct_label.setStyleSheet(f"color: {tint}; font-weight: 800; font-size: 15pt;")
 
         action = self._primary_action_for_status(status)
         if action:
@@ -481,13 +495,37 @@ class QueueItemCard(QFrame):
         self.thumbnail.setPixmap(ui_kit.file_kind_pixmap(kind, self.THUMB_W, self.THUMB_H, self._device_pixel_ratio()))
         self._has_thumbnail = True
 
+    PLACEHOLDER_ICONS = {
+        "Downloading": "download",
+        "Verifying": "badge-check",
+        "Done": "circle-check",
+        "Paused": "clock",
+        "Queued": "clock",
+        "Failed": "circle-alert",
+        "Canceled": "circle-x",
+    }
+
     def _render_placeholder(self) -> None:
+        """A rounded tile in the status colour with the status icon, until a real thumbnail arrives."""
         dpr = self._device_pixel_ratio()
         physical_w = int(round(self.THUMB_W * dpr))
         physical_h = int(round(self.THUMB_H * dpr))
         pm = QPixmap(physical_w, physical_h)
         pm.setDevicePixelRatio(dpr)
-        pm.fill(QColor(0, 0, 0, 20))
+        pm.fill(Qt.transparent)
+        palette = pal()
+        tint = QColor(palette[STATUS_TINT.get(str(self.property("status")), "fg")])
+        painter = QPainter(pm)
+        painter.setRenderHint(QPainter.Antialiasing)
+        fill = QColor(tint)
+        fill.setAlphaF(0.22)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(fill)
+        painter.drawRoundedRect(QRectF(0, 0, self.THUMB_W, self.THUMB_H), 16, 16)
+        name = self.PLACEHOLDER_ICONS.get(self._status, "download")
+        glyph = icons.icon(name, tint.name(), 24).pixmap(24, 24)
+        painter.drawPixmap(int((self.THUMB_W - 24) / 2), int((self.THUMB_H - 24) / 2), glyph)
+        painter.end()
         self.thumbnail.setPixmap(pm)
 
     def _on_quick_clicked(self) -> None:

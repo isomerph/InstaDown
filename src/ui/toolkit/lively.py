@@ -15,7 +15,16 @@ import weakref
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QAbstractButton, QCheckBox, QGraphicsEffect, QLineEdit, QPushButton, QSlider, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QCheckBox,
+    QGraphicsEffect,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSlider,
+    QWidget,
+)
 
 from ui.toolkit import icons, motion
 from ui.toolkit.kit_base import _app_closing, color, pal, rounded, theme_signal
@@ -357,18 +366,32 @@ class SearchPill(QObject):
         self._normal_min = edit.minimumWidth()
         self._normal_max = edit.maximumWidth()
         self._placeholder = edit.placeholderText()
-        self._icon_action = edit.addAction(icons.icon("search", pal()["fg"]), QLineEdit.ActionPosition.LeadingPosition)
+        self._icon = QLabel(edit)  # drawn by hand: a line edit's own action icon is too small to centre
+        self._icon.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._icon.setFixedSize(22, 22)
+        self._paint_icon()
+        theme_signal().connect(self._paint_icon)
         self._spring = motion.Spring(self, 1.0, self._apply)
         edit.installEventFilter(self)
         edit.textChanged.connect(self._retarget)
         motion.on_lively_changed(self._lively_changed)
         self._lively_changed()
 
+    def _paint_icon(self) -> None:
+        self._icon.setPixmap(icons.icon("search", pal()["fg"]).pixmap(22, 22))
+        self._place_icon()
+
+    def _place_icon(self) -> None:
+        t = max(0.0, min(1.0, self._spring.value)) if motion.lively() else 1.0
+        centred = (self._edit.width() - 22) / 2
+        self._icon.move(round(centred + t * (12 - centred)), (self._edit.height() - 22) // 2)
+
     def _wanted_open(self) -> bool:
         return self._edit.hasFocus() or bool(self._edit.text())
 
     def _lively_changed(self) -> None:
-        self._icon_action.setVisible(motion.lively())
+        self._icon.setVisible(motion.lively())
+        self._edit.setTextMargins(0, 0, 0, 0)
         if motion.lively():
             self._spring.jump(1.0 if self._wanted_open() else 0.0)
         else:
@@ -388,10 +411,14 @@ class SearchPill(QObject):
         self._edit.setMinimumWidth(width)
         self._edit.setMaximumWidth(width)
         self._edit.setPlaceholderText(self._placeholder if t > 0.6 else "")
+        self._edit.setTextMargins(round(26 * min(t, 1.0)), 0, 0, 0)
+        self._place_icon()
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802
         if event.type() in (QEvent.Type.FocusIn, QEvent.Type.FocusOut):
             self._retarget()
+        elif event.type() == QEvent.Type.Resize:
+            self._place_icon()
         return False
 
     def width_now(self) -> int:

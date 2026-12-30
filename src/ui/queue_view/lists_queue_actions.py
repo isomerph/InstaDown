@@ -470,6 +470,7 @@ class QueueActionsMixin:
 
     def _tick_total_speed(self) -> None:
         history = self.manager.sample_total_speed()
+        self._refresh_tiles(history=history)
         if self.speed_btn.isChecked():
             self.total_graph.set_data(history)
 
@@ -498,6 +499,18 @@ class QueueActionsMixin:
         if self.manager.queue_paused:
             text = tr("\u23f8 Queue paused \u2014 {summary}", "QueueWidget").format(summary=text)
         self.summary_label.setText(text)
+        self._refresh_tiles(counts)
+
+    def _refresh_tiles(self, counts: dict | None = None, history: list[float] | None = None) -> None:
+        counts = counts or self.manager.summary_counts()
+        speed = history[-1] if history else getattr(self, "_last_speed", 0.0)
+        self._last_speed = speed
+        notes = (
+            tr("{n} queued", "QueueWidget").format(n=counts["queued"]) if counts["queued"] else "",
+            tr("{n} paused", "QueueWidget").format(n=counts["paused"]) if counts["paused"] else "",
+            tr("{n} failed", "QueueWidget").format(n=counts["failed"]) if counts["failed"] else "",
+        )
+        self.stat_tiles.set_values(counts["active"], speed, counts["done"], notes)
 
     def _refresh_overall_progress(self) -> None:
         p = self.manager.overall_progress()

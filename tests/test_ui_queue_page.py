@@ -40,7 +40,8 @@ class QueueToolbarTests(unittest.TestCase):
     def test_list_starts_near_the_top_of_the_page(self):
         q = self.q
         top = q.content_stack.mapTo(q, q.content_stack.rect().topLeft()).y()
-        self.assertLess(top, 140)
+        # Two toolbar rows and the three stat tiles come first; nothing else may push the list further down.
+        self.assertLess(top, 215)
 
     def test_settings_live_in_the_popover(self):
         pop = self.q.settings_popover

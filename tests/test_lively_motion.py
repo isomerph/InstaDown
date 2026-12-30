@@ -526,3 +526,30 @@ class ExtrasTests(unittest.TestCase):
         badge.hide_busy()
         self.assertFalse(badge.isVisible())
         motion.set_lively(False)
+
+
+class V6LookTests(unittest.TestCase):
+    def test_stat_tiles_show_the_numbers(self):
+        from ui.queue_view.stat_tiles import StatTiles
+
+        tiles = StatTiles()
+        tiles.resize(600, 84)
+        self.addCleanup(tiles.deleteLater)
+        for lively in (False, True):
+            motion.set_lively(lively)
+            tiles.set_values(3, 2_500_000, 12)
+            self.assertFalse(tiles.grab().isNull())
+        self.assertIn("3 active", tiles.accessibleDescription())
+        motion.set_lively(False)
+
+    def test_card_shows_percent_and_status_tile(self):
+        from ui.queue_view.lists_queue_cards import QueueItemCard
+
+        card = QueueItemCard("a")
+        card.update_from_item({"status": "Downloading", "title": "t", "percentage": 42})
+        self.addCleanup(card.deleteLater)
+        self.assertEqual(card.pct_label.text(), "42%")
+        self.assertFalse(card.pct_label.isHidden())
+        card.update_from_item({"status": "Done", "title": "t"})
+        self.assertTrue(card.pct_label.isHidden())
+        self.assertFalse(card.thumbnail.pixmap().isNull())

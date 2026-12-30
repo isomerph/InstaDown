@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Downloads page in the new look: three big tiles (Active, Speed, Finished) with counting numbers, queue cards with a status-coloured icon tile instead of an empty thumbnail box and a big coloured percent, and a centred search icon on the lively filter button.
 - Removed the floating Add button that was added earlier in this unreleased version: the Add page, Ctrl+N and Paste link already cover it.
 - A `benchmarks/lively_cards.py` check of the paint cost of 300 queue cards with Lively motion off and on.
 - Lively motion extras: confetti when a download finishes, a slow drifting colour glow behind the window (stops when hidden or minimised), a loading skeleton in the diagnostics dialog, and a busy badge with the shape-changing loader during manual update checks.
