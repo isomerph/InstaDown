@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- **Tools page:** the tool cards are rainbow gradients like the prototype's tiles: they grow and turn rounder under the pointer, and squeeze when pressed.
 - **Torrents:** a finished download no longer comes back as 0 % and paused after a crash or an update (the resume file is saved again once the files have moved to their final folder, and a start fixes an older one); dragging the details divider far enough closes the details completely and dragging back opens them.
 - **When the queue finishes:** you can also hibernate or close the app (besides sleep and shut down), and the queue page's More menu has a "When the queue finishes" choice.
 - **yt-dlp updates are manual:** the in-app "Check for yt-dlp updates" buttons, the daily auto-check, the update notification and the rollback updater are removed (the dependency is updated with the app); the extraction-error banner no longer offers an update.

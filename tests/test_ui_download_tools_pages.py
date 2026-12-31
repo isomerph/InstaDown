@@ -80,6 +80,19 @@ class PageTests(unittest.TestCase):
         self.assertEqual(card.focusPolicy(), Qt.StrongFocus)
         self.assertIsInstance(cards[0], QGroupBox)
 
+    def test_tool_cards_grow_round_and_squeeze_like_the_prototype(self):
+        from ui.window.main_win_links import ToolCard
+
+        card = ToolCard(lambda: None)
+        self.addCleanup(card.deleteLater)
+        card._hover.jump(1.0)
+        self.assertEqual(card._hover.value, 1.0)
+        QTest.mouseMove(card)
+        card._press.jump(1.0)
+        card.grab()  # paints with both springs set without errors
+        card.set_content("globe", "Title", "Text", 2)
+        self.assertEqual(card._shade, 2)
+
     def test_link_card_names_the_kind_of_link(self):
         from ui.queue_view.lists import LinkCard
 

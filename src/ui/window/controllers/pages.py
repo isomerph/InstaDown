@@ -471,9 +471,8 @@ class PagesController:
         """Re-tint the Tools page card-header icons for the current theme."""
         if not self._w._tool_card_icons:
             return
-        palette = ui_kit.palette()
-        for label, icon_name in self._w._tool_card_icons:
-            label.setPixmap(icons.pixmap(icon_name, palette["accent"], 22, 2))
+        for label, _icon_name in self._w._tool_card_icons:
+            label.update()
 
     def _refresh_nav_badge(self) -> None:
         counts = self._w.queue_manager.summary_counts()
