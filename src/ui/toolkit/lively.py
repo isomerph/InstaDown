@@ -157,6 +157,12 @@ class _Morph(QObject):
         palette = pal()
         p = QPainter(w)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if motion.lively():  # the whole row (label and box) rises under the pointer and squeezes when pressed
+            row = 1 + max(0.0, self.hover.value) * 0.03 - max(0.0, self.press.value) * 0.07
+            middle = QPointF(w.width() / 2, w.height() / 2)
+            p.translate(middle)
+            p.scale(row, row)
+            p.translate(-middle)
         size = 22.0
         indicator = QRectF(2, (w.height() - size) / 2, size, size)
         p.setFont(w.font())

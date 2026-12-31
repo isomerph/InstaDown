@@ -310,7 +310,7 @@ class Segmented(QWidget):
 class FilterChip(QAbstractButton):
     """Toggle chip. `caption` adds a small second line (e.g. an estimated size)."""
 
-    CHECK_SLOT = 22  # width of the radio dot in front of the label
+    CHECK_SLOT = 20  # width of the check mark that slides in when chosen
 
     def __init__(self, text: str = "", caption: str = "", parent: QWidget | None = None):
         super().__init__(parent)
@@ -338,7 +338,7 @@ class FilterChip(QAbstractButton):
         widest = metrics.horizontalAdvance(self.text())
         if self._caption:
             widest = max(widest, int(metrics.horizontalAdvance(self._caption) * 0.85))
-        return QSize(widest + self.CHECK_SLOT + 28, 52 if self._caption else 34)
+        return QSize(widest + self.CHECK_SLOT + 36, 58 if self._caption else 46)
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         return self.sizeHint()
@@ -355,7 +355,12 @@ class FilterChip(QAbstractButton):
         palette = pal()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
-        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        rect = QRectF(self.rect()).adjusted(2.5, 2.5, -2.5, -2.5)
+        if motion.lively():  # rises under the pointer, squeezes when pressed
+            grow = 1.0 + 0.03 * max(0.0, self._hover.value) - (0.07 if self.isDown() else 0.0)
+            painter.translate(rect.center())
+            painter.scale(grow, grow)
+            painter.translate(-rect.center())
         radius = min(rect.height() / 2, 18.0)
         if motion.lively():  # a chosen chip turns more rectangular; a pressed one squeezes
             radius *= 1.0 - 0.45 * max(0.0, min(1.0, self._check.value))
@@ -363,11 +368,12 @@ class FilterChip(QAbstractButton):
                 radius *= 0.4
         checked = self.isChecked()
         enabled = self.isEnabled()
-        # As in the prototype: a chosen chip is filled with its own colour and its dot goes dark; the others are
-        # a quiet tonal pill with a light dot.
-        chosen_fill = hue(self.text()) or palette["accent"]
-        fill = chosen_fill if checked else palette.get("surface_container_highest", palette["secondary_container"])
-        content = QColor(Qt.GlobalColor.black).name() if checked else palette["fg"]
+        # As in the prototype: a chosen chip is filled with the accent and gets a check mark in front of the label;
+        # the others are quiet tonal pills.
+        fill = (
+            palette["accent"] if checked else palette.get("surface_container_highest", palette["secondary_container"])
+        )
+        content = palette["accent_fg"] if checked else palette["fg"]
         alpha = 1.0 if enabled else STATE["disabled_content"]
         path = rounded(rect, radius)
         painter.fillPath(path, color(fill, alpha))
@@ -386,8 +392,9 @@ class FilterChip(QAbstractButton):
         label_w = QFontMetrics(font).horizontalAdvance(self.text())
         caption_w = QFontMetrics(small).horizontalAdvance(self._caption) if self._caption else 0
         block_w = max(label_w, caption_w)
-        start = rect.center().x() - (block_w + self.CHECK_SLOT) / 2
-        text_x = start + self.CHECK_SLOT
+        t = max(0.0, min(1.0, self._check.value))
+        start = rect.center().x() - (block_w + self.CHECK_SLOT * t) / 2
+        text_x = start + self.CHECK_SLOT * t
         if self._caption:
             top = QRectF(text_x, rect.y() + 6, block_w + 4, 22)
             painter.drawText(top, Qt.AlignVCenter | Qt.AlignLeft, self.text())
@@ -399,10 +406,11 @@ class FilterChip(QAbstractButton):
             painter.drawText(
                 QRectF(text_x, rect.y(), block_w + 4, rect.height()), Qt.AlignVCenter | Qt.AlignLeft, self.text()
             )
-        dot = QRectF(start + 1, rect.center().y() - 7, 14, 14)  # the radio dot: light when off, dark when chosen
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(color(content if checked else palette["fg"], alpha * (1.0 if checked else 0.85)))
-        painter.drawEllipse(dot)
+        tick = max(0.0, min(1.0, self._check.value))
+        if tick > 0.01:
+            painter.setOpacity(min(1.0, tick))
+            painter.drawPixmap(QPointF(start + 1, rect.center().y() - 7), icons.pixmap("check", content, 14, 3))
+            painter.setOpacity(1.0)
         if _keyboard_focus(self):
             _focus_ring(painter, rect, radius)
         painter.end()
