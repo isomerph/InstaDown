@@ -168,7 +168,6 @@ Every saved setting acts in one of three places. This file is made by `python to
 
 | Setting | Acts on |
 |---|---|
-| `auto_check_ytdlp_updates` | Whole app |
 | `auto_check_app_updates` | Whole app |
 | `app_update_channel` | Whole app |
 | `close_behavior` | Whole app |

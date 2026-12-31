@@ -309,61 +309,6 @@ def usable_node() -> str | None:
     return None
 
 
-def update_ytdlp_with_rollback(python: str, previous: str, run=None, timeout: int = 120) -> tuple[bool, str]:
-    """``pip install -U yt-dlp``, then check the new copy still starts; if it does not, put ``previous`` back.
-
-    Returns (ok, text): on success the text is pip's error tail (empty); on failure it explains what happened,
-    including whether the old version was restored. ``run`` is injectable for tests."""
-    import subprocess
-
-    run = run or subprocess.run
-    flags = _subprocess_creation_flags()
-
-    def pip(*args):
-        return run(
-            [python, "-m", "pip", "install", "--disable-pip-version-check", *args],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            **flags,
-        )
-
-    result = pip("-U", "yt-dlp")
-    tail = (result.stderr or "").strip()[-600:]
-    if result.returncode != 0:
-        return False, tail
-    try:
-        check = run(
-            [python, "-c", "import yt_dlp.version as v; print(v.__version__)"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=60,
-            **flags,
-        )
-        started = check.returncode == 0 and bool((check.stdout or "").strip())
-        detail = (check.stderr or "").strip()[-300:]
-    except (OSError, subprocess.SubprocessError) as exc:
-        started, detail = False, str(exc)
-    if started:
-        return True, ""
-    if not previous or previous == "unknown":
-        return (
-            False,
-            "The new yt-dlp did not start and the old version is not known, so it could not be put back. " + detail,
-        )
-    back = pip(f"yt-dlp=={previous}")
-    if back.returncode == 0:
-        return False, f"The new yt-dlp did not start, so version {previous} was put back. {detail}".strip()
-    return False, (
-        f"The new yt-dlp did not start and version {previous} could not be put back "
-        f"({(back.stderr or '').strip()[-200:]}). {detail}"
-    ).strip()
-
-
 def find_bundled_ytdlp() -> str | None:
     """Path to a bundled yt-dlp executable in bin/, or None if bin/
     doesn't exist or the executable isn't in it.
@@ -1373,8 +1318,7 @@ def check_yt_dlp() -> tuple:
             return (
                 False,
                 f"Version {version_str} is older than the minimum "
-                f"supported ({MIN_YTDLP_VERSION}). Run Help → "
-                f"Check for yt-dlp Update, or `pip install -U yt-dlp`.",
+                f"supported ({MIN_YTDLP_VERSION}). Run `pip install -U yt-dlp`.",
             )
         # curl-cffi is yt-dlp's optional impersonation dependency.
         # A missing or wrong version makes yt-dlp silently fall back

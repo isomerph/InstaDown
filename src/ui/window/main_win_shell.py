@@ -364,8 +364,6 @@ class ShellMixin:
         if self.theme_mode == "system":
             self._sync_theme_with_system()
 
-        self._auto_update_check_enabled = self.settings.get("auto_check_ytdlp_updates", True)
-
         self._autosave_timer = QTimer(self)
         self._autosave_timer.timeout.connect(self._auto_save)
         self._autosave_timer.start(30000)
@@ -378,7 +376,6 @@ class ShellMixin:
         self._stale_clean_timer.timeout.connect(self._auto_clean_stale_daily)
         self._stale_clean_timer.start(24 * 3600 * 1000)
         QTimer.singleShot(300, self._check_saved_queue_state)
-        QTimer.singleShot(2000, self._maybe_auto_check_ytdlp_update)
         QTimer.singleShot(2500, self._maybe_auto_check_app_update)
         # PART 2: crash recovery report. Runs last so the queue-restore
         # prompt (fired by _check_saved_queue_state at 300ms) has already

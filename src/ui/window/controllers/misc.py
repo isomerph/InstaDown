@@ -182,7 +182,6 @@ class MiscController:
         d["max_concurrent_per_domain"] = self._w.queue_widget.per_domain_spin.value()
         d["scheduled_start"] = self._w.queue_widget.scheduled_start_edit.text()
         d["scheduled_start_at"] = self._w.queue_manager.get_schedule_target_iso()
-        d["auto_check_ytdlp_updates"] = self._w._auto_update_action.isChecked()
         d["auto_check_app_updates"] = self._w._auto_app_update_action.isChecked()
         d["app_update_channel"] = self._w.settings.get("app_update_channel", "Stable")
         d["last_app_update_check"] = self._w.settings.get("last_app_update_check", "")

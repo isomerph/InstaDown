@@ -445,13 +445,7 @@ class ChecksController:
                 self._w._show_banner(
                     "extraction_failed",
                     "warning",
-                    tr(
-                        "yt-dlp couldn't parse this page. The site may "
-                        "have changed since your yt-dlp was last updated.",
-                        "MainWindow",
-                    ),
-                    tr("Update yt-dlp", "MainWindow"),
-                    lambda: self._w._check_ytdlp_update(silent=False),
+                    tr("yt-dlp couldn't parse this page. The site may have changed.", "MainWindow"),
                 )
             elif category == "drm":
                 self._w._show_banner(

@@ -639,8 +639,6 @@ class EventsController:
                 self._w.font_scale_combo.blockSignals(True)
                 self._w.font_scale_combo.setCurrentIndex(idx)
                 self._w.font_scale_combo.blockSignals(False)
-        if hasattr(self._w, "_auto_update_action"):
-            self._w._auto_update_action.setChecked(s.get("auto_check_ytdlp_updates", True))
         if hasattr(self._w, "_auto_app_update_action"):
             self._w._auto_app_update_action.setChecked(s.get("auto_check_app_updates", True))
         if hasattr(self._w, "_app_update_channel_group"):

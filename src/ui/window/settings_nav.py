@@ -150,7 +150,6 @@ CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
     "Notifications": ("notify_on_complete", "notify_only_when_all_done"),
     "Privacy": ("virus_scan", "virus_scan_delete"),
     "General": (
-        "auto_check_ytdlp_updates",
         "auto_check_app_updates",
         "app_update_channel",
         "close_behavior",

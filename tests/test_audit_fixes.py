@@ -601,36 +601,6 @@ class LastRoundTests(unittest.TestCase):
         groups = services.find_duplicate_files(entries)
         self.assertEqual([[e["title"] for e, _ in g] for g in groups], [["a.bin", "copy of a.bin"]])
 
-    def test_ytdlp_update_rolls_back_when_the_new_version_does_not_start(self):
-        from types import SimpleNamespace as R
-
-        from core.utils import update_ytdlp_with_rollback
-
-        def runner(script):
-            calls = []
-
-            def run(cmd, **kw):
-                calls.append(cmd)
-                return script(cmd)
-
-            return run, calls
-
-        ok = lambda out="": R(returncode=0, stdout=out, stderr="")
-        # starts fine: no rollback
-        run, calls = runner(lambda cmd: ok("2026.9.1") if "-c" in cmd else ok())
-        self.assertEqual(update_ytdlp_with_rollback("py", "2026.8.1", run), (True, ""))
-        self.assertEqual(len(calls), 2)
-        # does not start: the previous version is installed again
-        run, calls = runner(lambda cmd: R(returncode=1, stdout="", stderr="boom") if "-c" in cmd else ok())
-        done, text = update_ytdlp_with_rollback("py", "2026.8.1", run)
-        self.assertFalse(done)
-        self.assertIn("2026.8.1 was put back", text)
-        self.assertIn("yt-dlp==2026.8.1", calls[-1])
-        # pip itself fails: nothing else is tried
-        run, calls = runner(lambda cmd: R(returncode=1, stdout="", stderr="no network"))
-        self.assertEqual(update_ytdlp_with_rollback("py", "1", run), (False, "no network"))
-        self.assertEqual(len(calls), 1)
-
     def test_serve_and_desktop_share_one_lock(self):
         import tempfile
 

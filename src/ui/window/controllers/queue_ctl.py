@@ -156,16 +156,6 @@ class QueueController:
         update_box = QGroupBox(tr("Updates", "MainWindow"))
         update_content = QVBoxLayout(update_box)
 
-        # Two-way binding with the QActions that drive the Help menu, so
-        # toggling either control updates the other.
-        self._w._general_auto_ytdlp_check = QCheckBox(
-            tr("Auto-check for yt-dlp updates daily", "MainWindow"),
-        )
-        self._w._general_auto_ytdlp_check.setChecked(self._w._auto_update_action.isChecked())
-        self._w._general_auto_ytdlp_check.toggled.connect(self._w._auto_update_action.setChecked)
-        self._w._auto_update_action.toggled.connect(self._w._general_auto_ytdlp_check.setChecked)
-        update_content.addWidget(self._w._general_auto_ytdlp_check)
-
         self._w._general_auto_app_check = QCheckBox(
             tr("Auto-check for app updates daily", "MainWindow"),
         )
@@ -186,9 +176,6 @@ class QueueController:
         update_content.addLayout(channel_row)
 
         check_row = QHBoxLayout()
-        check_ytdlp_btn = QPushButton(tr("Check for yt-dlp updates now", "MainWindow"))
-        check_ytdlp_btn.clicked.connect(lambda: self._w._check_ytdlp_update(silent=False))
-        check_row.addWidget(check_ytdlp_btn)
         check_app_btn = QPushButton(tr("Check for app updates now", "MainWindow"))
         check_app_btn.clicked.connect(lambda: self._w._check_app_update(silent=False))
         check_row.addWidget(check_app_btn)

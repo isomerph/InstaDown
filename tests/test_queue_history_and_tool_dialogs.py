@@ -322,7 +322,7 @@ class QueueHistoryDialogTests(unittest.TestCase):
         self.assertTrue(card.fix_btn.isVisibleTo(card))
         self.assertEqual(card.title_label.text(), "Extraction Error")
         card.fix_btn.click()
-        self.assertEqual(got, [("https://example.com/x", "update_ytdlp")])
+        self.assertEqual(got, [("https://example.com/x", "as_file")])
         card.set_result({"valid": False, "error": "protected by DRM"})
         self.assertFalse(card.fix_btn.isVisibleTo(card))
         card.set_result({"valid": True, "info": {"title": "T"}, "website": "w"})

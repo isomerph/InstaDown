@@ -1028,14 +1028,11 @@ class MainWindowEverydayUxTests(MainWindowBatch8Tests):
     def test_fix_actions_route_to_handlers(self):
         win = self.win
         with (
-            patch.object(win, "_check_ytdlp_update") as upd,
             patch.object(win, "_manual_dependency_check") as diag,
             patch.object(win, "_open_cookie_profiles_dialog") as cookies,
             patch.object(win, "_open_login_browser") as login,
             patch.object(win, "_open_url_in_browser") as browser,
         ):
-            win._on_fix_action("update_ytdlp", "x")
-            upd.assert_called_once_with(silent=False)
             win._on_fix_action("diagnostics", "x")
             diag.assert_called_once()
             win._on_fix_action("login", "x")

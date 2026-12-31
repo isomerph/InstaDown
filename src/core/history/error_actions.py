@@ -10,10 +10,7 @@ from core.utils import (
 _FIX_ACTIONS: dict[str, list[tuple[str, str]]] = {
     "login": [("login", "Log in / add cookies")],
     "age_restricted": [("login", "Log in / add cookies")],
-    "extraction": [("update_ytdlp", "Update yt-dlp"), ("as_file", "Try as a file download")],
-    "http": [("update_ytdlp", "Update yt-dlp")],
-    "fragment": [("update_ytdlp", "Update yt-dlp")],
-    "unknown": [("update_ytdlp", "Update yt-dlp")],
+    "extraction": [("as_file", "Try as a file download")],
     "ffmpeg": [("diagnostics", "Open Diagnostics Center")],
     "postprocessing": [("diagnostics", "Open Diagnostics Center")],
     "disk": [("open_folder", "Open download folder")],

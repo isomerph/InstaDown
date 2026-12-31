@@ -46,12 +46,12 @@ def _muted(text: str = "") -> QLabel:
 _REPAIR_HINTS = {
     "yt-dlp": (
         "Update yt-dlp: in a source install run `pip install -U yt-dlp`; "
-        "in a packaged build use Help \u2192 Check for yt-dlp Update. "
+        "in a packaged build, update the app. "
         "This app targets yt-dlp 2024.01.01 or newer."
     ),
     "yt-dlp test": (
         "Update yt-dlp: in a source install run `pip install -U yt-dlp`; "
-        "in a packaged build use Help \u2192 Check for yt-dlp Update. "
+        "in a packaged build, update the app. "
         "This app targets yt-dlp 2024.01.01 or newer."
     ),
     "ffmpeg": (

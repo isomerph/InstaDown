@@ -214,7 +214,7 @@ class RetryWithTests(unittest.TestCase):
 
         self.assertEqual(fix_actions_for("login")[0][0], "login")
         self.assertEqual(fix_actions_for("age_restricted")[0][0], "login")
-        self.assertEqual(fix_actions_for("extraction")[0][0], "update_ytdlp")
+        self.assertEqual(fix_actions_for("extraction")[0][0], "as_file")
         self.assertEqual(fix_actions_for("disk")[0][0], "open_folder")
         self.assertEqual(fix_actions_for("drm"), [])
         self.assertEqual(fix_actions_for(None), [])
@@ -486,13 +486,9 @@ class UpdateCheckerTests(unittest.TestCase):
         from ui.window.controllers import update as update_checker
 
         stamp = datetime.now(UTC).isoformat()  # recent, with +00:00
-        for name, key in (
-            ("_maybe_auto_check_ytdlp_update", "last_ytdlp_update_check"),
-            ("_maybe_auto_check_app_update", "last_app_update_check"),
-        ):
+        for name, key in (("_maybe_auto_check_app_update", "last_app_update_check"),):
             fake = MagicMock()
             fake.settings = {key: stamp}
-            fake._auto_update_action.isChecked.return_value = True
             fake._auto_app_update_action.isChecked.return_value = True
             with patch.object(update_checker, "app_update_repo_configured", return_value=True, create=True):
                 getattr(update_checker.UpdateController(fake), name)()  # must not raise TypeError

@@ -1798,7 +1798,6 @@ def validate_settings(raw: dict, base: dict | None = None) -> dict:
     validated["destination_rules"] = _str_field(raw, base, "destination_rules", "", allow_empty=True)[:4000]
     validated["download_scope"] = _enum_field(raw, base, "download_scope", DOWNLOAD_SCOPES, "media")
     validated["dark_mode"] = _bool_field(raw, base, "dark_mode", False)
-    validated["auto_check_ytdlp_updates"] = _bool_field(raw, base, "auto_check_ytdlp_updates", True)
     validated["auto_check_app_updates"] = _bool_field(raw, base, "auto_check_app_updates", True)
     validated["app_update_channel"] = _enum_field(
         raw,
@@ -1822,13 +1821,6 @@ def validate_settings(raw: dict, base: dict | None = None) -> dict:
         raw,
         base,
         "last_seen_version",
-        "",
-        allow_empty=True,
-    )
-    validated["last_ytdlp_update_check"] = _str_field(
-        raw,
-        base,
-        "last_ytdlp_update_check",
         "",
         allow_empty=True,
     )

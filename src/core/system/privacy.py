@@ -23,7 +23,7 @@ PRIVACY_TEXT = (
     "are never uploaded.\n\n"
     "The browser extension talks only to this app on this computer. It reads your downloads and, if you allow it, a "
     "site's cookie for one download; the cookie is kept in memory and is never saved to disk.\n\n"
-    "The app contacts the sites you download from, and, when you ask, yt-dlp's update source and the release page "
+    "The app contacts the sites you download from, and, the release page "
     "to check for a new version. Torrents also contact their trackers, the DHT network and other peers, so those can "
     "see your IP address; the app may ask your router to open a port (UPnP) for that, and RSS feeds contact the feed "
     "address you add. Nothing else.\n\n"

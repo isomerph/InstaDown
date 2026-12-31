@@ -342,8 +342,6 @@ class LinksController:
                 self._w._open_login_browser()
             else:
                 self._w._open_cookie_profiles_dialog()
-        elif action_id == "update_ytdlp":
-            self._w._check_ytdlp_update(silent=False)
         elif action_id == "diagnostics":
             self._w._manual_dependency_check()
         elif action_id == "open_folder":
