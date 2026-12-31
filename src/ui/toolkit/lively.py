@@ -70,9 +70,9 @@ class _Morph(QObject):
         super().__init__(widget)
         self._w = weakref.ref(widget)
         update = widget.update
-        self.hover = motion.Spring(self, 0.0, update)
-        self.press = motion.Spring(self, 0.0, update)
-        self.on = motion.Spring(self, 1.0 if widget.isChecked() else 0.0, update)
+        self.hover = motion.Spring(self, 0.0, update, always=True)
+        self.press = motion.Spring(self, 0.0, update, always=True)
+        self.on = motion.Spring(self, 1.0 if widget.isChecked() else 0.0, update, always=True)
         widget.installEventFilter(self)
         widget.setProperty("morphing", True)
         widget.toggled.connect(self._toggled)
@@ -103,7 +103,7 @@ class _Morph(QObject):
             QTimer.singleShot(110, self._release)  # a quick click still squares off visibly, then eases back
         elif kind == QEvent.Type.Hide:
             self.press.to(0.0)
-        elif kind == QEvent.Type.Paint and obj.isEnabled():
+        elif kind == QEvent.Type.Paint and (obj.isEnabled() or isinstance(obj, (QPushButton, QToolButton))):
             if isinstance(obj, QCheckBox):
                 self._paint_check(obj)
                 return True
@@ -128,13 +128,16 @@ class _Morph(QObject):
             fill, ink = _mix(fill, accent_fill, on), _mix(ink, accent_ink, on)
         centre = QPointF(w.width() / 2, w.height() / 2)
         p.translate(centre)
-        scale = 1 + hover * 0.03 - press * 0.07 if motion.lively() else 1.0
+        scale = 1 + hover * 0.03 - press * 0.07 if motion.alive() else 1.0
         p.scale(scale, scale)
         p.translate(-centre)
         grow = MARGIN * max(0.0, min(1.0, on)) if (w.isCheckable() or w.property("active")) else 0.0
         face = QRectF(w.rect()).adjusted(MARGIN - grow, MARGIN, -(MARGIN - grow), -MARGIN)
         # The prototype's pill: a full pill at rest, 10 px squarer when on, another 10 px squarer while pressed.
         radius = max(5.0, min(REST_RADIUS, face.height() / 2) - 8.0 * min(on, 1.3) - 11.0 * min(press, 1.3))
+        if not w.isEnabled():  # faded, same shape
+            fill.setAlphaF(fill.alphaF() * 0.5)
+            ink.setAlphaF(0.38)
         p.fillPath(rounded(face, radius), fill)
         self._paint_content(p, w, face, ink)
         p.end()
@@ -168,7 +171,7 @@ class _Morph(QObject):
         palette = pal()
         p = QPainter(w)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if motion.lively():  # the whole row (label and box) rises under the pointer and squeezes when pressed
+        if motion.alive():  # the whole row (label and box) rises under the pointer and squeezes when pressed
             row = 1 + max(0.0, self.hover.value) * 0.03 - max(0.0, self.press.value) * 0.07
             middle = QPointF(w.width() / 2, w.height() / 2)
             p.translate(middle)
@@ -188,7 +191,7 @@ class _Morph(QObject):
         p.rotate(math.degrees(-0.5 * math.sin(t * math.pi)))  # tilts while changing, upright at rest
         pop = (
             1 + (s - t) * 0.8 + math.sin(t * math.pi) * 0.25 + max(0.0, self.hover.value) * 0.05
-            if motion.lively()
+            if motion.alive()
             else 1.0
         )
         p.scale(pop, pop)
@@ -327,11 +330,7 @@ class LivelyEffects(QObject):
                 and (obj.text() or not obj.icon().isNull())
             )
         if isinstance(obj, QPushButton):
-            return (
-                obj.property("morph") is not False
-                and str(obj.property("variant") or "") in VARIANTS
-                and obj.menu() is None
-            )
+            return obj.property("morph") is not False and not obj.isFlat() and obj.menu() is None
         return False
 
 

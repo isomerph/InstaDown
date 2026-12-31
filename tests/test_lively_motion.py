@@ -102,7 +102,7 @@ class LivelyWidgetTests(unittest.TestCase):
         self.addCleanup(widget.deleteLater)
         return widget
 
-    def test_variant_button_and_check_box_get_a_helper_but_menu_and_plain_buttons_do_not(self):
+    def test_every_button_and_check_box_gets_a_helper_but_menu_buttons_do_not(self):
         from PySide6.QtWidgets import QCheckBox, QMenu, QPushButton
 
         from ui.toolkit.lively import _Morph
@@ -117,7 +117,7 @@ class LivelyWidgetTests(unittest.TestCase):
         for w in (tonal, plain, with_menu, check):
             self._shown(w)
         has = lambda w: w.findChild(_Morph) is not None  # noqa: E731
-        self.assertEqual([has(w) for w in (tonal, plain, with_menu, check)], [True, False, False, True])
+        self.assertEqual([has(w) for w in (tonal, plain, with_menu, check)], [True, True, False, True])
 
     def test_drawing_works_with_the_setting_off_and_on(self):
         from PySide6.QtWidgets import QCheckBox, QPushButton
@@ -153,18 +153,21 @@ class LivelyWidgetTests(unittest.TestCase):
         button.setChecked(True)
         self.assertEqual(morph.on.target, 1.0)
 
-    def test_switch_thumb_overshoots_only_when_lively(self):
+    def test_switch_springs_unless_the_system_asks_for_reduced_motion(self):
         from ui.toolkit.kit_widgets import Switch
 
         motion.set_lively(False)
-        off = Switch(False)
-        off.setChecked(True)
-        self.assertFalse(off._spring.running)
-        self.assertEqual(off._spring.value, 1.0)
-        motion.set_lively(True)
-        on = Switch(False)
-        on.setChecked(True)
-        self.assertTrue(on._spring.running)
+        spring = Switch(False)
+        spring.setChecked(True)
+        self.assertTrue(spring._spring.running)  # the switch's own motion does not need the Lively setting
+        os.environ["MD_REDUCED_MOTION"] = "1"
+        motion.reset_cache()
+        self.addCleanup(os.environ.__setitem__, "MD_REDUCED_MOTION", "0")
+        self.addCleanup(motion.reset_cache)
+        still = Switch(False)
+        still.setChecked(True)
+        self.assertFalse(still._spring.running)
+        self.assertEqual(still._spring.value, 1.0)
 
 
 class LivelyRailTests(unittest.TestCase):

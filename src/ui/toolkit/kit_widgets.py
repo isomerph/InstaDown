@@ -356,13 +356,13 @@ class FilterChip(QAbstractButton):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
         rect = QRectF(self.rect()).adjusted(2.5, 2.5, -2.5, -2.5)
-        if motion.lively():  # rises under the pointer, squeezes when pressed
+        if motion.alive():  # rises under the pointer, squeezes when pressed
             grow = 1.0 + 0.03 * max(0.0, self._hover.value) - (0.07 if self.isDown() else 0.0)
             painter.translate(rect.center())
             painter.scale(grow, grow)
             painter.translate(-rect.center())
         radius = min(rect.height() / 2, 18.0)
-        if motion.lively():  # a chosen chip turns more rectangular; a pressed one squeezes
+        if motion.alive():  # a chosen chip turns more rectangular; a pressed one squeezes
             radius *= 1.0 - 0.45 * max(0.0, min(1.0, self._check.value))
             if self.isDown():
                 radius *= 0.4
@@ -432,9 +432,9 @@ class SwatchChip(QAbstractButton):
         self.setFocusPolicy(Qt.StrongFocus)
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
-        self._hover = motion.Spring(self, 0.0, self.update)
-        self._press = motion.Spring(self, 0.0, self.update)
-        self._check = motion.Spring(self, 0.0, self.update)
+        self._hover = motion.Spring(self, 0.0, self.update, always=True)
+        self._press = motion.Spring(self, 0.0, self.update, always=True)
+        self._check = motion.Spring(self, 0.0, self.update, always=True)
         self.toggled.connect(lambda on: self._check.to(1.0 if on else 0.0))
         ui_kit.theme_changed().connect(self.update)
 
@@ -465,8 +465,8 @@ class SwatchChip(QAbstractButton):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
         alpha = 1.0 if self.isEnabled() else STATE["disabled_content"]
-        chosen = self._check.value if motion.lively() else (1.0 if self.isChecked() else 0.0)
-        scale = 1.0 + 0.03 * self._hover.value - 0.07 * self._press.value if motion.lively() else 1.0
+        chosen = self._check.value if motion.alive() else (1.0 if self.isChecked() else 0.0)
+        scale = 1.0 + 0.03 * self._hover.value - 0.07 * self._press.value if motion.alive() else 1.0
         centre = QRectF(self.rect()).center()
         painter.translate(centre)
         painter.scale(scale, scale)
@@ -639,7 +639,7 @@ class Switch(QAbstractButton):
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self._pos = Tween(self, 1.0 if checked else 0.0, self.update, "spring")
         self._hover = Tween(self, 0.0, self.update, "fast")
-        self._spring = motion.Spring(self, 1.0 if checked else 0.0, self.update)
+        self._spring = motion.Spring(self, 1.0 if checked else 0.0, self.update, always=True)
         if checked:
             self.setChecked(True)
         self.toggled.connect(lambda on: self._pos.to(1.0 if on else 0.0))
@@ -661,7 +661,7 @@ class Switch(QAbstractButton):
         """The prototype's switch: a 62 x 34 track that takes the switch's own colour, and a white thumb that
         stretches while it travels and turns over to change between a cross and a tick."""
         palette = pal()
-        lively = motion.lively()
+        lively = motion.alive()
         raw = self._spring.value if lively else self._pos.value
         t = max(0.0, min(1.0, raw))
         stretch = math.sin(t * math.pi) * 12 if lively else 0.0

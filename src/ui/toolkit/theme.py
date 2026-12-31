@@ -345,9 +345,9 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["container"]};
     }}
     QPushButton:disabled, QToolButton:disabled {{
-        background: {t["surface"]};
+        background: {t["surface_container"]};
         color: {t["muted"]};
-        border: 1px solid {t["border"]};
+        border: 1px solid {t["surface_container"]};
     }}
     QPushButton:focus, QToolButton:focus {{
         outline: none;

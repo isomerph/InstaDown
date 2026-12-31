@@ -115,6 +115,12 @@ def lively() -> bool:
     return _lively and not reduced()
 
 
+def alive() -> bool:
+    """True when buttons, chips, switches and check boxes should spring under the pointer. This does not depend on
+    the "Lively motion" setting (which adds the decorative extras); only the system's reduced-motion request stops it."""
+    return not reduced()
+
+
 def spring_step(x: float, v: float, target: float, dt: float, stiffness: float = 380.0, damping: float = 22.0):
     """One step of a damped spring (mass 1) toward `target`; returns the new (position, velocity).
 
@@ -153,8 +159,10 @@ class Spring(QObject):
         value: float = 0.0,
         on_value: Callable[[], None] | None = None,
         stiffness: float = 380.0,
+        always: bool = False,
     ):
         super().__init__(parent)
+        self._always = always  # springs even with "Lively motion" off (unless the system asks for reduced motion)
         self._stiffness = float(stiffness)
         self._clock = QElapsedTimer()
         self._x = float(value)
@@ -179,7 +187,7 @@ class Spring(QObject):
 
     def to(self, target: float) -> None:
         self._target = float(target)
-        if not lively():
+        if not (lively() or (self._always and alive())):
             self.jump(target)
             return
         if not self._timer.isActive():
