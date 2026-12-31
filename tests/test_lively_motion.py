@@ -4,6 +4,7 @@ import unittest
 import _testkit  # noqa: F401
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 _app = QApplication.instance() or QApplication([])
@@ -774,3 +775,26 @@ class PrototypeControlTests(unittest.TestCase):
         switch.grab()
         switch.setChecked(True)
         switch.grab()
+
+
+class ButtonFocusAndShapeTests(unittest.TestCase):
+    def test_a_click_does_not_leave_a_push_button_focused(self):
+        from PySide6.QtWidgets import QPushButton
+
+        from ui.toolkit.lively import LivelyEffects
+
+        LivelyEffects.install(QApplication.instance())
+        button = QPushButton("Pause all")
+        self.addCleanup(button.deleteLater)
+        button.show()
+        self.assertEqual(button.focusPolicy(), Qt.FocusPolicy.TabFocus)
+
+    def test_push_and_tool_buttons_are_the_same_height(self):
+        from PySide6.QtWidgets import QPushButton, QToolButton
+
+        push, tool = QPushButton("Details"), QToolButton()
+        tool.setText("Details")
+        for b in (push, tool):
+            self.addCleanup(b.deleteLater)
+            b.ensurePolished()
+        self.assertLessEqual(abs(push.sizeHint().height() - tool.sizeHint().height()), 1)

@@ -27,10 +27,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from core.system import suppressed
 from ui.toolkit import icons, motion
 from ui.toolkit.kit_base import _app_closing, color, hue, pal, rounded, theme_signal
 
 VARIANTS = ("accent", "tonal", "danger", "text")
+REST_RADIUS = 20.0  # every button has the same corners, whatever its height (the style sheet uses the same number)
 MARGIN = 3.0  # room for the hover growth inside the widget's own rectangle
 
 
@@ -76,6 +78,13 @@ class _Morph(QObject):
         widget.toggled.connect(self._toggled)
         theme_signal().connect(widget.update)
 
+    def _release(self) -> None:
+        if not _app_closing():
+            try:
+                self.press.to(0.0)
+            except RuntimeError:  # the button was deleted meanwhile
+                suppressed.note()
+
     def _toggled(self, checked: bool) -> None:
         self.on.to(1.0 if checked else 0.0)
 
@@ -90,7 +99,9 @@ class _Morph(QObject):
             self.press.to(0.0)
         elif kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
             self.press.to(1.0)
-        elif kind in (QEvent.Type.MouseButtonRelease, QEvent.Type.Hide):
+        elif kind == QEvent.Type.MouseButtonRelease:
+            QTimer.singleShot(110, self._release)  # a quick click still squares off visibly, then eases back
+        elif kind == QEvent.Type.Hide:
             self.press.to(0.0)
         elif kind == QEvent.Type.Paint and obj.isEnabled():
             if isinstance(obj, QCheckBox):
@@ -123,7 +134,7 @@ class _Morph(QObject):
         grow = MARGIN * max(0.0, min(1.0, on)) if (w.isCheckable() or w.property("active")) else 0.0
         face = QRectF(w.rect()).adjusted(MARGIN - grow, MARGIN, -(MARGIN - grow), -MARGIN)
         # The prototype's pill: a full pill at rest, 10 px squarer when on, another 10 px squarer while pressed.
-        radius = max(6.0, min(24.0, face.height() / 2) - 10.0 * min(on, 1.3) - 10.0 * min(press, 1.3))
+        radius = max(5.0, min(REST_RADIUS, face.height() / 2) - 8.0 * min(on, 1.3) - 11.0 * min(press, 1.3))
         p.fillPath(rounded(face, radius), fill)
         self._paint_content(p, w, face, ink)
         p.end()
@@ -287,6 +298,9 @@ class LivelyEffects(QObject):
     def eventFilter(self, obj, event) -> bool:  # noqa: N802
         try:
             if event.type() == QEvent.Type.Show and not _app_closing():
+                if isinstance(obj, (QPushButton, QToolButton)) and obj.focusPolicy() == Qt.FocusPolicy.StrongFocus:
+                    # A click must not leave the button looking selected: only the keyboard (Tab) focuses buttons.
+                    obj.setFocusPolicy(Qt.FocusPolicy.TabFocus)
                 if isinstance(obj, QSlider):
                     if obj.findChild(_SliderMorph, options=Qt.FindChildOption.FindDirectChildrenOnly) is None:
                         _SliderMorph(obj)

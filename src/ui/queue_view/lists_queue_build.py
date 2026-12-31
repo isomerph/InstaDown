@@ -243,7 +243,7 @@ class QueueBuildMixin:
         self.filter_edit.setPlaceholderText(tr("Filter by title, URL or folder", "QueueWidget"))
         self.filter_edit.setToolTip(tr("Filter by title, URL or folder", "QueueWidget"))
         self.filter_edit.setAccessibleName(tr("Filter queue by title, URL or folder", "QueueWidget"))
-        self.filter_edit.setMinimumHeight(42)
+        self.filter_edit.setMinimumHeight(50)
         SearchPill(self.filter_edit)  # a round search button while lively motion is on and the box is idle
         self._filter_timer = QTimer(self)
         self._filter_timer.setSingleShot(True)
@@ -255,8 +255,8 @@ class QueueBuildMixin:
         self.view_toggle = QWidget()
         self.view_toggle.setObjectName("queueViewToggle")
         toggle_layout = QHBoxLayout(self.view_toggle)
-        toggle_layout.setContentsMargins(2, 2, 2, 2)
-        toggle_layout.setSpacing(2)
+        toggle_layout.setContentsMargins(0, 0, 0, 0)
+        toggle_layout.setSpacing(8)
 
         self.cards_view_btn = QToolButton()
         self.cards_view_btn.setText(tr("Cards", "QueueWidget"))

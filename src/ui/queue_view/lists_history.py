@@ -314,8 +314,8 @@ class HistoryWidget(QWidget):
         self.view_toggle = QWidget()
         self.view_toggle.setObjectName("historyViewToggle")
         toggle_layout = QHBoxLayout(self.view_toggle)
-        toggle_layout.setContentsMargins(2, 2, 2, 2)
-        toggle_layout.setSpacing(2)
+        toggle_layout.setContentsMargins(0, 0, 0, 0)
+        toggle_layout.setSpacing(8)
 
         self.cards_view_btn = QToolButton()
         self.cards_view_btn.setText(tr("Cards", "HistoryWidget"))

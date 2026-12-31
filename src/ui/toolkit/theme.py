@@ -329,9 +329,14 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         color: {t["fg"]};
         border: 1px solid {t["surface_container_highest"]};
         border-radius: {rb}px;
-        padding: 13px 22px;
-        min-height: 20px;       /* Qt draws square corners when the radius exceeds half the height */
+        padding: 11px 22px;
+        min-height: 26px;       /* Qt draws square corners when the radius exceeds half the height */
         font-weight: 600;
+    }}
+    QToolButton {{
+        padding-top: 10px;      /* a tool button's frame adds a few pixels: this makes both kinds the same height */
+        padding-bottom: 10px;
+        min-height: 25px;
     }}
     QPushButton:hover, QToolButton:hover {{
         background: {t["secondary_container"]};
@@ -364,7 +369,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["accent"]};
         color: {t["accent_fg"]};
         border: 1px solid {t["accent"]};
-        padding: 13px 26px;
+        padding: 11px 26px;
         font-size: {pt["body"]}pt;
         font-weight: 700;
     }}
@@ -398,7 +403,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["surface_container_highest"]};
         color: {t["fg"]};
         border: 1px solid {t["surface_container_highest"]};
-        padding: 13px 22px;
+        padding: 11px 22px;
     }}
     QPushButton[variant="tonal"]:hover, QToolButton[variant="tonal"]:hover {{
         background: {t["container"]};
@@ -419,7 +424,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: transparent;
         color: {t["accent"]};
         border: 1px solid transparent;
-        padding: 13px 18px;
+        padding: 11px 18px;
     }}
     QPushButton[variant="text"]:hover, QToolButton[variant="text"]:hover {{
         background: {t["secondary_container"]};
@@ -939,26 +944,6 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         color: {t["on_secondary_container"]};
         background: transparent;
     }}
-    #queueViewToggle {{
-        background: {t["surface"]};
-        border: 1px solid {t["border"]};
-        border-radius: {rm}px;
-    }}
-    #queueViewToggle QToolButton {{
-        background: transparent;
-        border: 1px solid transparent;
-        border-radius: {rm - 2}px;
-        padding: 5px 12px;
-        color: {t["muted"]};
-        font-weight: 600;
-    }}
-    #queueViewToggle QToolButton:hover {{
-        background: {t["surface_high"]};
-    }}
-    #queueViewToggle QToolButton:checked {{
-        background: {t["container"]};
-        color: {t["on_container"]};
-    }}
     /* ---- Phase 5: History, Tools, Settings --------------------------- */
     #historyCardsScroll {{
         background: transparent;
@@ -989,26 +974,6 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         border: none;
     }}
 
-    #historyViewToggle {{
-        background: {t["surface"]};
-        border: 1px solid {t["border"]};
-        border-radius: {rm}px;
-    }}
-    #historyViewToggle QToolButton {{
-        background: transparent;
-        border: 1px solid transparent;
-        border-radius: {rm - 2}px;
-        padding: 5px 12px;
-        color: {t["muted"]};
-        font-weight: 600;
-    }}
-    #historyViewToggle QToolButton:hover {{
-        background: {t["surface_high"]};
-    }}
-    #historyViewToggle QToolButton:checked {{
-        background: {t["container"]};
-        color: {t["on_container"]};
-    }}
     /* ---- Phase 7: focus rings -----------------------------------------
        Every interactive element carries a visible focus indicator.
        Buttons already swap border colour at 1px width with no layout
