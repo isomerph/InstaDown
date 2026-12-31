@@ -440,6 +440,34 @@ class MainWindowBaseFolderTests(unittest.TestCase):
         w.queue_manager.queue_items.clear()
         w.settings["completion_action"] = "none"
 
+    def test_close_the_app_and_hibernate_are_completion_actions_and_the_queue_menu_sets_them(self):
+        from PySide6.QtWidgets import QMessageBox
+
+        w = self.win
+        w.queue_manager.queue_items.clear()
+        w.settings["completion_action"] = "quit"
+        w._on_queue_complete()
+        self.assertTrue(w._completion_action_timer.isActive())
+        with patch.object(w, "_exit_application") as quit_app:
+            w._completion_action_kind = "quit"
+            w._execute_completion_action()
+            quit_app.assert_called_once()
+        w.settings["completion_action"] = "hibernate"
+        with patch("subprocess.Popen") as popen:
+            w._completion_action_kind = "hibernate"
+            w._execute_completion_action()
+            popen.assert_called_once()
+        w._completion_action_timer.stop()
+        w._dismiss_banner("completion_action")
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+            w.queue_widget.completion_action_requested.emit("quit")
+        self.assertEqual(w.settings["completion_action"], "quit")
+        self.assertTrue(w.queue_widget._completion_actions["quit"].isChecked())
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+            w.queue_widget.completion_action_requested.emit("none")
+        self.assertTrue(w.queue_widget._completion_actions["none"].isChecked())
+        w.settings["completion_action"] = "none"
+
 
 class TorrentActivityTests(unittest.TestCase):
     def _window(self):

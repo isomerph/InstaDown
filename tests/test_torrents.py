@@ -785,6 +785,30 @@ class EngineTests(unittest.TestCase):
         got = read_when_flushed(final / "share" / "a.bin", self.payload)
         self.assertEqual(got, self.payload)
 
+    def test_a_stale_resume_file_from_before_the_move_still_restores_a_finished_torrent(self):
+        """The resume file written the moment a download finishes can still name the folder for unfinished torrents.
+        After a crash or an update the next start must find the finished files, not show 0 % and paused."""
+        seed, _sid = self.seeder()
+        incomplete, final = self.tmp / "partial2", self.tmp / "final2"
+        leech = T.TorrentEngine(self.tmp / "stale", {**LOCAL, "incomplete_path": str(incomplete)})
+        ident = leech.add(str(self.torrent), str(final))
+        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        wait_for([leech, seed], ident, {"Seeding", "Completed"}, engine=leech)
+        deadline = time.time() + 15
+        while time.time() < deadline and not (final / "share" / "b.bin").exists():
+            time.sleep(0.2)
+        self.assertEqual(leech._meta[ident]["incomplete"], "")
+        self.assertTrue(leech._meta[ident]["save_path"])
+        leech.shutdown(5.0)
+        path = self.tmp / "stale" / f"{ident}.fastresume"
+        params = T.lt.read_resume_data(path.read_bytes())
+        params.save_path = str(incomplete)  # what a resume file saved before the move would say
+        path.write_bytes(T.lt.write_resume_data_buf(params))
+        again = self.engine("stale")
+        row = wait_for([again], ident, {"Seeding", "Completed"}, engine=again)
+        self.assertEqual(row["progress"], 100.0)
+        self.assertTrue(os.path.samefile(row["save_path"], final))
+
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

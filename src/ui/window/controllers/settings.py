@@ -515,7 +515,9 @@ class SettingsController:
         self._w.completion_action_combo = QComboBox()
         self._w.completion_action_combo.addItem(tr("Do nothing", "MainWindow"), "none")
         self._w.completion_action_combo.addItem(tr("Sleep", "MainWindow"), "sleep")
+        self._w.completion_action_combo.addItem(tr("Hibernate", "MainWindow"), "hibernate")
         self._w.completion_action_combo.addItem(tr("Shut down", "MainWindow"), "shutdown")
+        self._w.completion_action_combo.addItem(tr("Close the app", "MainWindow"), "quit")
         idx = self._w.completion_action_combo.findData(
             self._w.settings.get("completion_action", "none"),
         )

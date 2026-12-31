@@ -112,19 +112,24 @@ class PageTests(unittest.TestCase):
         self.page.table.selectRow(row)
         QApplication.processEvents()
 
-    def test_the_details_divider_resizes_smoothly_and_never_collapses(self):
+    def test_the_details_divider_resizes_smoothly_and_the_details_close_when_pulled_too_low(self):
         self.page.resize(1000, 700)
         self.page.show()
         QApplication.processEvents()
         split = self.page.findChild(QSplitter, "torrentSplit")
-        self.assertFalse(split.childrenCollapsible())
-        for position in (0, 100, 250, 400, 690):
+        self.assertFalse(split.isCollapsible(0))  # the list never collapses
+        for position in (100, 200, 250):
             split.moveSplitter(position, 1)
             top, bottom = split.sizes()
             self.assertGreaterEqual(top, 100)
             self.assertGreaterEqual(bottom, 100)
         split.moveSplitter(250, 1)
         self.assertAlmostEqual(split.sizes()[0], 250, delta=2)
+        split.moveSplitter(690, 1)  # dragged to the bottom edge
+        self.assertEqual(split.sizes()[1], 0)
+        self.assertGreaterEqual(split.sizes()[0], 100)
+        split.moveSplitter(300, 1)  # and back up
+        self.assertGreater(split.sizes()[1], 100)
 
     def test_filter_chips_drive_the_filter_and_follow_it(self):
         self.add(label="docs")

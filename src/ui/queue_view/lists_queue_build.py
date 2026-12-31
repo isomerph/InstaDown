@@ -3,6 +3,7 @@
 Split out of lists_queue_widget.py so no single file holds the whole window."""
 
 from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtGui import QActionGroup
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -216,6 +217,23 @@ class QueueBuildMixin:
         more_btn, more_menu = ui_kit.more_button(tr("More", "QueueWidget"), tr("More queue actions", "QueueWidget"))
         more_menu.addAction(tr("Open download folder", "QueueWidget"), lambda: self.open_folder_requested.emit(""))
         more_menu.addAction(tr("Clear completed / failed", "QueueWidget"), self._clear_completed)
+        more_menu.addSeparator()
+        self.completion_menu = more_menu.addMenu(tr("When the queue finishes", "QueueWidget"))
+        self._completion_group = QActionGroup(self.completion_menu)
+        self._completion_actions = {}
+        for action_id, label in (
+            ("none", tr("Do nothing", "QueueWidget")),
+            ("quit", tr("Close the app", "QueueWidget")),
+            ("sleep", tr("Sleep", "QueueWidget")),
+            ("hibernate", tr("Hibernate", "QueueWidget")),
+            ("shutdown", tr("Shut down", "QueueWidget")),
+        ):
+            act = self.completion_menu.addAction(label)
+            act.setCheckable(True)
+            act.setChecked(action_id == "none")
+            self._completion_group.addAction(act)
+            self._completion_actions[action_id] = act
+            act.triggered.connect(lambda _=False, a=action_id: self.completion_action_requested.emit(a))
         more_menu.addSeparator()
         more_menu.addAction(tr("Retry Failed", "QueueWidget"), self._retry_all_failed)
         self.retry_reason_menu = more_menu.addMenu(tr("Retry failed by reason", "QueueWidget"))

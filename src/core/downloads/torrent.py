@@ -1602,6 +1602,16 @@ class TorrentEngine:
             self._event("error", ident, alert.message())
         elif kind == "storage_moved_alert":
             self._event("moved", ident, _attr(alert, "storage_path"))
+            if ident and ident in self._handles:
+                # Remember where the files are now. A resume file written while the move was still going (as soon
+                # as a download finishes) names the old folder, and a restart after a crash or an update would then
+                # find nothing there: 0 % and paused.
+                moved_to = _attr(alert, "storage_path")
+                meta = self._meta.setdefault(ident, {})
+                if moved_to and not meta.get("incomplete"):
+                    meta["save_path"] = str(moved_to)
+                    self._save_meta()
+                handle.save_resume_data(lt.torrent_handle.save_info_dict)
         elif kind == "storage_moved_failed_alert":
             self._event("error", ident, alert.message())
         elif kind == "tracker_error_alert":
@@ -1837,6 +1847,11 @@ class TorrentEngine:
                 ident = path.stem
                 if params.ti is None and (self.dir / f"{ident}.torrent").exists():
                     params.ti = lt.torrent_info(lt.bdecode((self.dir / f"{ident}.torrent").read_bytes()))  # type: ignore[arg-type]
+                meta = self._meta.get(ident, {})
+                final = meta.get("save_path")
+                if meta.get("completed_on") and not meta.get("incomplete") and final and params.save_path != final:
+                    if Path(final).is_dir():  # the resume file is older than the move to the final folder
+                        params.save_path = str(final)
                 handle = self.session.add_torrent(params)
                 self._handles[info_hash_of(handle)] = handle
                 self._apply_defaults(handle)

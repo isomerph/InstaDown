@@ -181,7 +181,7 @@ URL_RULES_PATH = APP_DATA_DIR / ".ytdlp_gui_url_rules.json"
 
 # Phase 5 item 8: queue completion action. "none" is the safe
 # default so a fresh install never shuts down a machine unasked.
-COMPLETION_ACTIONS = ["none", "sleep", "shutdown"]
+COMPLETION_ACTIONS = ["none", "sleep", "hibernate", "shutdown", "quit"]
 
 
 DEFAULT_COMPLETION_ACTION = "none"

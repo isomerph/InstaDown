@@ -33,6 +33,11 @@ from ui.queue_view.lists_queue_cards import _confirm_plain, _priority_display
 class QueueStateMixin:
     """One slice of QueueWidget's methods; QueueWidget inherits them all."""
 
+    def show_completion_action(self, action: str) -> None:
+        """Tick the chosen "When the queue finishes" entry (the window owns the setting)."""
+        act = self._completion_actions.get(action) or self._completion_actions["none"]
+        act.setChecked(True)
+
     def _fill_retry_reason_menu(self) -> None:
         """One entry per failure reason with its count, so "all the timeouts" can be retried on their own."""
         menu = self.retry_reason_menu

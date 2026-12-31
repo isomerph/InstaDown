@@ -124,6 +124,9 @@ class ServicesMixin:
     def _on_close_behavior_changed(self, _index):
         self._services._on_close_behavior_changed(_index)
 
+    def _set_completion_action_from_menu(self, action):
+        self._services._set_completion_action_from_menu(action)
+
     def _on_completion_action_changed(self, _index):
         self._services._on_completion_action_changed(_index)
 

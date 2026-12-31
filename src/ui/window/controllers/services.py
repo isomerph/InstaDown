@@ -676,16 +676,21 @@ class ServicesController:
         if action != "none":
             # Explicit confirmation so a user who clicked by accident
             # isn't surprised when their machine powers off later.
-            verb = tr("shut down", "MainWindow") if action == "shutdown" else tr("sleep", "MainWindow")
+            verbs = {
+                "shutdown": tr("the computer will shut down", "MainWindow"),
+                "sleep": tr("the computer will sleep", "MainWindow"),
+                "hibernate": tr("the computer will hibernate", "MainWindow"),
+                "quit": tr("the app will close", "MainWindow"),
+            }
             reply = QMessageBox.question(
                 self._w,
                 tr("Confirm automatic action", "MainWindow"),
                 tr(
-                    "When the queue finishes, the computer will {verb} "
+                    "When the queue finishes, {verb} "
                     "after the configured delay. You can cancel from the "
                     "banner on the Download page.\n\nEnable this?",
                     "MainWindow",
-                ).format(verb=verb),
+                ).format(verb=verbs.get(action, action)),
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.No,
             )
@@ -694,8 +699,27 @@ class ServicesController:
                 self._w.completion_action_combo.setCurrentIndex(0)
                 self._w.completion_action_combo.blockSignals(False)
                 self._w.settings["completion_action"] = "none"
+                self._sync_queue_completion_menu("none")
                 return
         self._w.settings["completion_action"] = action
+        self._sync_queue_completion_menu(action)
+
+    def _set_completion_action_from_menu(self, action: str) -> None:
+        """The queue page's menu goes through the Settings combo, so the same confirmation applies."""
+        combo = getattr(self._w, "completion_action_combo", None)
+        if combo is None:
+            self._w.settings["completion_action"] = action
+            return
+        idx = combo.findData(action)
+        if idx < 0 or idx == combo.currentIndex():
+            self._sync_queue_completion_menu(self._w.settings.get("completion_action", "none"))
+            return
+        combo.setCurrentIndex(idx)  # runs _on_completion_action_changed (confirms, saves, ticks the menu)
+
+    def _sync_queue_completion_menu(self, action: str) -> None:
+        widget = getattr(self._w, "queue_widget", None)
+        if widget is not None and hasattr(widget, "show_completion_action"):
+            widget.show_completion_action(action)
 
     def _on_completion_delay_changed(self, value: int) -> None:
         self._w.settings["completion_action_delay_seconds"] = int(value)

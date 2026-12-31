@@ -560,6 +560,8 @@ class EventsController:
             self._w.completion_action_combo.blockSignals(True)
             self._w.completion_action_combo.setCurrentIndex(idx if idx >= 0 else 0)
             self._w.completion_action_combo.blockSignals(False)
+        if hasattr(self._w, "queue_widget"):
+            self._w.queue_widget.show_completion_action(s.get("completion_action", "none"))
         # Close-button behavior: sync the combo when settings are
         # imported or restored. The validated dict already carries
         # close_behavior (either explicitly set or migrated from

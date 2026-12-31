@@ -24,6 +24,8 @@ class QueueWidget(QueueBuildMixin, QueueColumnsMixin, QueueActionsMixin, QueueSt
     # A one-click fix chosen on a failed item: (action id, item id). The
     # main window maps ids from core.utils to real handlers.
     fix_action_requested = Signal(str, str)
+    # "When the queue finishes" chosen from the More menu: none, sleep, hibernate, shutdown or quit.
+    completion_action_requested = Signal(str)
 
     # U5: the table layout (hidden, order, widths) as a short text the window saves with the settings.
     columns_changed = Signal(str)

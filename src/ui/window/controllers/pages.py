@@ -920,6 +920,8 @@ class PagesController:
         # U5: the table's column layout is remembered with the settings.
         self._w.queue_widget.apply_columns_state(self._w.settings.get("queue_columns", ""))
         self._w.queue_widget.columns_changed.connect(self._on_queue_columns_changed)
+        self._w.queue_widget.show_completion_action(self._w.settings.get("completion_action", "none"))
+        self._w.queue_widget.completion_action_requested.connect(self._w._set_completion_action_from_menu)
         # Item 47: report export from the Queue page's More menu.
         self._w.queue_widget.report_export_requested.connect(
             self._w._export_queue_report,

@@ -266,9 +266,11 @@ class TorrentsPage(TorrentDetailMixin, QWidget):
         split.addWidget(self.tabs)
         split.setStretchFactor(0, 3)
         split.setStretchFactor(1, 2)
-        # Dragging the divider resizes smoothly and stops at a usable size. Without these the details either snapped
-        # shut or jumped fully open, because a pane may collapse and the divider was a thin line that was hard to grab.
-        split.setChildrenCollapsible(False)
+        # Dragging the divider resizes smoothly. Pulled below a usable height the details close completely (like
+        # qBittorrent) and drag back up to open again; the list itself never collapses.
+        split.setChildrenCollapsible(True)
+        split.setCollapsible(0, False)
+        split.setCollapsible(1, True)
         split.setOpaqueResize(True)
         split.setHandleWidth(9)
         split.setObjectName("torrentSplit")
