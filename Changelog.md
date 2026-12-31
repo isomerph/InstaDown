@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Filter chips, check boxes and sliders follow the prototype's playground: a chosen chip is filled with its own colour with a dark radio dot (the others are quiet pills with a light dot), an empty check box keeps its small dot, and sliders have a thin track with a thick chosen part. Colour swatches are 64 px.
 - Buttons, toggle buttons, switches, check boxes and colour swatches now follow the prototype's Style page: 48 px pill buttons that turn squarer when on and when pressed (and grow slightly under the pointer with Lively motion), a 62 px switch whose thumb stretches and turns between a cross and a tick, flower check boxes with a white tick, and rounded-square colour swatches with a check mark. Tool buttons get the same motion as push buttons.
 - Appearance: the accent colours and theme presets are shown as the colours themselves (round swatches, the name in the tooltip) instead of as names.
 - Loading placeholders (Supported sites list, diagnostics) now show rainbow-coloured bars with a sweeping light band and a row of bouncing rainbow bars, like the prototype, instead of grey bars.

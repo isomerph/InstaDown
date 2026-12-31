@@ -310,7 +310,7 @@ class Segmented(QWidget):
 class FilterChip(QAbstractButton):
     """Toggle chip. `caption` adds a small second line (e.g. an estimated size)."""
 
-    CHECK_SLOT = 18  # width reserved for the check mark that slides in when selected
+    CHECK_SLOT = 22  # width of the radio dot in front of the label
 
     def __init__(self, text: str = "", caption: str = "", parent: QWidget | None = None):
         super().__init__(parent)
@@ -363,16 +363,14 @@ class FilterChip(QAbstractButton):
                 radius *= 0.4
         checked = self.isChecked()
         enabled = self.isEnabled()
-        fill = palette["secondary_container"] if checked else None
-        content = palette["on_secondary_container"] if checked else palette["fg"]
+        # As in the prototype: a chosen chip is filled with its own colour and its dot goes dark; the others are
+        # a quiet tonal pill with a light dot.
+        chosen_fill = hue(self.text()) or palette["accent"]
+        fill = chosen_fill if checked else palette.get("surface_container_highest", palette["secondary_container"])
+        content = QColor(Qt.GlobalColor.black).name() if checked else palette["fg"]
         alpha = 1.0 if enabled else STATE["disabled_content"]
         path = rounded(rect, radius)
-        if fill:
-            painter.fillPath(path, color(fill, alpha))
-        else:
-            painter.setPen(QPen(color(palette.get("outline", palette["border"]), alpha), 1))
-            painter.setBrush(Qt.NoBrush)
-            painter.drawPath(path)
+        painter.fillPath(path, color(fill, alpha))
         if enabled and self._hover.value > 0.001:
             painter.fillPath(path, color(content, STATE["hover"] * self._hover.value))
         if self.isDown() and enabled:
@@ -382,32 +380,29 @@ class FilterChip(QAbstractButton):
         font.setWeight(font.Weight.DemiBold)
         painter.setFont(font)
         painter.setPen(color(content, alpha))
-        t = max(0.0, min(1.0, self._check.value))
-        # Content is centred; when selected, a check slides in on the left and
-        # the text makes room for it.
+        # Content is centred, with the radio dot in front of the label.
         small = self.font()
         small.setPointSizeF(max(7.0, (small.pointSizeF() or 10.5) * 0.85))
         label_w = QFontMetrics(font).horizontalAdvance(self.text())
         caption_w = QFontMetrics(small).horizontalAdvance(self._caption) if self._caption else 0
         block_w = max(label_w, caption_w)
-        start = rect.center().x() - (block_w + self.CHECK_SLOT * t) / 2
-        text_x = start + self.CHECK_SLOT * t
+        start = rect.center().x() - (block_w + self.CHECK_SLOT) / 2
+        text_x = start + self.CHECK_SLOT
         if self._caption:
             top = QRectF(text_x, rect.y() + 6, block_w + 4, 22)
             painter.drawText(top, Qt.AlignVCenter | Qt.AlignLeft, self.text())
             painter.setFont(small)
-            painter.setPen(color(palette["on_secondary_container"] if checked else palette["muted"], alpha))
+            painter.setPen(color(content if checked else palette["muted"], alpha))
             bottom = QRectF(text_x, rect.y() + 26, block_w + 4, 18)
             painter.drawText(bottom, Qt.AlignVCenter | Qt.AlignLeft, self._caption)
         else:
             painter.drawText(
                 QRectF(text_x, rect.y(), block_w + 4, rect.height()), Qt.AlignVCenter | Qt.AlignLeft, self.text()
             )
-        if t > 0.01:
-            painter.setOpacity(min(1.0, t))
-            pm = icons.pixmap("check", content, 14, 3)
-            painter.drawPixmap(QPointF(start, rect.center().y() - 7), pm)
-            painter.setOpacity(1.0)
+        dot = QRectF(start + 1, rect.center().y() - 7, 14, 14)  # the radio dot: light when off, dark when chosen
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(color(content if checked else palette["fg"], alpha * (1.0 if checked else 0.85)))
+        painter.drawEllipse(dot)
         if _keyboard_focus(self):
             _focus_ring(painter, rect, radius)
         painter.end()
@@ -418,7 +413,7 @@ class SwatchChip(QAbstractButton):
     rounded square with a check mark when chosen, grows a little under the pointer and squeezes when pressed.
     The name is the tooltip. `ring` paints a second colour around the middle one (a theme's background)."""
 
-    SIZE = 56
+    SIZE = 64
 
     def __init__(self, colour: str, name: str, ring: str = "", parent: QWidget | None = None):
         super().__init__(parent)
@@ -468,7 +463,7 @@ class SwatchChip(QAbstractButton):
         painter.translate(centre)
         painter.scale(scale, scale)
         painter.translate(-centre)
-        face = QRectF(self.rect()).adjusted(4, 4, -4, -4)
+        face = QRectF(self.rect()).adjusted(2, 2, -2, -2)
         half = face.width() / 2
         radius = max(half * 0.3, min(half, half - chosen * half * 0.55))
         painter.fillPath(rounded(face, radius), color(self._ring or self._colour, alpha))

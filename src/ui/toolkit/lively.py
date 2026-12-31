@@ -187,6 +187,10 @@ class _Morph(QObject):
             p.setPen(QPen(edge, 2))
             p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawRoundedRect(box, radius, radius)
+        if t <= 0.02:  # the prototype leaves the tick's first point behind as a small dot in an empty box
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(off)
+            p.drawEllipse(QPointF(box.left() + 5 * box.width() / 20, box.top() + 10.5 * box.width() / 20), 1.8, 1.8)
         if t > 0.02:
             unit = box.width() / 20
             tick = QPainterPath()
@@ -243,10 +247,11 @@ class _SliderMorph(QObject):
         left, right = 12.0, w.width() - 12.0
         x = left + (right - left) * fraction
         cy = w.height() / 2
-        track = 6.0
+        track = 8.0  # the chosen part is thick, the rest a thin line, as in the prototype
+        thin = 4.0
         p.setPen(Qt.PenStyle.NoPen)
         p.fillPath(
-            rounded(QRectF(left - 4, cy - track / 2, right - left + 8, track), track / 2),
+            rounded(QRectF(left - 4, cy - thin / 2, right - left + 8, thin), thin / 2),
             color(palette["secondary_container"]),
         )
         p.fillPath(
