@@ -801,3 +801,46 @@ class ButtonFocusAndShapeTests(unittest.TestCase):
             self.addCleanup(b.deleteLater)
             b.ensurePolished()
         self.assertLessEqual(abs(push.sizeHint().height() - tool.sizeHint().height()), 1)
+
+
+class SharedSpringClockTests(unittest.TestCase):
+    def setUp(self):
+        before = os.environ.get("MD_REDUCED_MOTION")
+        self.addCleanup(
+            lambda: (
+                os.environ.pop("MD_REDUCED_MOTION", None)
+                if before is None
+                else os.environ.update(MD_REDUCED_MOTION=before),
+                motion.reset_cache(),
+            )
+        )
+        os.environ["MD_REDUCED_MOTION"] = "0"
+        motion.reset_cache()
+
+    def test_many_moving_springs_share_one_timer(self):
+        from PySide6.QtCore import QObject
+
+        owner = QObject()
+        self.addCleanup(owner.deleteLater)
+        clock = motion._SpringClock.get()
+        already = len(clock._springs)
+        springs = [motion.Spring(owner, 0.0, always=True) for _ in range(50)]
+        for spring in springs:
+            spring.to(1.0)
+        self.assertTrue(all(spring.running for spring in springs))
+        self.assertEqual(len(clock._springs) - already, len(springs))
+        self.assertTrue(motion._SpringClock.get()._timer.isActive())
+        for spring in springs:
+            spring.jump(1.0)
+        self.assertEqual(len(clock._springs), already)
+
+    def test_a_spring_redrawing_a_deleted_widget_stops_quietly(self):
+        import shiboken6
+        from PySide6.QtWidgets import QPushButton
+
+        button = QPushButton("x")
+        spring = motion.Spring(None, 0.0, button.update, always=True)
+        spring.to(1.0)
+        shiboken6.delete(button)
+        motion._SpringClock.get()._tick()  # must not raise
+        self.assertFalse(spring.running)

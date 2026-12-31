@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- Springs share one 16 ms timer instead of one each (Windows ran out of precise timers: "Failed to create a precise timer"), and a spring redrawing a deleted widget now stops quietly instead of printing "already deleted" errors.
 - Buttons spring under the pointer and on a click even with Lively motion off (only the system's reduced-motion request stops it); every push button (not only the ones with a style name) and disabled buttons use the same shape and height, so the Torrents toolbar and the Feeds buttons match the rest.
 - Every button has the same corner radius and height (tool buttons and push buttons were up to 3 px apart), the Cards/Table and History view switches are two ordinary buttons instead of a boxed group, the filter box lines up with the buttons, a click no longer leaves a push button looking selected (only Tab focuses buttons), and a clicked button squares off visibly before easing back.
 - Filter chips are accent-filled with a check mark when chosen (as in the prototype's format and file chips), and with Lively motion on chips and check box rows rise slightly under the pointer and squeeze when pressed, the whole row moving with them.

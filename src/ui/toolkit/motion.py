@@ -147,6 +147,52 @@ def easing(token: str) -> QEasingCurve:
     return QEasingCurve(getattr(QEasingCurve.Type, name))
 
 
+class _SpringClock(QObject):
+    """One 16 ms timer for every moving spring. Each spring used to own a timer; with hundreds of buttons that
+    exhausted Windows' supply of precise timers ("Failed to create a precise timer")."""
+
+    _instance: "_SpringClock | None" = None
+
+    @classmethod
+    def get(cls) -> "_SpringClock":
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._springs: list[weakref.ref] = []
+        self._timer = QTimer(self)
+        self._timer.setInterval(16)
+        self._timer.timeout.connect(self._tick)
+
+    def add(self, spring: "Spring") -> None:
+        if not any(ref() is spring for ref in self._springs):
+            self._springs.append(weakref.ref(spring))
+        if not self._timer.isActive():
+            self._timer.start()
+
+    def remove(self, spring: "Spring") -> None:
+        self._springs = [ref for ref in self._springs if ref() not in (None, spring)]
+        if not self._springs:
+            self._timer.stop()
+
+    def _tick(self) -> None:
+        for ref in list(self._springs):
+            spring = ref()
+            if spring is None:
+                self._springs.remove(ref)
+                continue
+            try:
+                spring._advance()
+            except RuntimeError:  # the widget it was redrawing has been deleted
+                suppressed.note()
+                spring._active = False
+                self.remove(spring)
+        if not self._springs:
+            self._timer.stop()
+
+
 class Spring(QObject):
     """Follows a target with a bouncy spring while "Lively motion" is on; otherwise it just jumps there.
 
@@ -169,9 +215,7 @@ class Spring(QObject):
         self._v = 0.0
         self._target = float(value)
         self._on_value = on_value
-        self._timer = QTimer(self)
-        self._timer.setInterval(16)
-        self._timer.timeout.connect(self._advance)
+        self._active = False
 
     @property
     def value(self) -> float:
@@ -183,19 +227,25 @@ class Spring(QObject):
 
     @property
     def running(self) -> bool:
-        return self._timer.isActive()
+        return self._active
 
     def to(self, target: float) -> None:
         self._target = float(target)
         if not (lively() or (self._always and alive())):
             self.jump(target)
             return
-        if not self._timer.isActive():
+        if not self._active:
+            self._active = True
             self._clock.start()
-            self._timer.start()
+            _SpringClock.get().add(self)
+
+    def _stop(self) -> None:
+        if self._active:
+            self._active = False
+            _SpringClock.get().remove(self)
 
     def jump(self, value: float) -> None:
-        self._timer.stop()
+        self._stop()
         self._x = self._target = float(value)
         self._v = 0.0
         self._emit()
@@ -208,7 +258,7 @@ class Spring(QObject):
         self._x, self._v = spring_step(self._x, self._v, self._target, dt, stiffness=self._stiffness, damping=damping)
         if spring_settled(self._x, self._v, self._target):
             self._x, self._v = self._target, 0.0
-            self._timer.stop()
+            self._stop()
         self._emit()
 
     def _emit(self) -> None:
