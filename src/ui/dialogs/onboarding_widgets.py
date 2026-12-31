@@ -133,8 +133,8 @@ class Chip(QLabel):
         self.setProperty("onboardingChip", kind)
 
 
-def feature_row(title: str, detail: str, mark: str = "\u2713") -> QWidget:
-    """A tick or bullet badge, a bold line and a muted line under it."""
+def feature_row(title: str, detail: str, mark: str = "\u2713", icon_name: str = "") -> QWidget:
+    """A tick or bullet badge (or an icon in its place), a bold line and a muted line under it."""
     row = QWidget()
     lay = QHBoxLayout(row)
     lay.setContentsMargins(0, 0, 0, 0)
@@ -143,6 +143,12 @@ def feature_row(title: str, detail: str, mark: str = "\u2713") -> QWidget:
     badge.setProperty("onboardingBadge", True)
     badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
     badge.setFixedSize(26, 26)
+    if icon_name:
+        from ui.toolkit import icons
+        from ui.toolkit.kit_base import pal
+
+        badge.setText("")
+        badge.setPixmap(icons.pixmap(icon_name, pal()["on_secondary_container"], 16, 2))
     lay.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
     col = QVBoxLayout()
     col.setSpacing(1)

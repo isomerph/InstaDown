@@ -332,6 +332,7 @@ def main() -> None:
     if _migrated_files:
         logger.info(f"Migrated {len(_migrated_files)} legacy data item(s) from ~ to {APP_DATA_DIR}")
 
+    whats_new_setting: list[str] = []  # a "What's new" note's "Open the setting" link, opened once the window is up
     first_run = not CONFIG_PATH.exists()
     wizard_make_default = False
     if first_run:
@@ -357,7 +358,7 @@ def main() -> None:
     else:
         from ui.dialogs.dialogs import maybe_show_whats_new
 
-        shown_version = maybe_show_whats_new(load_settings())
+        shown_version = maybe_show_whats_new(load_settings(), on_setting=whats_new_setting.append)
         if shown_version:
             settings_for_whats_new = load_settings()
             settings_for_whats_new["last_seen_version"] = shown_version
@@ -380,6 +381,8 @@ def main() -> None:
         window.showMinimized()
     else:
         window.show()
+    if whats_new_setting:
+        QTimer.singleShot(300, lambda: window._open_setting_by_key(whats_new_setting[0]))
     QTimer.singleShot(2500, window._check_default_setup)
     QTimer.singleShot(600, window._apply_global_hotkey)
     if first_run and wizard_make_default:

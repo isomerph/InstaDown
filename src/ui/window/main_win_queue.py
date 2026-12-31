@@ -31,6 +31,9 @@ class QueueMixin:
     def _next_settings_search_hit(self):
         return self._queue_ctl._next_settings_search_hit()
 
+    def _open_setting_by_key(self, key):
+        return self._queue_ctl._open_setting_by_key(key)
+
     def _show_settings_category(self, name):
         return self._queue_ctl._show_settings_category(name)
 

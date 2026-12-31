@@ -11,6 +11,8 @@ Every saved setting acts in one of three places. This file is made by `python to
 
 | Setting | Acts on |
 |---|---|
+| `auto_clean_stale_partials` | Per download |
+| `auto_clean_stale_days` | Per download |
 | `folder` | Per download |
 | `media_type` | Per download |
 | `preferred_quality` | Per download |

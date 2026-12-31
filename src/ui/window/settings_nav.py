@@ -24,6 +24,8 @@ from core.base import tr
 # Window geometry, last page, version stamps and other state the person never edits are left out.
 CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
     "Downloads": (
+        "auto_clean_stale_partials",
+        "auto_clean_stale_days",
         "folder",
         "media_type",
         "preferred_quality",

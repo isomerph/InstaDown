@@ -2,9 +2,10 @@
 
 Split out of dialogs.py; everything here is still importable from dialogs."""
 
+import re
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -321,7 +322,7 @@ _WHATS_NEW_NOTES = {
         "  \u2022 A setup wizard for ffmpeg, aria2c and Deno, with PATH help\n"
         "  \u2022 The site grabber can follow links two pages deep and read script-built pages\n"
         '  \u2022 Tick boxes on results and "Download selected", and tabs in the Details pane\n'
-        "  \u2022 Optional automatic cleanup of old partial files, and Reset on more Settings pages\n"
+        "  \u2022 Optional automatic cleanup of old partial files, and Reset on more Settings pages [setting: auto_clean_stale_partials]\n"
         "  \u2022 Richer dark colour presets and a fix for the sidebar highlight in compact density\n"
     ),
     "0.1.5": (
@@ -377,6 +378,57 @@ _WHATS_NEW_NOTES = {
 }
 
 
+# An icon per release note, chosen by the first keyword found in the text; the last row is the default.
+NOTE_ICONS: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("torrent", "magnet", "peers"), "share-2"),
+    (("feed", "rss"), "rss"),
+    (("update", "checksum", "signed", "security", "safer", "stricter"), "shield-check"),
+    (("subtitle", "caption"), "subtitles"),
+    (("audio", "music", "mp3"), "music"),
+    (("video",), "video"),
+    (("cookie", "login", "log in"), "cookie"),
+    (("schedule", "scheduled"), "calendar-clock"),
+    (("shortcut", "keyboard", "palette", "ctrl+"), "keyboard"),
+    (("colour", "color", "theme", "dark", "preset", "sidebar", "layout"), "palette"),
+    (("history",), "history"),
+    (("queue", "download", "retry", "retries"), "download"),
+    (("folder", "file", "export", "cleanup", "partial"), "folder"),
+    (("setting", "reset"), "settings"),
+    (("web console", "phone", "browser extension", "api"), "globe"),
+)
+DEFAULT_NOTE_ICON = "sparkles"
+
+
+def note_icon(text: str) -> str:
+    """The icon name for one release note (a keyword table, `sparkles` when nothing matches)."""
+    low = text.lower()
+    for words, name in NOTE_ICONS:
+        if any(word in low for word in words):
+            return name
+    return DEFAULT_NOTE_ICON
+
+
+_SETTING_LINK = re.compile(r"\s*\[setting:\s*([a-z0-9_]+)\s*\]\s*$")
+
+
+def split_setting_link(item: str) -> tuple[str, str]:
+    """("text", "key") for a note ending in `[setting: key]`, else (text, "")."""
+    match = _SETTING_LINK.search(item)
+    if not match:
+        return item, ""
+    return item[: match.start()].rstrip(), match.group(1)
+
+
+def setting_category(key: str) -> str:
+    """The settings category (its stable English name) that holds a setting, or "" when the key is unknown."""
+    from ui.window.settings_nav import CATEGORY_KEYS
+
+    for name, keys in CATEGORY_KEYS.items():
+        if key in keys:
+            return name
+    return ""
+
+
 def parse_notes(notes: str) -> tuple[str, list[str]]:
     """Split release notes into a lead line and the bullet items."""
     lead = ""
@@ -405,8 +457,11 @@ class WhatsNewDialog(QDialog):
     it closes so a crash mid-dialog doesn't lose the notice.
     """
 
+    setting_requested = Signal(str)  # a note's "Open the setting" link was used
+
     def __init__(self, version: str, notes: str, parent=None):
         super().__init__(parent)
+        self.chosen_setting = ""
         title = tr("What's new in {app} {version}", "Onboarding").format(app=APP_NAME, version=version)
         self.setWindowTitle(title)
         self.resize(580, 520)
@@ -441,10 +496,17 @@ class WhatsNewDialog(QDialog):
         inner_lay.setContentsMargins(0, 0, 0, 0)
         inner_lay.setSpacing(8)
         self.note_count = len(items)
-        for item in items:
+        for raw_item in items:
+            item, key = split_setting_link(raw_item)
             card = Card()
             card.body.setContentsMargins(14, 10, 14, 10)
-            card.body.addWidget(feature_row(item, "", "\u2605"))
+            card.body.addWidget(feature_row(item, "", "\u2605", note_icon(item)))
+            if key and setting_category(key):
+                link = QPushButton(tr("Open the setting", "Onboarding"))
+                link.setObjectName("whatsNewSettingLink")
+                link.setProperty("variant", "text")
+                link.clicked.connect(lambda _=False, k=key: self._open_setting(k))
+                card.body.addWidget(link, 0, Qt.AlignmentFlag.AlignRight)
             inner_lay.addWidget(card)
         inner_lay.addStretch(1)
         self.notes_area.setWidget(inner)
@@ -460,8 +522,13 @@ class WhatsNewDialog(QDialog):
         layout.addLayout(btn_row)
         self.finished.connect(self.deleteLater)
 
+    def _open_setting(self, key: str) -> None:
+        self.chosen_setting = key
+        self.setting_requested.emit(key)
+        self.accept()
 
-def maybe_show_whats_new(settings: dict, parent=None) -> str | None:
+
+def maybe_show_whats_new(settings: dict, parent=None, on_setting=None) -> str | None:
     """Item 5: show the What's New dialog if this is an update to a
     version with release notes.
 
@@ -478,4 +545,6 @@ def maybe_show_whats_new(settings: dict, parent=None) -> str | None:
         return None
     dlg = WhatsNewDialog(current, notes, parent)
     dlg.exec()
+    if dlg.chosen_setting and on_setting is not None:
+        on_setting(dlg.chosen_setting)
     return current

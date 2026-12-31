@@ -109,6 +109,16 @@ class QueueController:
         if row is not None and hasattr(self._w, "settings_tabs"):
             self._w.settings_tabs.setCurrentIndex(row)
 
+    def _open_setting_by_key(self, key: str) -> None:
+        """Go to the Settings page and the category that holds a saved setting (a "What's new" link uses this)."""
+        from ui.dialogs.onboarding import setting_category
+
+        name = setting_category(key)
+        if not name:
+            return
+        self._w._show_page("settings")
+        self._w._show_settings_category(name)
+
     def _settings_page(self, title: str) -> tuple:
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)

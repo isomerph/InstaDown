@@ -292,20 +292,10 @@ no setting that is ambiguous between global default and one download, no removed
   checksum, trusted host, backup) and restarts with the settings kept.
 - **Plan:** (1) done: `ui/window/update_banner.py`, shown after a background check (a check you start yourself keeps
   its dialog); (2) the update runs in the background and the banner turns into a progress bar, then "Restarting"; (3) after the first
-  start on the new version, show "What's new" (U20); (4) tests with a fake release feed and a fake updater, including
+  start on the new version, show "What's new" (the dialog exists; see the Changelog); (4) tests with a fake release feed and a fake updater, including
   a failed download and a bad checksum (the banner shows the error and keeps the old version).
 - **Not changed:** the checksum, host and backup rules (S-tasks); a portable and an installed copy are both handled by
   the existing code.
-
-### U20. Redesign: What's new from the release notes
-- **Status:** planned · **Priority:** soon
-- **Goal:** after an update the dialog shows the new version's release notes as the list of cards that the 0.1.6+ dialog
-  already has, with icons per item and links such as "Open the setting"; the first-run wizard and this dialog share
-  the same pieces (`ui/dialogs/onboarding_widgets.py`, done).
-- **Plan:** (1) release notes written in a small fixed format in `Changelog.md` (title line, one line per change,
-  optional `[setting: key]` link) and read by `parse_notes`; (2) an icon per item chosen from a keyword table with a
-  default; (3) the "Open the setting" link jumps to the settings page and group by key (the settings search already
-  knows the keys); (4) a test that the newest Changelog section parses with no unknown format.
 
 ### U21. Redesign: state colours and chips
 - **Status:** partly done (speed limit chip is amber, a Proxy chip shows in the status bar) · **Priority:** later
