@@ -10,6 +10,11 @@ from PySide6.QtWidgets import QApplication
 _app = QApplication.instance() or QApplication([])
 
 from ui.toolkit import motion
+
+# The motion tests need animation on whatever the machine's own reduced-motion setting says (a Windows CI runner
+# reports it as on), so the whole file pins it; tests that want it off set "1" themselves.
+os.environ["MD_REDUCED_MOTION"] = "0"
+motion.reset_cache()
 from ui.toolkit.shape_spinner import SHAPES, ShapeSpinner, blob_points
 
 
@@ -20,7 +25,7 @@ class LivelyMotionTests(unittest.TestCase):
         self.addCleanup(self._restore)
 
     def _restore(self):
-        os.environ.pop("MD_REDUCED_MOTION", None)
+        os.environ.update(MD_REDUCED_MOTION="0")
         motion.set_lively(False)
         motion.reset_cache()
 
@@ -89,7 +94,7 @@ class LivelyWidgetTests(unittest.TestCase):
         self.addCleanup(self._restore)
 
     def _restore(self):
-        os.environ.pop("MD_REDUCED_MOTION", None)
+        os.environ.update(MD_REDUCED_MOTION="0")
         motion.set_lively(False)
         motion.reset_cache()
 
@@ -175,7 +180,7 @@ class LivelyRailTests(unittest.TestCase):
         os.environ["MD_REDUCED_MOTION"] = "0"
         motion.reset_cache()
         self.addCleanup(
-            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
+            lambda: (os.environ.update(MD_REDUCED_MOTION="0"), motion.set_lively(False), motion.reset_cache())
         )
 
     def _rail(self):
@@ -223,7 +228,7 @@ class LivelyCardTests(unittest.TestCase):
         os.environ["MD_REDUCED_MOTION"] = "0"
         motion.reset_cache()
         self.addCleanup(
-            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
+            lambda: (os.environ.update(MD_REDUCED_MOTION="0"), motion.set_lively(False), motion.reset_cache())
         )
 
     def test_shape_and_fill_follow_hover_and_selection(self):
@@ -267,7 +272,7 @@ class PageEntranceTests(unittest.TestCase):
         os.environ["MD_REDUCED_MOTION"] = "0"
         motion.reset_cache()
         self.addCleanup(
-            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
+            lambda: (os.environ.update(MD_REDUCED_MOTION="0"), motion.set_lively(False), motion.reset_cache())
         )
 
     def test_entrance_slides_in_then_removes_its_effect(self):
@@ -300,7 +305,7 @@ class SearchPillTests(unittest.TestCase):
         os.environ["MD_REDUCED_MOTION"] = "0"
         motion.reset_cache()
         self.addCleanup(
-            lambda: (os.environ.pop("MD_REDUCED_MOTION", None), motion.set_lively(False), motion.reset_cache())
+            lambda: (os.environ.update(MD_REDUCED_MOTION="0"), motion.set_lively(False), motion.reset_cache())
         )
 
     def test_pill_rests_small_opens_on_text_and_is_untouched_when_off(self):
@@ -808,7 +813,7 @@ class SharedSpringClockTests(unittest.TestCase):
         before = os.environ.get("MD_REDUCED_MOTION")
         self.addCleanup(
             lambda: (
-                os.environ.pop("MD_REDUCED_MOTION", None)
+                os.environ.update(MD_REDUCED_MOTION="0")
                 if before is None
                 else os.environ.update(MD_REDUCED_MOTION=before),
                 motion.reset_cache(),
