@@ -558,6 +558,46 @@ class SettingsController:
 
         panel.proxy_edit.textChanged.connect(refresh)
         refresh()
+        self._build_schedule_chip()
+
+    def _schedule_summary(self) -> list[str]:
+        """What is scheduled right now, one line each: a start time for the queue and bandwidth schedules."""
+        lines = []
+        start = str(getattr(self._w.queue_manager, "scheduled_start", "") or "").strip()
+        if start:
+            lines.append(tr("The queue starts at {time}.", "MainWindow").format(time=start))
+        count = len(self._w.settings.get("bandwidth_schedules", []) or [])
+        if count:
+            lines.append(
+                tr("{n} bandwidth schedule(s) set a speed limit at certain times.", "MainWindow").format(n=count)
+            )
+        return lines
+
+    def _build_schedule_chip(self) -> None:
+        chip = QLabel(tr("Scheduled", "MainWindow"))
+        chip.setObjectName("scheduleChip")
+        chip.setProperty("stateChip", "on")
+        self._w._schedule_chip = chip
+        self._w.statusBar().insertPermanentWidget(1, chip)
+        self._refresh_schedule_chip()
+        timer = QTimer(self._w)
+        timer.setInterval(30000)  # a scheduled start is cleared by the queue itself, so look again now and then
+        timer.timeout.connect(self._refresh_schedule_chip)
+        timer.start()
+        self._w._schedule_chip_timer = timer
+        edit = getattr(getattr(self._w, "queue_widget", None), "scheduled_start_edit", None)
+        if edit is not None:
+            edit.textChanged.connect(lambda *_a: self._refresh_schedule_chip())
+
+    def _refresh_schedule_chip(self) -> None:
+        chip = getattr(self._w, "_schedule_chip", None)
+        if chip is None:
+            return
+        lines = self._schedule_summary()
+        chip.setVisible(bool(lines))
+        chip.setToolTip("\n".join(lines))
+        chip.setAccessibleName(tr("Schedules are on", "MainWindow"))
+        chip.setAccessibleDescription("\n".join(lines))
 
     def _build_status_bar(self) -> None:
         self._w.statusBar().showMessage(tr("Ready", "MainWindow"))

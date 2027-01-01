@@ -284,12 +284,6 @@ no setting that is ambiguous between global default and one download, no removed
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
   both honoured.
 
-### U21. Redesign: state colours and chips
-- **Status:** partly done (speed limit chip is amber, a Proxy chip shows in the status bar) · **Priority:** later
-- **Goal:** a control shows its state with colour. Left: the schedule chip (when bandwidth schedules or a scheduled
-  start are set), with a tooltip saying what is on; a VPN guard chip if the app gets such a setting.
-- **Plan:** reuse the `QLabel[stateChip]` style from `_build_state_chips`; screenshot baseline for on.
-
 ### U22. Redesign: dialog and popup cards
 - **Status:** planned · **Priority:** later
 - **Goal:** the same card look for the add-link and link-info dialog (a file card with the name, size, type and host as
@@ -300,7 +294,7 @@ no setting that is ambiguous between global default and one download, no removed
 
 ### U23. Redesign: order and proof
 - **Status:** planned · **Priority:** later
-- **Goal:** do U17 first (it changes every screen once), then U18 and U21 (shared controls), then U22 (what
+- **Goal:** do U17 first (it changes every screen once), then U18 (shared controls), then U22 (what
   the owner sees on update is done). After each step: screenshots at both themes and the three materials, the
   accessibility tests, a start-up time check, and the owner's look on Windows before the next step.
 

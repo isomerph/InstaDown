@@ -440,6 +440,23 @@ class MainWindowBaseFolderTests(unittest.TestCase):
         w.queue_manager.queue_items.clear()
         w.settings["completion_action"] = "none"
 
+    def test_schedule_chip_shows_only_while_a_schedule_is_set(self):
+        w = self.win
+        w.settings["bandwidth_schedules"] = []
+        w.queue_manager.scheduled_start = ""
+        w._refresh_schedule_chip()
+        self.assertTrue(w._schedule_chip.isHidden())
+        w.settings["bandwidth_schedules"] = [{"start": "01:00", "end": "06:00", "limit_kbps": 500, "days": None}]
+        w.queue_manager.scheduled_start = "23:30"
+        w._refresh_schedule_chip()
+        self.assertFalse(w._schedule_chip.isHidden())
+        self.assertIn("23:30", w._schedule_chip.toolTip())
+        self.assertIn("1 bandwidth schedule", w._schedule_chip.toolTip())
+        w.settings["bandwidth_schedules"] = []
+        w.queue_manager.scheduled_start = ""
+        w._refresh_schedule_chip()
+        self.assertTrue(w._schedule_chip.isHidden())
+
     def test_close_the_app_and_hibernate_are_completion_actions_and_the_queue_menu_sets_them(self):
         from PySide6.QtWidgets import QMessageBox
 

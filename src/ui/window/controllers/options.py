@@ -532,6 +532,7 @@ class OptionsController:
         )
         if dlg.exec() == QDialog.Accepted:
             self._w.settings["bandwidth_schedules"] = dlg.result_schedules()
+            self._w._refresh_schedule_chip()
             self._w.settings["per_site_speed_limits"] = dlg.result_per_site_limits()
             self._w.settings["per_site_request_delay_ms"] = dlg.result_per_site_request_delay()
             self._w._toast(
