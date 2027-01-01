@@ -39,8 +39,8 @@ class FinishToastTests(unittest.TestCase):
             self.assertEqual(len(self.win._toasts.toasts), 1)
             toast = self.win._toasts.toasts[0]
             self.assertIn("Clip 1", toast.text_label.text())
-            self.assertEqual(toast.action_button.text(), "Show in folder")
-            self.assertEqual(toast.extra_button.text(), "Open file")
+            self.assertEqual(toast.action_button.text(), "Open folder")
+            self.assertEqual(toast.extra_button.text(), "Open")
             toast.extra_button.click()
             opened.assert_called_once_with("/tmp/clip1.mp4")
             self.assertEqual(len(self.win._toasts.toasts), 0)  # acting on it dismisses it

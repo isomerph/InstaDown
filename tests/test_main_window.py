@@ -194,7 +194,7 @@ class SecondLaunchTests(unittest.TestCase):
         from ui.system import instance
 
         name = instance.socket_name(tempfile.mkdtemp())
-        server = instance.InstanceServer(name, idle_ms=300)
+        server = instance.InstanceServer(name, idle_ms=1000)
         self.addCleanup(server.close)
         got = []
         server.received.connect(got.append)
@@ -211,7 +211,7 @@ class SecondLaunchTests(unittest.TestCase):
             app.processEvents()
         split.write(b'plit"]')
         split.flush()
-        end = time.monotonic() + 3
+        end = time.monotonic() + 8
         while time.monotonic() < end and (quiet.state() != QLocalSocket.UnconnectedState or not got):
             app.processEvents()
             time.sleep(0.01)

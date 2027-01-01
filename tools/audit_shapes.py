@@ -56,7 +56,7 @@ def audit(root: Path = ROOT / "src" / "ui") -> list[tuple[str, int, str]]:
                         value = _number(arg)
                         if value is not None and value not in RADII:
                             found.append((rel, node.lineno, f"radius {value:g}"))
-        if rel.endswith("toolkit/theme.py"):
+        if path.name == "theme.py" and path.parent.name == "toolkit":  # (its style sheet is built from the tokens)
             continue
         for number, line in enumerate(source.splitlines(), 1):
             for match in CSS_RADIUS.finditer(line):
