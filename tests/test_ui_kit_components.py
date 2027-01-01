@@ -708,6 +708,10 @@ class FinishedToastTests(unittest.TestCase):
         self.assertIn("MB", text)
         self.assertIn("average", text)
         self.assertTrue(DialogsController._finished_detail({}, "/no/such/file"))
+        import time
+
+        taken = DialogsController._finished_detail({"_run_started": time.monotonic() - 125}, "")
+        self.assertIn("2:05 taken", taken)
 
 
 if __name__ == "__main__":

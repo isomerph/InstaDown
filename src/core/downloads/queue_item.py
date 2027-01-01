@@ -15,6 +15,7 @@ class QueueItem(TypedDict, total=False):
     options: dict[str, Any]
     title: str
     status: str
+    _run_started: float  # monotonic time the current run began (for "time taken"; not saved)
     error: str | None
     folder: str | None
     priority: str

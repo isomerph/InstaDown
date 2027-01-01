@@ -1415,6 +1415,7 @@ class QueueManager:
                 self.active_by_domain[domain] = self.active_by_domain.get(domain, 0) + 1
                 self.pause_flags[item_id] = False
                 item["status"] = "Downloading"
+                item["_run_started"] = time.monotonic()  # for the "time taken" on the finished card
                 self._note(item_id, "started", f"Started ({self.active_count} running)")
                 self.item_changed.emit(item_id)
                 if item.get("group_id"):

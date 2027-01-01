@@ -658,8 +658,9 @@ class DialogsController:
     def _finished_detail(item: dict, path: str) -> str:
         """ "12.4 MB - 3.1 MB/s average" for the finished card; empty when nothing is known."""
         import os
+        import time
 
-        from core.formatting import format_size, format_speed
+        from core.formatting import format_duration, format_size, format_speed
 
         size = int(item.get("file_size_bytes") or 0)
         if not size:
@@ -668,6 +669,11 @@ class DialogsController:
             except OSError:
                 size = 0
         parts = [format_size(size)] if size else []
+        started = item.get("_run_started")
+        if isinstance(started, int | float):
+            taken = time.monotonic() - started
+            if taken >= 1:
+                parts.append(tr("{time} taken", "MainWindow").format(time=format_duration(taken)))
         speed = item.get("average_speed")
         if isinstance(speed, int | float) and speed > 0:
             parts.append(tr("{speed} average", "MainWindow").format(speed=format_speed(speed)))
