@@ -104,6 +104,9 @@ ignore = [
 source = ["src"]
 branch = true
 omit = ["*/__pycache__/*"]
+# The suite runs one process per test file (tests/run_suite.py); each one writes its own data file, combined afterwards.
+parallel = true
+patch = ["subprocess"]
 
 [tool.coverage.report]
 show_missing = false
