@@ -36,10 +36,11 @@ Nothing yet.
 
 ---
 
-- **Tool cards follow the theme:** the Tools page cards are a gradient drawn from the chosen theme's accent (a little hue drift per card, lightness held so the white text stays readable; a grey theme stays grey) instead of the rainbow. The hover and press springs are unchanged. `theme_gradient` in `ui/window/controllers/links.py`.
+- **Tool cards follow the theme:** the Tools page cards are a soft, muted gradient drawn from the chosen theme's accent (a small hue drift per card, low saturation and lightness so the white text stays readable; a grey theme stays grey) instead of the rainbow. The hover and press springs are unchanged. `theme_gradient` in `ui/window/controllers/links.py`.
 - **Calmer loading screens:** the Diagnostics Center and the supported-sites list no longer show coloured skeleton bars and bouncing columns; they show the shape-changing spinner, now 48 px. The unused `SkeletonShimmer` is removed.
 ## 0.2.0 — 2027-01-01
 
+- **Dropped from the redesign (owner's decision):** the add-link dialog card (U22), the springy counter and the pop-out action menu (rest of U18 step 7) will not be built.
 - **Docs:** `ROADMAP.md` is now the only planning document (open items, research notes, working agreement, per-platform last-verified table, and the verified audit follow-ups in section R); `docs/ROADMAP_BACKLOG.md`, `docs/RESEARCH_REMAINING.md` and `docs/DEVELOPMENT_HANDOFF.md` were folded into it and removed. `Changelog.md` stays the history file.
 - **Server token safety:** `serve` refuses a placeholder token (such as the one the sample compose file used to carry), warns about short or guessable tokens, and the sample compose file now leaves the token empty so a random one is made.
 - **Queue restore report:** after resuming a saved queue the app lists every entry it could not bring back (private, no link, damaged, already finished) and warns about restored items whose folder is missing; the same lines go to the log in headless mode.

@@ -121,7 +121,8 @@ class ToolCardThemeColourTests(unittest.TestCase):
             base_hue = QColor(accent).hslHueF()
             for shade in range(8):
                 for colour in theme_gradient(accent, shade):
-                    self.assertLess(colour.lightnessF(), 0.5, (accent, shade))
+                    self.assertLess(colour.lightnessF(), 0.4, (accent, shade))
+                    self.assertLess(colour.hslSaturationF(), 0.45, (accent, shade))
                     if QColor(accent).hslSaturationF() > 0.08:
                         gap = abs(colour.hslHueF() - base_hue)
-                        self.assertLess(min(gap, 1 - gap), 0.1, (accent, shade))
+                        self.assertLess(min(gap, 1 - gap), 0.05, (accent, shade))

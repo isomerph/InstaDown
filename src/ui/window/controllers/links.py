@@ -41,15 +41,15 @@ from ui.window.settings_nav import SettingsCategories
 
 def theme_gradient(accent: str, shade: int) -> tuple[QColor, QColor]:
     """Two colours for a card, both close to the theme's accent: the hue drifts a little further for each `shade`, and
-    the lightness is held low enough for white text to stay readable on light and dark themes alike."""
+    the lightness is held low and the colour muted enough for white text to stay readable on light and dark themes alike."""
     base = QColor(accent)
     hue_, sat, light, _ = base.getHslF()
     hue_ = max(hue_, 0.0)  # greys report -1 for the hue
-    sat = max(sat, 0.35) if sat > 0.08 else sat  # a grey theme stays grey
-    light = min(max(light, 0.32), 0.44)
-    drift = (10 + 5 * (shade % 4)) / 360.0
-    start = QColor.fromHslF((hue_ - drift / 2) % 1.0, sat, min(light + 0.04, 0.48))
-    end = QColor.fromHslF((hue_ + drift) % 1.0, sat, max(light - 0.06, 0.24))
+    sat = min(sat * 0.55, 0.42)  # muted: well below the accent's own strength
+    light = min(max(light, 0.26), 0.34)
+    drift = (6 + 3 * (shade % 4)) / 360.0
+    start = QColor.fromHslF((hue_ - drift / 2) % 1.0, sat, min(light + 0.03, 0.36))
+    end = QColor.fromHslF((hue_ + drift) % 1.0, sat, max(light - 0.04, 0.2))
     return start, end
 
 

@@ -273,24 +273,14 @@ no setting that is ambiguous between global default and one download, no removed
 - **Steps** (a finished step is deleted from this list and recorded in `Changelog.md`; the whole task is retired when the
   list is empty). Reference: the owner's Flutter prototype v6 (`mdu_flutter_prototype_v6.zip`, not in the repo).
   Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, the side rail, queue cards, the page slide, the search button, the card entrance, the speed graph and the lively slider, the swarm view of peers, the extras (confetti, drifting glow, update-check loader; removal Undo already existed), the Bounciness setting (the accent swatches are the option chips, which morph; Dark, Subtle glass and Reduce motion were already settings) (the count-up numbers and the wavy progress line already existed).
-  7. **Playground elements in Settings (rest):** the stepper is now used for parallel downloads, the site limit,
-     retries, fragment downloads and aria2c connections, and the schedule hours have a range slider; still open: the
-     springy counter and the pop-out action menu.
   11. **Proof:** the full test run on the final lively build, and the owner's look on Windows (the 300-card paint check
       is `benchmarks/lively_cards.py`; the hidden-window timers are covered by `tests/test_lively_motion.py`).
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
   both honoured.
 
-### U22. Redesign: add-link dialog card
-- **Status:** the link-info dialog and the finished popup are done; the add-link dialog card is open · **Priority:** later
-- **Goal:** the same card look for the add-link dialog: a file card with the name, size, type and host as chips, a
-  free-space line, and the save folder with a Remember checkbox per category.
-- **Plan:** build on `onboarding_widgets.py` (Card, Chip) as `link_info_dialog.py` now does.
-
 ### U23. Redesign: order and proof
 - **Status:** planned · **Priority:** later
-- **Goal:** do U17 first (it changes every screen once), then U18 (shared controls), then U22 (what
-  the owner sees on update is done). After each step: screenshots at both themes and the three materials, the
+- **Goal:** do U17 first (it changes every screen once), then U18 (shared controls), then the rest. After each step: screenshots at both themes and the three materials, the
   accessibility tests, a start-up time check, and the owner's look on Windows before the next step.
 
 ## F. Features
