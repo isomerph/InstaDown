@@ -19,7 +19,7 @@ class Stepper(QWidget):
         self._min, self._max, self._value, self._suffix = minimum, maximum, value, suffix
         self._hover = 0  # -1 minus, 1 plus
         self._pressed = 0
-        self._bump = motion.Spring(self, 0.0, self.update)
+        self._bump = motion.Spring(self, 0.0, self.update, always=True)
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -28,6 +28,35 @@ class Stepper(QWidget):
 
     def value(self) -> int:
         return self._value
+
+    # The parts of the QSpinBox API the settings use, so a stepper can stand in for a spin box.
+    def minimum(self) -> int:
+        return self._min
+
+    def maximum(self) -> int:
+        return self._max
+
+    def setMinimum(self, value: int) -> None:  # noqa: N802
+        self.setRange(value, max(self._max, value))
+
+    def setMaximum(self, value: int) -> None:  # noqa: N802
+        self.setRange(min(self._min, value), value)
+
+    def setRange(self, minimum: int, maximum: int) -> None:  # noqa: N802
+        self._min, self._max = int(minimum), max(int(minimum), int(maximum))
+        self.setValue(self._value)  # clamps, and tells listeners if the range moved it
+        self.update()
+
+    def setSuffix(self, suffix: str) -> None:  # noqa: N802
+        self._suffix = suffix
+        self.update()
+
+    def wheelEvent(self, event) -> None:  # noqa: N802
+        if self.hasFocus() and self.isEnabled():
+            self.setValue(self._value + (1 if event.angleDelta().y() > 0 else -1))
+            event.accept()
+        else:
+            event.ignore()  # a scroll over the page keeps scrolling the page
 
     def setValue(self, value: int) -> None:  # noqa: N802
         value = max(self._min, min(self._max, int(value)))
@@ -41,7 +70,7 @@ class Stepper(QWidget):
         self.update()
 
     def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(150, 40)
+        return QSize(136, 40)
 
     def _zone(self, x: float) -> int:
         return -1 if x < 40 else (1 if x > self.width() - 40 else 0)
@@ -56,7 +85,7 @@ class Stepper(QWidget):
         super().leaveEvent(event)
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
-        self._pressed = self._zone(event.position().x())
+        self._pressed = self._zone(event.position().x()) if self.isEnabled() else 0
         if self._pressed:
             self.setValue(self._value + self._pressed)
         self.update()
@@ -66,6 +95,8 @@ class Stepper(QWidget):
         self.update()
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
+        if not self.isEnabled():
+            return
         step = {Qt.Key.Key_Right: 1, Qt.Key.Key_Up: 1, Qt.Key.Key_Left: -1, Qt.Key.Key_Down: -1}.get(event.key())
         if step:
             self.setValue(self._value + step)
@@ -77,6 +108,8 @@ class Stepper(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         lively = motion.lively()
+        if not self.isEnabled():
+            p.setOpacity(STATE["disabled_content"])
         p.fillPath(
             rounded(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), self.height() / 2),
             color(palette["secondary_container"], 0.6),

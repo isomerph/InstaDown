@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QSplitter,
     QStackedWidget,
     QTabWidget,
@@ -46,6 +45,7 @@ from ui.queue_view.lists_queue_cards import QUEUE_DRAG_MIME, QueueGroupHeader, Q
 from ui.queue_view.progress_graphs import SegmentMap, SpeedGraph
 from ui.queue_view.stat_tiles import StatTiles
 from ui.toolkit import kit as ui_kit
+from ui.toolkit.kit_playground import Stepper
 from ui.toolkit.lively import SearchPill
 
 
@@ -92,10 +92,9 @@ class QueueBuildMixin:
         grid.setHorizontalSpacing(8)
         grid.setVerticalSpacing(8)
 
-        self.concurrency_spin = QSpinBox()
+        self.concurrency_spin = Stepper()
         self.concurrency_spin.setRange(MIN_CONCURRENT_DOWNLOADS, MAX_CONCURRENT_DOWNLOADS_CAP)
         self.concurrency_spin.setValue(2)
-        self.concurrency_spin.setFixedWidth(64)
         self.concurrency_spin.setToolTip(tr("How many downloads may run at once", "QueueWidget"))
         self.concurrency_spin.setAccessibleName(tr("Parallel downloads limit", "QueueWidget"))
         self.concurrency_spin.valueChanged.connect(self.manager.set_max_concurrent)
@@ -103,10 +102,9 @@ class QueueBuildMixin:
         grid.addWidget(self.concurrency_spin, 0, 1)
         grid.addWidget(ui_kit.help_button("parallel"), 0, 2)
 
-        self.per_domain_spin = QSpinBox()
+        self.per_domain_spin = Stepper()
         self.per_domain_spin.setRange(1, MAX_CONCURRENT_DOWNLOADS_CAP)
         self.per_domain_spin.setValue(2)
-        self.per_domain_spin.setFixedWidth(64)
         self.per_domain_spin.setToolTip(tr("Maximum simultaneous downloads from the same website", "QueueWidget"))
         self.per_domain_spin.setAccessibleName(tr("Site concurrency limit", "QueueWidget"))
         self.per_domain_spin.valueChanged.connect(self.manager.set_max_concurrent_per_domain)

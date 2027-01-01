@@ -57,6 +57,7 @@ from core.utils import (
 from ui.pages.options_settings_io import OptionsSettingsIO
 from ui.pages.options_values import OptionsValues
 from ui.toolkit import kit as ui_kit
+from ui.toolkit.kit_playground import Stepper
 
 # ============================================================================
 # options_panel - Download-options panel: media type, quality, container, subtitles,
@@ -951,7 +952,7 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         row += 1
 
         grid.addWidget(QLabel(tr("Max retries per item:", "OptionsPanel")), row, 0)
-        self.max_retries_spin = QSpinBox()
+        self.max_retries_spin = Stepper()
         self.max_retries_spin.setRange(0, 10)
         self.max_retries_spin.setValue(3)
         self.max_retries_spin.setToolTip(
@@ -1110,7 +1111,7 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         for control in retry_controls:
             signal = (
                 control.valueChanged
-                if isinstance(control, QSpinBox)
+                if isinstance(control, QSpinBox | Stepper)
                 else (control.textChanged if isinstance(control, QLineEdit) else control.toggled)
             )
             signal.connect(
@@ -1190,7 +1191,7 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         self.aria2c_enabled_check.toggled.connect(self._on_aria2c_toggled)
         grid.addWidget(self.aria2c_enabled_check, row, 0, 1, 2)
 
-        self.aria2c_connections_spin = QSpinBox()
+        self.aria2c_connections_spin = Stepper()
         self.aria2c_connections_spin.setRange(MIN_ARIA2C_CONNECTIONS, MAX_ARIA2C_CONNECTIONS)
         self.aria2c_connections_spin.setValue(DEFAULT_ARIA2C_CONNECTIONS)
         self.aria2c_connections_spin.setEnabled(False)
@@ -1223,7 +1224,7 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         # single file; this controls how many DASH/HLS fragments
         # yt-dlp fetches in parallel.
         grid.addWidget(QLabel(tr("Parallel fragments:", "OptionsPanel")), row, 0)
-        self.fragment_downloads_spin = QSpinBox()
+        self.fragment_downloads_spin = Stepper()
         self.fragment_downloads_spin.setRange(1, 16)
         self.fragment_downloads_spin.setValue(4)
         self.fragment_downloads_spin.setToolTip(

@@ -714,5 +714,34 @@ class FinishedToastTests(unittest.TestCase):
         self.assertIn("2:05 taken", taken)
 
 
+class StepperAsSpinBoxTests(unittest.TestCase):
+    def test_a_stepper_can_stand_in_for_a_spin_box(self):
+        from ui.toolkit.kit_playground import Stepper
+
+        stepper = Stepper()
+        self.addCleanup(stepper.deleteLater)
+        seen = []
+        stepper.valueChanged.connect(seen.append)
+        stepper.setRange(1, 8)
+        stepper.setValue(20)
+        self.assertEqual((stepper.minimum(), stepper.maximum(), stepper.value()), (1, 8, 8))
+        stepper.setRange(1, 4)  # the range moves the value, and listeners hear about it
+        self.assertEqual(stepper.value(), 4)
+        self.assertEqual(seen, [1, 8, 4])
+        stepper.setEnabled(False)
+        from PySide6.QtGui import QKeyEvent, QMouseEvent
+
+        stepper.keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Up, Qt.NoModifier))
+        plus = QPointF(stepper.rect().center() + QPoint(55, 0))
+        stepper.mousePressEvent(
+            QMouseEvent(QEvent.MouseButtonPress, plus, plus, Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+        )
+        self.assertEqual(stepper.value(), 4)  # a disabled stepper ignores the keys and the mouse
+        self.assertFalse(stepper.grab().isNull())
+        stepper.setEnabled(True)
+        QTest.keyClick(stepper, Qt.Key_Down)
+        self.assertEqual(stepper.value(), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

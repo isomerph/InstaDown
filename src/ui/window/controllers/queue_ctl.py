@@ -32,6 +32,7 @@ from core.base import (
 from ui.dialogs.dialogs import (
     show_about_dialog,
 )
+from ui.toolkit.kit_playground import Stepper
 from ui.window.main_support import _muted
 
 
@@ -368,7 +369,8 @@ class QueueController:
         concurrency = QGroupBox(tr("Queue behavior", "MainWindow"))
         concurrency_row = QHBoxLayout(concurrency)
         concurrency_row.addWidget(QLabel(tr("Parallel downloads:", "MainWindow")))
-        self._w.settings_concurrency_spin = QSpinBox()
+        self._w.settings_concurrency_spin = Stepper()
+        self._w.settings_concurrency_spin.setAccessibleName(tr("Parallel downloads limit", "MainWindow"))
         self._w.settings_concurrency_spin.setRange(
             MIN_CONCURRENT_DOWNLOADS,
             MAX_CONCURRENT_DOWNLOADS_CAP,

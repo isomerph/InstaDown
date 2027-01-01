@@ -273,9 +273,9 @@ no setting that is ambiguous between global default and one download, no removed
 - **Steps** (a finished step is deleted from this list and recorded in `Changelog.md`; the whole task is retired when the
   list is empty). Reference: the owner's Flutter prototype v6 (`mdu_flutter_prototype_v6.zip`, not in the repo).
   Already done: the setting, spring helper, shape-changing loader widget, lively buttons, check boxes and switches, the side rail, queue cards, the page slide, the search button, the card entrance, the speed graph and the lively slider, the swarm view of peers, the extras (confetti, drifting glow, update-check loader, loading skeleton; removal Undo already existed), the Bounciness setting (the accent swatches are the option chips, which morph; Dark, Subtle glass and Reduce motion were already settings) (the count-up numbers and the wavy progress line already existed).
-  7. **Playground elements in Settings:** the stepper, star rating and range slider exist (kit and gallery); use them
-     where a setting needs one (a stepper for counts such as parallel downloads, a range slider for the schedule
-     hours) and add the springy counter and the pop-out action menu.
+  7. **Playground elements in Settings (rest):** the stepper is now used for parallel downloads, the site limit,
+     retries, fragment downloads and aria2c connections; still open: a range slider for the schedule hours (the
+     bandwidth-schedule dialog), the springy counter and the pop-out action menu.
   11. **Proof:** the full test run on the final lively build, and the owner's look on Windows (the 300-card paint check
       is `benchmarks/lively_cards.py`; the hidden-window timers are covered by `tests/test_lively_motion.py`).
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
