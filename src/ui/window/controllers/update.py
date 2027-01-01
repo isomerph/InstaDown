@@ -289,13 +289,29 @@ class UpdateController:
                 tr("Couldn't check for updates.", "MainWindow"),
             )
 
+    def _restart_app(self) -> None:
+        """Start the app again after the window has closed, then quit. The new process waits a moment so the
+        single-instance lock is free, and settings are saved by the normal exit."""
+        import subprocess
+        import sys
+
+        cmd = [sys.executable, *sys.argv[1:]] if getattr(sys, "frozen", False) else list(sys.orig_argv)
+        launcher = "import subprocess, sys, time; time.sleep(2); subprocess.Popen(sys.argv[1:])"
+        flags = 0x00000008 | 0x00000200 if sys.platform == "win32" else 0  # detached, own process group
+        try:
+            subprocess.Popen([sys.executable, "-c", launcher, *cmd], creationflags=flags, close_fds=True)
+        except OSError as exc:
+            QMessageBox.warning(self._w, tr("Restart", "MainWindow"), str(exc))
+            return
+        self._w._exit_application()
+
     def _show_update_banner(self, current: str, release: dict) -> None:
         """Show the banner under the top bar: What's new opens the release page, Update now starts the verified
         download and install the update dialog also offers."""
         banner = getattr(self._w, "update_banner", None)
         if banner is None:
             return
-        for signal in (banner.whatsNew, banner.updateNow):
+        for signal in (banner.whatsNew, banner.updateNow, banner.restartNow):
             try:
                 signal.disconnect()
             except (RuntimeError, TypeError):
@@ -304,6 +320,7 @@ class UpdateController:
         banner.whatsNew.connect(
             lambda: self._w._open_url_in_browser(release["html_url"]) if release.get("html_url") else None
         )
+        banner.restartNow.connect(self._restart_app)
         if asset:
             banner.updateNow.connect(
                 lambda: self._run_app_update(asset, release.get("expected_sha256"), release.get("signature", ""))
@@ -413,16 +430,31 @@ class UpdateController:
         app_dir = get_app_install_dir()
         proxy = self._w.options_panel.proxy()  # read on the GUI thread; the worker must not touch widgets
 
+        banner = getattr(self._w, "update_banner", None)
+        if banner is not None:
+            banner.show_progress()
+
+        def report(done: int, total: int | None) -> None:
+            if banner is not None:  # a queued signal: this runs on the worker thread
+                banner.progressChanged.emit(int(done * 100 / total) if total else -1)
+
         def worker():
             return download_and_apply_app_update(
                 asset_url,
                 app_dir,
                 expected_sha256,
                 proxy=proxy,
+                progress=report,
             )
 
         def on_done(result):
             ok, msg = result
+            if banner is not None:
+                if ok:
+                    banner.show_installed()
+                else:
+                    banner.show_failed(msg)
+                return
             if ok:
                 QMessageBox.information(
                     self._w,

@@ -58,6 +58,32 @@ class UpdateBase(unittest.TestCase):
         return (self.app / name).read_text()
 
 
+class ProgressTests(UpdateBase):
+    def test_progress_is_reported_and_a_broken_callback_does_not_stop_the_update(self):
+        data = make_zip({"a.txt": "new a"})
+        seen = []
+
+        class Opener:
+            def open(self, url, timeout=0):
+                return Resp(data)
+
+        with patch.object(utils, "build_proxy_opener", return_value=Opener()):
+            ok, _msg = utils.download_and_apply_app_update(
+                URL, str(self.app), hashlib.sha256(data).hexdigest(), progress=lambda d, t: seen.append((d, t))
+            )
+        self.assertTrue(ok)
+        self.assertEqual(seen[-1], (len(data), len(data)))
+
+        def broken(_d, _t):
+            raise RuntimeError("bad callback")
+
+        with patch.object(utils, "build_proxy_opener", return_value=Opener()):
+            ok, _msg = utils.download_and_apply_app_update(
+                URL, str(self.app), hashlib.sha256(data).hexdigest(), progress=broken
+            )
+        self.assertTrue(ok)
+
+
 class AssetPickTests(unittest.TestCase):
     NAMES = [
         "MediaDownloaderUltra-v0.1.7-sbom.cdx.json",

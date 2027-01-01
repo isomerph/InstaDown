@@ -25,6 +25,7 @@ _URL_IN_TEXT_RE = re.compile(r"(?:https?://|ftps?://|www\.)[^\s<>\"{}]+", re.IGN
 
 import core.utils as _utils  # read at call time: core.utils imports this module
 from core.system import release_signature as _rs
+from core.system import suppressed as _suppressed
 
 # Prerelease rank per PEP 440-ish ordering, extended to cover the tags
 # release managers actually use: alpha < beta < rc < final. A final
@@ -475,7 +476,7 @@ def _fetch_checksum(checksum_url: str, asset_name: str, proxy: str = "") -> str 
 
 
 def download_and_apply_app_update(
-    asset_url: str, app_dir: str, expected_sha256: str | None = None, proxy: str = ""
+    asset_url: str, app_dir: str, expected_sha256: str | None = None, proxy: str = "", progress=None
 ) -> tuple[bool, str]:
     """Downloads a release .zip and extracts it over app_dir, after
     backing up every file it's about to overwrite into a timestamped
@@ -515,6 +516,14 @@ def download_and_apply_app_update(
     import tempfile
     import time
     import zipfile
+
+    def report(done: int, total: int | None) -> None:
+        # `progress(done_bytes, total_bytes_or_None)` lets a window draw a bar; a broken callback never stops an update
+        if progress is not None:
+            try:
+                progress(done, total)
+            except Exception:  # noqa: BLE001
+                _suppressed.note()
 
     if not _is_trusted_release_host(asset_url):
         return False, "Refused to download update: asset URL is not a recognized GitHub release host."
@@ -567,6 +576,7 @@ def download_and_apply_app_update(
                         )
                     hasher.update(chunk)
                     out.write(chunk)
+                    report(total, declared_size if isinstance(declared_size, int) else None)
     except Exception as e:  # noqa: BLE001
         if tmp_path is not None:
             try:

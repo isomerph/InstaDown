@@ -81,5 +81,32 @@ class AppResultTests(unittest.TestCase):
         window.update_banner.offer.assert_called_once_with("2.0.0", False)
 
 
+class BannerStatesTests(unittest.TestCase):
+    def test_banner_goes_from_offer_to_progress_to_restart_or_retry(self):
+        from PySide6.QtWidgets import QApplication
+
+        from ui.window.update_banner import UpdateBanner
+
+        QApplication.instance() or QApplication([])
+        b = UpdateBanner()
+        self.addCleanup(b.deleteLater)
+        b.offer("2.0", True)
+        self.assertFalse(b.isHidden())
+        self.assertFalse(b.install_btn.isHidden())
+        b.show_progress()
+        self.assertFalse(b.bar.isHidden())
+        self.assertTrue(b.install_btn.isHidden())
+        b.progressChanged.emit(40)
+        self.assertEqual((b.bar.maximum(), b.bar.value()), (100, 40))
+        b.show_installed()
+        self.assertFalse(b.restart_btn.isHidden())
+        self.assertTrue(b.bar.isHidden())
+        b.show_failed("no network")
+        self.assertIn("no network", b.label.text())
+        self.assertFalse(b.install_btn.isHidden())
+        b.offer("2.0", True)
+        self.assertTrue(b.restart_btn.isHidden())
+
+
 if __name__ == "__main__":
     unittest.main()
