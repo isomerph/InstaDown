@@ -285,10 +285,10 @@ no setting that is ambiguous between global default and one download, no removed
   both honoured.
 
 ### U22. Redesign: dialog and popup cards
-- **Status:** planned · **Priority:** later
+- **Status:** finished popup done (ring with a tick, name, size and average speed, Open folder, Open); the add-link and
+  link-info dialog card is open · **Priority:** later
 - **Goal:** the same card look for the add-link and link-info dialog (a file card with the name, size, type and host as
-  chips, a free-space line, the save folder with a Remember checkbox per category) and for the finished popup (a ring
-  with a tick, the name, size and average speed, "Open folder" and "Open").
+  chips, a free-space line, the save folder with a Remember checkbox per category).
 - **Plan:** build on `onboarding_widgets.py` (Card, Chip, BrandTile, CheckBadge). **Decided:** the finished popup stays a
   toast (not a window) with a richer card, so it does not look copied from Prism.
 

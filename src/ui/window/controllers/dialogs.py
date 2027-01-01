@@ -641,17 +641,37 @@ class DialogsController:
         target = group["path"]
         if group["count"] == 1 and target:
             group["toast"] = self._w._toasts.show(
-                text,
+                group["title"] or text,
                 "success",
-                tr("Show in folder", "MainWindow"),
+                tr("Open folder", "MainWindow"),
                 lambda p=target: reveal_file(p),
-                extra_text=tr("Open file", "MainWindow"),
+                extra_text=tr("Open", "MainWindow"),
                 on_extra=lambda p=target: open_file(p),
+                detail=self._finished_detail(item, target),
             )
         else:
             group["toast"] = self._w._toasts.show(
                 text, "success", tr("Show in Queue", "MainWindow"), lambda: self._w._show_page("queue")
             )
+
+    @staticmethod
+    def _finished_detail(item: dict, path: str) -> str:
+        """ "12.4 MB - 3.1 MB/s average" for the finished card; empty when nothing is known."""
+        import os
+
+        from core.formatting import format_size, format_speed
+
+        size = int(item.get("file_size_bytes") or 0)
+        if not size:
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                size = 0
+        parts = [format_size(size)] if size else []
+        speed = item.get("average_speed")
+        if isinstance(speed, int | float) and speed > 0:
+            parts.append(tr("{speed} average", "MainWindow").format(speed=format_speed(speed)))
+        return "  \u00b7  ".join(parts) or tr("Download complete", "MainWindow")
 
     def _show_notification(self, title: str, message: str, success: bool) -> None:
         """Phase 6: prefer an in-window toast when the user can see it,

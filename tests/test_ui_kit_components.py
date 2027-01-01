@@ -666,5 +666,49 @@ class ShapeConsistencyTests(unittest.TestCase):
         )
 
 
+class FinishedToastTests(unittest.TestCase):
+    def test_a_toast_with_detail_is_the_finished_card(self):
+        from PySide6.QtWidgets import QWidget
+
+        from ui.toolkit.ui_kit import FinishedToast, TickRing, Toast, ToastManager
+
+        host = QWidget()
+        host.resize(900, 600)
+        host.show()
+        self.addCleanup(host.deleteLater)
+        manager = ToastManager(host)
+        plain = manager.show("Saved", "success")
+        self.assertNotIsInstance(plain, FinishedToast)
+        opened = []
+        card = manager.show(
+            "Holiday video",
+            "success",
+            "Open folder",
+            lambda: None,
+            extra_text="Open",
+            on_extra=lambda: opened.append(1),
+            detail="12.4 MB  \u00b7  3.1 MB/s average",
+        )
+        self.assertIsInstance(card, FinishedToast)
+        self.assertIsInstance(card, Toast)
+        self.assertEqual(card.detail_label.text(), "12.4 MB  \u00b7  3.1 MB/s average")
+        self.assertEqual(card.action_button.text(), "Open folder")
+        self.assertEqual(card.extra_button.text(), "Open")
+        ring = card.findChild(TickRing)
+        ring._draw.jump(1.0)
+        self.assertFalse(card.grab().isNull())
+        manager.dismiss_all()
+
+    def test_finished_detail_has_size_and_average_speed(self):
+        from ui.window.controllers.dialogs import DialogsController
+
+        text = DialogsController._finished_detail(
+            {"file_size_bytes": 5 * 1024 * 1024, "average_speed": 2 * 1024 * 1024}, ""
+        )
+        self.assertIn("MB", text)
+        self.assertIn("average", text)
+        self.assertTrue(DialogsController._finished_detail({}, "/no/such/file"))
+
+
 if __name__ == "__main__":
     unittest.main()

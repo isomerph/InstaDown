@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- **Finished downloads:** the popup is now a card with a ring that draws its tick, the name, size and average speed, and "Open folder" / "Open" buttons (U22, first half).
 - **Status bar:** a "Scheduled" chip shows while the queue has a scheduled start or bandwidth schedules are set, with a tooltip saying what is on (U21).
 - **Updating from the banner:** "Update now" runs in the background and the banner turns into a progress bar (the app stays usable), then shows "Restart now" (the app starts again with settings kept) or the error with "Try again" while the old version stays; the updater reports download progress to the window.
 - **What's new dialog:** every note gets an icon (chosen from a keyword table), a note can end in `[setting: key]` to show an "Open the setting" button that opens Settings at the right page when the app starts after an update, and a test checks that every shipped note parses and every link resolves. The notes stay in the app (the changelog file is not shipped).

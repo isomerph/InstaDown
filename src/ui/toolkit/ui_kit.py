@@ -732,6 +732,83 @@ class Toast(_Message):
         self._fade.start()
 
 
+class TickRing(QWidget):
+    """A ring with a tick that draws itself: the mark on a finished download's card."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        from ui.toolkit import motion
+
+        self.setFixedSize(38, 38)
+        self._draw = motion.Spring(self, 0.0, self.update, always=True)
+        QTimer.singleShot(60, lambda: self._draw.to(1.0))
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        from ui.toolkit.kit import level_colors
+
+        accent = QColor(level_colors(current_theme())["success"][1])
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        progress = max(0.0, min(1.0, self._draw.value))
+        rect = QRectF(self.rect()).adjusted(3, 3, -3, -3)
+        pen = QPen(accent, 3)
+        pen.setCapStyle(Qt.RoundCap)
+        pen.setJoinStyle(Qt.RoundJoin)
+        painter.setPen(pen)
+        painter.drawArc(rect, 90 * 16, int(-360 * 16 * progress))
+        tick = QPainterPath(QPointF(12, 19.5))
+        tick.lineTo(17, 24.5)
+        tick.lineTo(26, 14)
+        trimmed = QPainterPath()
+        shown = max(0.0, (progress - 0.35) / 0.65)
+        if shown > 0:
+            trimmed.moveTo(tick.pointAtPercent(0))
+            steps = 24
+            for i in range(1, int(steps * shown) + 1):
+                trimmed.lineTo(tick.pointAtPercent(i / steps))
+            painter.drawPath(trimmed)
+        painter.end()
+
+
+class FinishedToast(Toast):
+    """The finished-download card: a ring with a tick, the name, a line with size and speed, and buttons."""
+
+    def __init__(self, title: str, detail: str, action_text: str, parent: QWidget):
+        super().__init__(title, "success", action_text, parent)
+        self.icon_label.hide()
+        self._row.insertWidget(0, TickRing(self), 0, Qt.AlignVCenter)
+        self.text_label.setProperty("role", "title")
+        index = self._row.indexOf(self.text_label)
+        self._row.takeAt(index)
+        holder = QWidget()
+        column = QVBoxLayout(holder)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(2)
+        column.addWidget(self.text_label)
+        self.detail_label = QLabel(detail)
+        self.detail_label.setProperty("role", "muted")
+        self.detail_label.setObjectName("finishedDetail")
+        self.detail_label.setVisible(bool(detail))
+        self.detail_label.setWordWrap(True)
+        column.addWidget(self.detail_label)
+        self._buttons = QHBoxLayout()
+        self._buttons.setContentsMargins(0, 6, 0, 0)
+        self._buttons.setSpacing(8)
+        if self.action_button is not None:
+            self._row.removeWidget(self.action_button)
+            self._buttons.addWidget(self.action_button)
+        self._buttons.addStretch(1)
+        column.addLayout(self._buttons)
+        self._row.insertWidget(index, holder, 1, Qt.AlignVCenter)
+
+    def add_extra_action(self, text: str, callback: Callable) -> None:
+        """Under the text, beside the main button (the card keeps its width for the name and the numbers)."""
+        button = IconPushButton(text, variant="text")
+        button.clicked.connect(lambda _c=False: callback())
+        self._buttons.insertWidget(self._buttons.count() - 1, button)
+        self.extra_button = button
+
+
 class ToastManager(QObject):
     """Stacks short-lived messages in the bottom-right corner of a window."""
 
@@ -754,10 +831,14 @@ class ToastManager(QObject):
         duration_ms: int | None = None,
         extra_text: str = "",
         on_extra: Callable | None = None,
+        detail: str = "",
     ) -> Toast:
         while len(self.toasts) >= self.MAX_VISIBLE:
             self.dismiss(self.toasts[0], animate=False)
-        toast = Toast(message, level, action_text, self._window)
+        if detail:
+            toast: Toast = FinishedToast(message, detail, action_text, self._window)
+        else:
+            toast = Toast(message, level, action_text, self._window)
         toast.dismissed.connect(lambda t=toast: self.dismiss(t))
         if on_action is not None:
             toast.action_clicked.connect(lambda t=toast, cb=on_action: (cb(), self.dismiss(t)))
