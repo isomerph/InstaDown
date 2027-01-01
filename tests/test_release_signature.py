@@ -14,7 +14,7 @@ REPO = "isomerph/Media-Downloader"
 import platform as _pf
 
 ASSET = (
-    f"MediaDownloaderUltra-v0.1.6-{ {'Windows': 'windows', 'Darwin': 'darwin'}.get(_pf.system(), 'linux') }-x86_64.zip"
+    f"MediaDownloaderUltra-v0.2.0-{ {'Windows': 'windows', 'Darwin': 'darwin'}.get(_pf.system(), 'linux') }-x86_64.zip"
 )
 DIGEST = hashlib.sha256(b"package").hexdigest()
 SUMS = f"{DIGEST}  {ASSET}\n{'0' * 64}  other.zip\n".encode()

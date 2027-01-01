@@ -317,6 +317,17 @@ def run_first_run_wizard(parent=None) -> dict | None:
 # multiple versions are skipped (e.g. 0.1.0 -> 0.3.0 shows 0.3.0
 # only).
 _WHATS_NEW_NOTES = {
+    "0.2.0": (
+        "What's new:\n"
+        "  \u2022 A new look: a floating sidebar, springy pill buttons, switches, check boxes and colour swatches, and "
+        "gradient tool cards that react to the mouse (turn Lively motion off in Appearance if you prefer it still) "
+        "[setting: lively_motion]\n"
+        "  \u2022 Finished downloads show a card with the size, the time taken and the average speed\n"
+        "  \u2022 When the queue finishes the app can also hibernate or close itself, from the Downloads More menu\n"
+        "  \u2022 Finished torrents come back as complete after a restart, and the torrent details close when dragged shut\n"
+        "  \u2022 Updating from the banner shows progress and offers Restart now\n"
+        "  \u2022 yt-dlp now updates together with the app, so its separate update button is gone\n"
+    ),
     "0.1.6": (
         "What's new:\n"
         "  \u2022 A setup wizard for ffmpeg, aria2c and Deno, with PATH help\n"

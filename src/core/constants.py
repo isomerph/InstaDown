@@ -45,10 +45,10 @@ _SOURCE_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _bundle_root() -> Path:
-    """Where the bundled ``assets/`` folder lives. In a PyInstaller build that is ``sys._MEIPASS`` (the ``_internal``
-    folder of a one-folder build), NOT three levels above this file: there ``__file__`` is ``_internal/core/base.pyc``,
-    so the source-tree guess pointed next to the .exe, found no icon or fonts, and the window and taskbar showed
-    the default icon."""
+    """Where the bundled ``assets/`` folder lives. In a PyInstaller build that is ``sys._MEIPASS`` (the app folder
+    itself in a one-folder build; the ``_internal`` folder inside the .app on macOS), NOT three levels above this
+    file: there ``__file__`` is ``core/base.pyc`` inside the bundle, so the source-tree guess pointed next to the
+    .exe, found no icon or fonts, and the window and taskbar showed the default icon."""
     if getattr(sys, "frozen", False):
         meipass = getattr(sys, "_MEIPASS", None)
         if meipass:
@@ -335,7 +335,7 @@ COOKIE_PROFILE_BROWSER_MAP = {
 APP_NAME = "Media Downloader Ultra"
 
 
-__version__ = "0.1.6"
+__version__ = "0.2.0"
 
 
 SETTINGS_SCHEMA_VERSION = 1

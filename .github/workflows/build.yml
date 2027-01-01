@@ -107,7 +107,7 @@ jobs:
           Remove-Item $pfx
         shell: pwsh
 
-      # Files carry the version: MediaDownloaderUltra-v0.1.6-windows.zip
+      # Files carry the version: MediaDownloaderUltra-v0.2.0-windows.zip
       - name: Read the version
         run: |
           $v = (python .github/scripts/release_tools.py version).Trim()
@@ -175,7 +175,7 @@ jobs:
       - name: Check the build and start the packaged program
         run: |
           dist=packaging/dist/MediaDownloaderUltra
-          for f in MediaDownloaderUltra mdu-cli _internal/extension/manifest.json; do
+          for f in MediaDownloaderUltra mdu-cli extension/manifest.json; do
             test -e "$dist/$f" || { echo "Missing from the build: $f"; exit 1; }
           done
           "$dist/mdu-cli" --help

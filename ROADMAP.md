@@ -39,8 +39,8 @@ file; earlier versions of this file are in git history.
 
 ## Where the project stands
 
-Released: 0.1.0 to 0.1.6. Work after 0.1.6 is on `unstable`, unreleased, in the open pull request to `main` (merged
-by the owner). What has shipped, and every finished task, is in `Changelog.md`; this file lists only what is still open.
+Released: 0.1.0 to 0.1.6. Version 0.2.0 is prepared on `unstable` (version bumped, changelog section written) and
+waits for the owner to merge the pull request to `main` and tag it. What has shipped, and every finished task, is in `Changelog.md`; this file lists only what is still open.
 
 ## Do next (in this order)
 

@@ -32,6 +32,12 @@ loosely: practical releases use date-based versions in the pattern
 
 ## Unreleased
 
+Nothing yet.
+
+---
+
+## 0.2.0 — 2027-01-01
+
 - **Docs:** `ROADMAP.md` is now the only planning document (open items, research notes, working agreement, per-platform last-verified table, and the verified audit follow-ups in section R); `docs/ROADMAP_BACKLOG.md`, `docs/RESEARCH_REMAINING.md` and `docs/DEVELOPMENT_HANDOFF.md` were folded into it and removed. `Changelog.md` stays the history file.
 - **Server token safety:** `serve` refuses a placeholder token (such as the one the sample compose file used to carry), warns about short or guessable tokens, and the sample compose file now leaves the token empty so a random one is made.
 - **Queue restore report:** after resuming a saved queue the app lists every entry it could not bring back (private, no link, damaged, already finished) and warns about restored items whose folder is missing; the same lines go to the log in headless mode.
