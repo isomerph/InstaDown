@@ -743,5 +743,33 @@ class StepperAsSpinBoxTests(unittest.TestCase):
         self.assertEqual(stepper.value(), 3)
 
 
+class ScheduleHoursSliderTests(unittest.TestCase):
+    def test_the_slider_follows_the_selected_rule_and_writes_its_times_back(self):
+        from ui.dialogs.dialogs_schedule import BandwidthScheduleDialog
+
+        d = BandwidthScheduleDialog(
+            [
+                {"start": "01:00", "end": "06:30", "limit_kbps": 100},
+                {"start": "22:00", "end": "06:00", "limit_kbps": 500},
+            ]
+        )
+        self.addCleanup(d.deleteLater)
+        self.assertFalse(d.hours_slider.isEnabled())
+        d.table.selectRow(0)
+        self.assertTrue(d.hours_slider.isEnabled())
+        self.assertEqual(d.hours_slider.range(), (4, 26))
+        d.hours_slider.setRange(8, 40)
+        self.assertEqual((d.table.item(0, 0).text(), d.table.item(0, 1).text()), ("02:00", "10:00"))
+        d.hours_slider.setRange(0, 96)
+        self.assertEqual(d.table.item(0, 1).text(), "23:59")
+        d.table.selectRow(1)  # 22:00-06:00 wraps midnight: the table is the way to edit it
+        self.assertFalse(d.hours_slider.isEnabled())
+        d.table.item(1, 0).setText("03:00")  # typing in the table moves the slider too
+        d.table.selectRow(0)
+        d.table.selectRow(1)
+        self.assertTrue(d.hours_slider.isEnabled())
+        self.assertEqual(d.hours_slider.range(), (12, 24))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- **Bandwidth schedule:** the selected rule gets a two-handle hours slider (quarter-hour steps) under the table; it follows the table, writes the times back, and stays out of the way for rules that wrap midnight.
 - **Steppers in settings:** parallel downloads, site limit, retries, fragment downloads and aria2c connections use the bouncing `-  n  +` stepper instead of a spin box (it takes the mouse wheel only when focused, ignores input when disabled, and can stand in for a spin box in code).
 - **One shape and spacing language (U17):** every margin and gap in the UI is now a step of the 4-point scale and every card and panel shares one corner radius (group boxes, tables, lists, banners, KPI and group headers used to differ); `tools/audit_shapes.py` lists anything off the scale and a test fails when a new one appears. Screenshot baselines refreshed.
 - **Link info:** the top of the dialog is now a file card: a kind tile, the title, and chips for length, channel, site, views, likes, date and the number of formats.
