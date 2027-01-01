@@ -31,7 +31,6 @@ from core.base import (
     tr,
 )
 from core.system import suppressed
-from core.theme.design_tokens import RAINBOW
 from ui.system.tools import run_in_background
 from ui.toolkit import kit as icons
 from ui.toolkit import kit as ui_kit
@@ -40,8 +39,22 @@ from ui.window.main_support import _muted
 from ui.window.settings_nav import SettingsCategories
 
 
+def theme_gradient(accent: str, shade: int) -> tuple[QColor, QColor]:
+    """Two colours for a card, both close to the theme's accent: the hue drifts a little further for each `shade`, and
+    the lightness is held low enough for white text to stay readable on light and dark themes alike."""
+    base = QColor(accent)
+    hue_, sat, light, _ = base.getHslF()
+    hue_ = max(hue_, 0.0)  # greys report -1 for the hue
+    sat = max(sat, 0.35) if sat > 0.08 else sat  # a grey theme stays grey
+    light = min(max(light, 0.32), 0.44)
+    drift = (10 + 5 * (shade % 4)) / 360.0
+    start = QColor.fromHslF((hue_ - drift / 2) % 1.0, sat, min(light + 0.04, 0.48))
+    end = QColor.fromHslF((hue_ + drift) % 1.0, sat, max(light - 0.06, 0.24))
+    return start, end
+
+
 class ToolCard(QGroupBox):
-    """A whole-card button in the prototype's style: a rainbow gradient that grows under the pointer, turns from a
+    """A whole-card button in the prototype's style: a gradient taken from the chosen theme that grows under the pointer, turns from a
     rounded card into a rounder one, and squeezes when pressed. Click, Enter or Space opens the tool; Tab reaches it
     and shows a focus ring. The icon, title and text are drawn by the card itself so they move with it."""
 
@@ -63,7 +76,7 @@ class ToolCard(QGroupBox):
         self._press = motion.Spring(self, 0.0, self.update, always=True)
 
     def set_content(self, icon_name: str, title: str, description: str, shade: int) -> None:
-        """What the card shows; `shade` picks its pair of rainbow colours so neighbours differ."""
+        """What the card shows; `shade` nudges its pair of theme colours so neighbours differ a little."""
         self._icon_name, self._title, self._description, self._shade = icon_name, title, description, shade
         self.update()
 
@@ -117,8 +130,9 @@ class ToolCard(QGroupBox):
         face = QRectF(self.rect()).adjusted(self.INSET, self.INSET, -self.INSET, -self.INSET)
         radius = max(8.0, min(50.0, 28.0 + hover * 18.0)) if motion.alive() else 28.0
         gradient = QLinearGradient(face.topLeft(), face.topRight())
-        gradient.setColorAt(0.0, QColor(RAINBOW[self._shade % len(RAINBOW)]))
-        gradient.setColorAt(1.0, QColor(RAINBOW[(self._shade + 3) % len(RAINBOW)]))
+        start, end = theme_gradient(palette["accent"], self._shade)
+        gradient.setColorAt(0.0, start)
+        gradient.setColorAt(1.0, end)
         painter.setPen(Qt.NoPen)
         painter.setBrush(gradient)
         painter.drawRoundedRect(face, radius, radius)

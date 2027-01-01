@@ -1,4 +1,4 @@
-"""Small flourishes for Lively motion: confetti, a drifting colour glow, a loading skeleton and a busy badge.
+"""Small flourishes for Lively motion: confetti, a drifting colour glow, and a busy badge.
 
 Every one of them does nothing (or shows a still picture) with Lively motion off, and none keeps a timer running
 while it is hidden or idle."""
@@ -10,7 +10,6 @@ from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QRadialGradient
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
-from core.theme.design_tokens import RAINBOW
 from ui.toolkit import motion
 from ui.toolkit.kit_base import color, pal, rounded, theme_signal
 from ui.toolkit.shape_spinner import ShapeSpinner
@@ -151,64 +150,6 @@ class DriftGlow:
             glow.setAlphaF(0.0)
             grad.setColorAt(1.0, glow)
             painter.fillRect(self._window.rect(), grad)
-
-
-class SkeletonShimmer(QWidget):
-    """Coloured placeholder bars (one rainbow colour each) with a light band sweeping across, and a row of rainbow
-    bars that bounce, shown where a list is still loading. Still with motion off."""
-
-    def __init__(self, rows: int = 3, parent: QWidget | None = None):
-        super().__init__(parent)
-        self._rows = rows
-        self._x = 0.0
-        self._timer = QTimer(self)
-        self._timer.setInterval(33)
-        self._timer.timeout.connect(self._tick)
-        self._t = 0.0
-        self.setMinimumHeight(rows * 22 + 48)
-        self.setAccessibleName("Loading")
-        theme_signal().connect(self.update)
-
-    def _sync(self) -> None:
-        want = motion.lively() and self.isVisible()
-        if want != self._timer.isActive():
-            self._timer.start() if want else self._timer.stop()
-
-    def showEvent(self, event) -> None:  # noqa: N802
-        super().showEvent(event)
-        self._sync()
-
-    def hideEvent(self, event) -> None:  # noqa: N802
-        super().hideEvent(event)
-        self._timer.stop()
-
-    def _tick(self) -> None:
-        self._x = (self._x + 0.02) % 1.4
-        self._t += 0.033
-        self.update()
-
-    def paintEvent(self, _event) -> None:  # noqa: N802
-        palette = pal()
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        band_x = (self._x - 0.2) * self.width()
-        for i in range(self._rows):
-            width = self.width() * (0.92 - 0.18 * (i % 3))
-            bar = QRectF(0, 4 + i * 22, width, 12)
-            path = rounded(bar, bar.height() / 2)
-            p.fillPath(path, color(RAINBOW[i % len(RAINBOW)], 0.26))
-            if motion.lively():
-                p.save()
-                p.setClipPath(path)
-                p.fillRect(QRectF(band_x, bar.top(), self.width() * 0.2, bar.height()), color(palette["fg"], 0.10))
-                p.restore()
-        base_y = self._rows * 22 + 40
-        for i, tint in enumerate(RAINBOW[:5]):
-            lift = max(0.0, math.sin(self._t * 6.0 - i * 0.7)) if motion.lively() else 0.0
-            height = 14 + 22 * lift
-            column = QRectF(i * 20, base_y - height, 14, height)
-            p.fillPath(rounded(column, column.width() / 2), color(tint))
-        p.end()
 
 
 class BusyBadge(QWidget):

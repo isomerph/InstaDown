@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QGroupBox
 
@@ -110,3 +111,17 @@ class PageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ToolCardThemeColourTests(unittest.TestCase):
+    def test_card_colours_stay_near_the_theme_accent_and_readable(self):
+        from ui.window.controllers.links import theme_gradient
+
+        for accent in ("#6750A4", "#1B6EF3", "#B3261E", "#2E7D32", "#808080"):
+            base_hue = QColor(accent).hslHueF()
+            for shade in range(8):
+                for colour in theme_gradient(accent, shade):
+                    self.assertLess(colour.lightnessF(), 0.5, (accent, shade))
+                    if QColor(accent).hslSaturationF() > 0.08:
+                        gap = abs(colour.hslHueF() - base_hue)
+                        self.assertLess(min(gap, 1 - gap), 0.1, (accent, shade))

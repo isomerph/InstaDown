@@ -514,22 +514,18 @@ class ExtrasTests(unittest.TestCase):
         motion.set_lively(False)
         self.assertFalse(glow._timer.isActive())
 
-    def test_skeleton_and_badge_paint(self):
+    def test_badge_paints(self):
         from PySide6.QtWidgets import QWidget
 
-        from ui.toolkit.lively_extras import BusyBadge, SkeletonShimmer
+        from ui.toolkit.lively_extras import BusyBadge
 
         host = QWidget()
         host.resize(400, 200)
         host.show()
         self.addCleanup(host.deleteLater)
-        skeleton = SkeletonShimmer(3, host)
-        skeleton.resize(300, 70)
-        skeleton.show()
         badge = BusyBadge(host)
         for lively in (False, True):
             motion.set_lively(lively)
-            self.assertFalse(skeleton.grab().isNull())
             badge.show_busy("Checking for updates...")
             self.assertFalse(badge.grab().isNull())
             self.assertTrue(badge.isVisible())
@@ -702,11 +698,9 @@ class SupportedSitesLoaderTests(unittest.TestCase):
             dlg = SupportedSitesDialog()
         self.addCleanup(dlg.deleteLater)
         dlg.show()
-        self.assertTrue(dlg.skeleton.isVisible())
         self.assertTrue(dlg.busy_spinner.isVisible())
         self.assertFalse(dlg.list_widget.isVisible())
         dlg._on_extractors_loaded([])
-        self.assertTrue(dlg.skeleton.isHidden())
         self.assertTrue(dlg.busy_spinner.isHidden())
         self.assertTrue(dlg.list_widget.isVisible())
 
