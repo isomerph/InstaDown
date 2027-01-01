@@ -1,4 +1,5 @@
 import os
+import sys
 import unittest
 
 import _testkit  # noqa: F401
@@ -805,7 +806,9 @@ class ButtonFocusAndShapeTests(unittest.TestCase):
         for b in (push, tool):
             self.addCleanup(b.deleteLater)
             b.ensurePolished()
-        self.assertLessEqual(abs(push.sizeHint().height() - tool.sizeHint().height()), 1)
+        # macOS lays text out a little differently (its font metrics), so allow a few pixels there
+        allowed = 4 if sys.platform == "darwin" else 1
+        self.assertLessEqual(abs(push.sizeHint().height() - tool.sizeHint().height()), allowed)
 
 
 class SharedSpringClockTests(unittest.TestCase):
