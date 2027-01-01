@@ -89,7 +89,7 @@ class StorageCleanupDialog(QDialog):
         self.summary_label.setProperty("role", "muted")
         layout.addWidget(self.summary_label)
 
-        layout.addSpacing(10)
+        layout.addSpacing(8)
 
         # ---- 1. Open folder ---------------------------------------
         open_btn = QPushButton(tr("Open folder", "Dialogs"))

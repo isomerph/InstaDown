@@ -127,7 +127,7 @@ class QueueController:
         page.setObjectName("pageRoot")
         scroll.setWidget(page)
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
         layout.addWidget(self._w._page_header(title))
         return scroll, layout

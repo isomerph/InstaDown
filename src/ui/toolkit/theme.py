@@ -224,7 +224,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     }}
 
     QFrame[banner="true"] {{
-        border-radius: {rm}px;
+        border-radius: {rl}px;
     }}
     {level_rules("banner")}
     QFrame[toast="true"] {{
@@ -307,7 +307,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     QGroupBox {{
         background: {t["surface_container"]};
         border: none;
-        border-radius: {rx}px;
+        border-radius: {rl}px;
         margin-top: 30px;
         padding: 16px 14px 14px 14px;
         font-weight: 600;
@@ -606,7 +606,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         alternate-background-color: {t["surface"]};
         color: {t["fg"]};
         border: 1px solid {soft};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
         outline: none;
     }}
     QTreeWidget:focus, QTreeView:focus, QListWidget:focus, QListView:focus {{
@@ -759,7 +759,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     #logBox {{
         background: {t["surface_container_low"]};
         border: 1px solid {soft};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
         font-family: {mono};
     }}
 
@@ -823,7 +823,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     #settingsNavigation {{
         background: {t["surface"]};
         border: 1px solid {t["border"]};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
         outline: none;
     }}
     #settingsNavigation::item {{
@@ -938,7 +938,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     QFrame[groupHeader="true"] {{
         background: {t["secondary_container"]};
         border: 1px solid {t["border"]};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
     }}
     QFrame[groupHeader="true"] QLabel {{
         color: {t["on_secondary_container"]};
@@ -1021,7 +1021,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     QFrame[kpiCard="true"] {{
         background: {t["surface"]};
         border: 1px solid {t["border"]};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
     }}
     QFrame[kpiCard="true"] QLabel[role="header"] {{
         font-size: 22pt;

@@ -472,7 +472,7 @@ class Card(QFrame):
             self.setCursor(Qt.PointingHandCursor)
             self.setFocusPolicy(Qt.StrongFocus)
         self.body = QVBoxLayout(self)
-        self.body.setContentsMargins(16, 14, 16, 14)
+        self.body.setContentsMargins(16, 12, 16, 12)
         self.body.setSpacing(8)
 
     def set_selected(self, selected: bool) -> None:
@@ -558,7 +558,7 @@ class EmptyState(QWidget):
             self.action_button = IconPushButton(action_text, variant="accent")
             if on_action is not None:
                 self.action_button.clicked.connect(lambda _c=False: on_action())
-            layout.addSpacing(6)
+            layout.addSpacing(4)
             layout.addWidget(self.action_button, 0, Qt.AlignCenter)
 
         self._tint()
@@ -602,8 +602,8 @@ class _Message(QFrame):
         self.setFrameShape(QFrame.NoFrame)
 
         row = QHBoxLayout(self)
-        row.setContentsMargins(14, 10, 8, 10)
-        row.setSpacing(10)
+        row.setContentsMargins(12, 8, 8, 8)
+        row.setSpacing(8)
 
         self.icon_label = QLabel()
         row.addWidget(self.icon_label, 0, Qt.AlignTop)
@@ -792,7 +792,7 @@ class FinishedToast(Toast):
         self.detail_label.setWordWrap(True)
         column.addWidget(self.detail_label)
         self._buttons = QHBoxLayout()
-        self._buttons.setContentsMargins(0, 6, 0, 0)
+        self._buttons.setContentsMargins(0, 4, 0, 0)
         self._buttons.setSpacing(8)
         if self.action_button is not None:
             self._row.removeWidget(self.action_button)

@@ -131,7 +131,7 @@ class FirstRunWizard(QDialog):
         )
         hero.addLayout(words, 1)
         layout.addLayout(hero)
-        layout.addSpacing(6)
+        layout.addSpacing(4)
 
         card = Card()
         heading = QLabel(tr("Where should downloads go?", "Onboarding"))
@@ -209,7 +209,7 @@ class FirstRunWizard(QDialog):
         layout = QVBoxLayout(page)
         layout.setSpacing(12)
         top = QHBoxLayout()
-        top.setSpacing(14)
+        top.setSpacing(12)
         top.addWidget(CheckBadge(64), 0, Qt.AlignmentFlag.AlignTop)
         words = QVBoxLayout()
         words.setSpacing(2)
@@ -468,11 +468,11 @@ class WhatsNewDialog(QDialog):
         self.setStyleSheet(onboarding_qss(pal()))
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 24, 24, 16)
+        layout.setSpacing(12)
 
         top = QHBoxLayout()
-        top.setSpacing(14)
+        top.setSpacing(12)
         top.addWidget(BrandTile(56), 0, Qt.AlignmentFlag.AlignTop)
         words = QVBoxLayout()
         words.setSpacing(4)
@@ -499,7 +499,7 @@ class WhatsNewDialog(QDialog):
         for raw_item in items:
             item, key = split_setting_link(raw_item)
             card = Card()
-            card.body.setContentsMargins(14, 10, 14, 10)
+            card.body.setContentsMargins(12, 8, 12, 8)
             card.body.addWidget(feature_row(item, "", "\u2605", note_icon(item)))
             if key and setting_category(key):
                 link = QPushButton(tr("Open the setting", "Onboarding"))

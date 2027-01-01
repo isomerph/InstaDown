@@ -270,8 +270,8 @@ class PagesController:
         central = QWidget()
         self._w.setCentralWidget(central)
         root = QHBoxLayout(central)
-        root.setContentsMargins(10, 10, 0, 10)  # the rail is a rounded card with room round it
-        root.setSpacing(6)
+        root.setContentsMargins(8, 8, 0, 8)  # the rail is a rounded card with room round it
+        root.setSpacing(4)
 
         root.addWidget(self._w._build_sidebar())
 
@@ -313,7 +313,7 @@ class PagesController:
         sidebar.setObjectName("sidebar")
         self._w._sidebar = sidebar
         v = QVBoxLayout(sidebar)
-        v.setContentsMargins(10, 16, 10, 12)
+        v.setContentsMargins(8, 16, 8, 12)
         v.setSpacing(4)
 
         # The collapse button sits above the brand name; collapsed, the rail shows only icons.
@@ -337,7 +337,7 @@ class PagesController:
         self._w._nav_brand.setProperty("role", "title")
         self._w._nav_brand.setWordWrap(True)
         v.addWidget(self._w._nav_brand)
-        v.addSpacing(10)
+        v.addSpacing(8)
 
         self._w.nav_list = NavRailList()
         self._w.nav_list.setObjectName("navList")
@@ -499,7 +499,7 @@ class PagesController:
         bar.setFixedHeight(max(58, self._w.fontMetrics().height() + 34))
 
         layout = QHBoxLayout(bar)
-        layout.setContentsMargins(16, 6, 16, 6)
+        layout.setContentsMargins(16, 4, 16, 4)
         layout.setSpacing(8)
 
         self._w.topbar_context_label = QLabel("")
@@ -607,7 +607,7 @@ class PagesController:
         scroll.setWidget(inner)
 
         layout = QVBoxLayout(inner)
-        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
         # Phase 6: dynamic banner host. Missing-tool, network-failure,
@@ -618,7 +618,7 @@ class PagesController:
         self._w._banner_host_widget = QWidget()
         self._w._banner_host = QVBoxLayout(self._w._banner_host_widget)
         self._w._banner_host.setContentsMargins(0, 0, 0, 0)
-        self._w._banner_host.setSpacing(6)
+        self._w._banner_host.setSpacing(4)
         layout.addWidget(self._w._banner_host_widget)
 
         # What is running right now, with a way to the Downloads page; hidden when nothing is.
@@ -749,8 +749,8 @@ class PagesController:
         sticky = QFrame()
         sticky.setObjectName("downloadStickyBar")
         sticky_layout = QHBoxLayout(sticky)
-        sticky_layout.setContentsMargins(18, 10, 18, 10)
-        sticky_layout.setSpacing(10)
+        sticky_layout.setContentsMargins(16, 8, 16, 8)
+        sticky_layout.setSpacing(8)
 
         self._w.private_mode_check = QCheckBox(tr("Private download", "MainWindow"))
         self._w.private_mode_check.setToolTip(

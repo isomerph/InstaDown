@@ -66,7 +66,7 @@ class LinkInfoDialog(QDialog):
         self._rows = build_technical_format_rows(result.get("formats") or [])
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 18, 18, 14)
+        layout.setContentsMargins(16, 16, 16, 12)
         layout.setSpacing(12)
 
         self._build_header(layout)
@@ -91,7 +91,7 @@ class LinkInfoDialog(QDialog):
         card = Card()
         card.setObjectName("linkInfoCard")
         row = QHBoxLayout()
-        row.setSpacing(14)
+        row.setSpacing(12)
         card.body.addLayout(row)
 
         only_audio = bool(self._rows) and all(r["type"] == "audio" for r in self._rows)
@@ -101,7 +101,7 @@ class LinkInfoDialog(QDialog):
         row.addWidget(tile, 0, Qt.AlignmentFlag.AlignTop)
 
         column = QVBoxLayout()
-        column.setSpacing(6)
+        column.setSpacing(4)
         row.addLayout(column, 1)
 
         title = QLabel(info.get("title") or self.url)
@@ -133,7 +133,7 @@ class LinkInfoDialog(QDialog):
             label = tr("{n} format", "LinkInfoDialog") if len(self._rows) == 1 else tr("{n} formats", "LinkInfoDialog")
             facts.append((label.format(n=len(self._rows)), "ok"))
         chips = QHBoxLayout()
-        chips.setSpacing(6)
+        chips.setSpacing(4)
         self.fact_chips = []
         for text, kind in facts:
             chip = Chip(text, kind)

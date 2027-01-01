@@ -170,7 +170,7 @@ class LinksController:
         page = QWidget()
         scroll.setWidget(page)
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(16)
 
         layout.addWidget(
@@ -326,7 +326,7 @@ class LinksController:
         section.setFrameShape(QFrame.NoFrame)
         section_layout = QVBoxLayout(section)
         section_layout.setContentsMargins(0, 0, 0, 0)
-        section_layout.setSpacing(10)
+        section_layout.setSpacing(8)
 
         header = QLabel(title)
         header.setProperty("role", "title")
@@ -636,7 +636,7 @@ class LinksController:
         root = QWidget()
         root.setObjectName("pageRoot")
         outer = QVBoxLayout(root)
-        outer.setContentsMargins(18, 18, 18, 18)
+        outer.setContentsMargins(16, 16, 16, 16)
         outer.setSpacing(12)
 
         self._w.settings_search_edit = QLineEdit()

@@ -322,8 +322,8 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
             if media_only:
                 self._media_only_pages.append(page)
             grid = QGridLayout(page)
-            grid.setHorizontalSpacing(10)
-            grid.setVerticalSpacing(6)
+            grid.setHorizontalSpacing(8)
+            grid.setVerticalSpacing(4)
             grid_host.addTab(page, name)
             row = 0
             return grid

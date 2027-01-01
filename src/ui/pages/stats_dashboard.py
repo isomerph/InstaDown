@@ -110,8 +110,8 @@ class StatisticsDashboard(QDialog):
         self._selected_days: int | None = 30
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 14, 18, 14)
-        outer.setSpacing(10)
+        outer.setContentsMargins(16, 12, 16, 12)
+        outer.setSpacing(8)
 
         outer.addWidget(self._build_header())
         outer.addWidget(self._build_range_row(), 0)
@@ -124,7 +124,7 @@ class StatisticsDashboard(QDialog):
         scroll.setWidget(body)
         self._body_layout = QVBoxLayout(body)
         self._body_layout.setContentsMargins(0, 4, 0, 4)
-        self._body_layout.setSpacing(14)
+        self._body_layout.setSpacing(12)
 
         self._build_kpi_row()
         self._build_downloads_over_time_section()
@@ -179,7 +179,7 @@ class StatisticsDashboard(QDialog):
         host = QWidget()
         layout = QHBoxLayout(host)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(4)
         layout.addWidget(QLabel(tr("Range:", "StatsDashboard")))
 
         self._range_group = QButtonGroup(self)
@@ -247,7 +247,7 @@ class StatisticsDashboard(QDialog):
             )
         )
         row = QHBoxLayout()
-        row.setSpacing(18)
+        row.setSpacing(16)
 
         left_col = QVBoxLayout()
         left_col.addWidget(_muted(tr("Top websites by downloads", "StatsDashboard")))
@@ -956,10 +956,10 @@ class HorizontalBarList(QWidget):
             bar_y = y + (self.ROW_HEIGHT - bar_height) // 2
             painter.setPen(Qt.NoPen)
             painter.setBrush(track_color)
-            painter.drawRoundedRect(bar_left, bar_y, bar_width, bar_height, 6, 6)
+            painter.drawRoundedRect(bar_left, bar_y, bar_width, bar_height, bar_height / 2, bar_height / 2)
             fill_width = max(1, int((value / max_val) * bar_width))
             painter.setBrush(bar_color)
-            painter.drawRoundedRect(bar_left, bar_y, fill_width, bar_height, 6, 6)
+            painter.drawRoundedRect(bar_left, bar_y, fill_width, bar_height, bar_height / 2, bar_height / 2)
 
             # Value
             painter.setPen(muted)

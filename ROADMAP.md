@@ -246,15 +246,12 @@ no setting that is ambiguous between global default and one download, no removed
 - **Was:** Q15.
 
 ### U17. Redesign: one shape and spacing language
-- **Status:** planned · **Priority:** soon · **Tags:** (owner)
-- **Goal:** every surface uses the same few corner radii and the same gaps, so the window looks even, as in the Prism
-  download manager (one radius for cards and panels, one smaller radius for controls, one gap between neighbours).
-  Inspiration only: nothing is copied from Prism.
-- **Plan:** (1) an audit script lists every radius, margin and spacing value used in `ui/` against `design_tokens.py`
-  (`RADIUS`, `SPACE`); (2) reduce them to three card radii (`sm`, `md`, `xl`) and the 4-point gap scale, with one
-  helper per use (`card_margins()`, `row_gap()`) instead of literals; (3) a test fails when a new literal radius or gap
-  appears outside the tokens (like the existing colour-literal test); (4) refresh the 30 screenshot baselines once.
-- **Done when:** the audit lists no literal outside `design_tokens.py`, and the owner agrees on screen at 100% and 150%.
+- **Status:** built and tested; waiting for the owner's look · **Priority:** soon · **Tags:** (owner)
+- **Done:** margins and gaps in `ui/` are on the 4-point scale; cards and panels share one radius (`RADIUS["lg"]`),
+  controls another (`RADIUS["md"]`), the sidebar and big tiles the large one; fixed-size pieces use `QSS_PILL`
+  (`dot`, `badge`, `label`); `tools/audit_shapes.py` lists offenders and `tests/test_design_scale.py` fails on a new one.
+- **Open:** the owner agrees on screen at 100% and 150% (Windows). Padding values inside the theme style sheet are
+  not audited yet.
 
 ### U18. Redesign: springy, shape-morphing controls
 - **Status:** planned · **Priority:** soon · **Tags:** (owner)

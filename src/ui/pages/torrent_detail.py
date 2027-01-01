@@ -117,7 +117,7 @@ class TorrentDetailMixin:
         )
         for title, rows in groups:
             column = QVBoxLayout()
-            column.setSpacing(6)
+            column.setSpacing(4)
             heading = QLabel(title)
             heading.setProperty("role", "section")
             heading.setStyleSheet("font-weight: 600;")
@@ -125,8 +125,8 @@ class TorrentDetailMixin:
             form = QFormLayout()
             form.setLabelAlignment(Qt.AlignRight | Qt.AlignTop)
             form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
-            form.setHorizontalSpacing(14)
-            form.setVerticalSpacing(6)
+            form.setHorizontalSpacing(12)
+            form.setVerticalSpacing(4)
             for key, label in rows:
                 value = QLabel("")
                 value.setTextFormat(Qt.PlainText)  # a torrent's name and comment come from strangers

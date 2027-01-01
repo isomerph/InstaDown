@@ -55,7 +55,7 @@ class _ThumbnailEmbedChoiceDialog(QDialog):
         self.setMinimumWidth(520)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 16)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
         header = QLabel(tr("Thumbnail embedding not supported for this format", "MainWindow"))
@@ -139,7 +139,7 @@ class _ThumbnailEmbedChoiceDialog(QDialog):
 
         self.remember_check = QCheckBox(tr("Remember my choice for future downloads", "MainWindow"))
         self.remember_check.setChecked(False)
-        layout.addSpacing(6)
+        layout.addSpacing(4)
         layout.addWidget(self.remember_check)
 
         buttons = QDialogButtonBox(

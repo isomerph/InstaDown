@@ -90,8 +90,8 @@ class LinkCard(QFrame):
         self.setFocusPolicy(Qt.StrongFocus)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(14)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(12)
 
         self.thumbnail = QLabel()
         self.thumbnail.setFixedSize(self.THUMB_WIDTH, self.THUMB_HEIGHT)
@@ -118,7 +118,7 @@ class LinkCard(QFrame):
 
         chips = QHBoxLayout()
         chips.setContentsMargins(0, 0, 0, 0)
-        chips.setSpacing(6)
+        chips.setSpacing(4)
         self.type_label = QLabel("")  # what the link is: Video, Playlist or File
         self.type_label.setTextFormat(Qt.PlainText)
         self.type_label.setProperty("role", "chip")

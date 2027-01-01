@@ -38,6 +38,10 @@ QSS_PILL: dict[str, int] = {
     "chip": 8,
     "tab": 14,
     "nav": 16,
+    # Fixed-size pieces where the radius is half the size: a 12 px status dot, a 26 px number badge, a small label chip.
+    "dot": 6,
+    "badge": 13,
+    "label": 10,
 }
 
 

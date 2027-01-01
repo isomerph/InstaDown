@@ -195,7 +195,7 @@ class SkeletonShimmer(QWidget):
         for i in range(self._rows):
             width = self.width() * (0.92 - 0.18 * (i % 3))
             bar = QRectF(0, 4 + i * 22, width, 12)
-            path = rounded(bar, 6)
+            path = rounded(bar, bar.height() / 2)
             p.fillPath(path, color(RAINBOW[i % len(RAINBOW)], 0.26))
             if motion.lively():
                 p.save()
@@ -206,7 +206,8 @@ class SkeletonShimmer(QWidget):
         for i, tint in enumerate(RAINBOW[:5]):
             lift = max(0.0, math.sin(self._t * 6.0 - i * 0.7)) if motion.lively() else 0.0
             height = 14 + 22 * lift
-            p.fillPath(rounded(QRectF(i * 20, base_y - height, 14, height), 7), color(tint))
+            column = QRectF(i * 20, base_y - height, 14, height)
+            p.fillPath(rounded(column, column.width() / 2), color(tint))
         p.end()
 
 
@@ -219,7 +220,7 @@ class BusyBadge(QWidget):
         self.setObjectName("busyBadge")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(12, 6, 16, 6)
+        lay.setContentsMargins(12, 4, 16, 4)
         lay.setSpacing(8)
         self.spinner = ShapeSpinner(20)
         self.label = QLabel("")

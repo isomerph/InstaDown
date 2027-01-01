@@ -220,7 +220,7 @@ class QueueItemCard(QFrame):
         self._open_spring = motion.Spring(self, 0.0, self.update)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 8, 8, 8)
+        layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(12)
 
         # -- Thumbnail ------------------------------------------------
@@ -625,7 +625,7 @@ class QueueGroupHeader(QFrame):
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 8, 8, 8)
-        layout.setSpacing(10)
+        layout.setSpacing(8)
 
         # Store the icon label and name so a theme change can re-render
         # it. The pixmap is a rendered PNG-like raster - switching to a

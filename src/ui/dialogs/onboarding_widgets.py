@@ -6,6 +6,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QLinearGradient, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from core.theme.design_tokens import QSS_PILL, RADIUS
 from ui.toolkit.kit_base import color, pal, rounded
 
 
@@ -121,7 +122,7 @@ class Card(QFrame):
         super().__init__(parent)
         self.setProperty("onboardingCard", True)
         self.body = QVBoxLayout(self)
-        self.body.setContentsMargins(16, 14, 16, 14)
+        self.body.setContentsMargins(16, 12, 16, 12)
         self.body.setSpacing(8)
 
 
@@ -171,18 +172,18 @@ def onboarding_qss(t: dict) -> str:
     QFrame[onboardingCard="true"] {{
         background: {t["surface"]};
         border: 1px solid {t["border"]};
-        border-radius: 14px;
+        border-radius: {RADIUS["lg"]}px;
     }}
     QLabel[onboardingBadge="true"] {{
         background: {t["secondary_container"]};
         color: {t["on_secondary_container"]};
-        border-radius: 13px;
+        border-radius: {QSS_PILL["badge"]}px;
         font-weight: 700;
     }}
     QLabel[onboardingChip="accent"] {{
         background: {t["secondary_container"]};
         color: {t["on_secondary_container"]};
-        border-radius: 10px;
+        border-radius: {QSS_PILL["label"]}px;
         padding: 2px 10px;
         font-weight: 600;
     }}
@@ -190,14 +191,14 @@ def onboarding_qss(t: dict) -> str:
         background: {t["surface"]};
         color: {t["success"]};
         border: 1px solid {t["success"]};
-        border-radius: 10px;
+        border-radius: {QSS_PILL["label"]}px;
         padding: 2px 10px;
     }}
     QLabel[onboardingChip="warn"] {{
         background: {t["surface"]};
         color: {t["warning"]};
         border: 1px solid {t["warning"]};
-        border-radius: 10px;
+        border-radius: {QSS_PILL["label"]}px;
         padding: 2px 10px;
     }}
     QLabel[role="hero"] {{

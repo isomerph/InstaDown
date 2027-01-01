@@ -8,6 +8,7 @@ from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QWidget
 
 from core.base import tr
+from core.theme.design_tokens import RADIUS
 from ui.toolkit.kit_base import color, pal, rounded, theme_signal
 
 
@@ -21,8 +22,8 @@ class UpdateBanner(QWidget):
         super().__init__(parent)
         self.setObjectName("updateBanner")
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(18, 8, 10, 8)
-        lay.setSpacing(10)
+        lay.setContentsMargins(16, 8, 8, 8)
+        lay.setSpacing(8)
         self.label = QLabel("")
         self.label.setObjectName("updateBannerText")
         lay.addWidget(self.label, 1)
@@ -109,6 +110,6 @@ class UpdateBanner(QWidget):
         palette = pal()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        shape = rounded(QRectF(self.rect()).adjusted(10, 4, -10, -4), 18)
+        shape = rounded(QRectF(self.rect()).adjusted(8, 4, -8, -4), RADIUS["lg"])
         p.fillPath(shape, color(palette["primary_container"]))
         p.end()

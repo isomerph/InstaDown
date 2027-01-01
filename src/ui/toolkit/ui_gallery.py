@@ -34,7 +34,7 @@ from ui.toolkit import kit as ui_kit
 def _section(title: str, *widgets) -> QGroupBox:
     box = QGroupBox(title)
     layout = QHBoxLayout(box)
-    layout.setSpacing(10)
+    layout.setSpacing(8)
     for widget in widgets:
         layout.addWidget(widget)
     layout.addStretch(1)
@@ -58,7 +58,7 @@ class Gallery(QMainWindow):
         scroll.setWidget(page)
         root = QVBoxLayout(page)
         root.setContentsMargins(24, 24, 24, 24)
-        root.setSpacing(14)
+        root.setSpacing(12)
 
         root.addWidget(ui_kit.page_header("Design system", "Tokens, controls and components"))
 

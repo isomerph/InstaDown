@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- **One shape and spacing language (U17):** every margin and gap in the UI is now a step of the 4-point scale and every card and panel shares one corner radius (group boxes, tables, lists, banners, KPI and group headers used to differ); `tools/audit_shapes.py` lists anything off the scale and a test fails when a new one appears. Screenshot baselines refreshed.
 - **Link info:** the top of the dialog is now a file card: a kind tile, the title, and chips for length, channel, site, views, likes, date and the number of formats.
 - **Finished card:** it also shows how long the download took.
 - **Finished downloads:** the popup is now a card with a ring that draws its tick, the name, size and average speed, and "Open folder" / "Open" buttons (U22, first half).

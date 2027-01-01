@@ -34,6 +34,7 @@ from core.base import (
     save_ignored_urls,
     tr,
 )
+from core.theme.design_tokens import QSS_PILL
 from core.utils import (
     format_size,
     normalize_url,
@@ -549,7 +550,7 @@ class DialogsController:
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor("#202124"))
         badge = QRect(38, 0, 26, 22)
-        painter.drawRoundedRect(badge, 10, 10)
+        painter.drawRoundedRect(badge, QSS_PILL["label"], QSS_PILL["label"])
         painter.setPen(QColor("white"))
         painter.setFont(QFont("Segoe UI", 9, QFont.Bold))
         painter.drawText(badge, Qt.AlignCenter, str(min(tracked, 99)))
