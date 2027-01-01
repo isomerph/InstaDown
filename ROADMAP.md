@@ -284,13 +284,11 @@ no setting that is ambiguous between global default and one download, no removed
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
   both honoured.
 
-### U22. Redesign: dialog and popup cards
-- **Status:** finished popup done (ring with a tick, name, size and average speed, Open folder, Open); the add-link and
-  link-info dialog card is open · **Priority:** later
-- **Goal:** the same card look for the add-link and link-info dialog (a file card with the name, size, type and host as
-  chips, a free-space line, the save folder with a Remember checkbox per category).
-- **Plan:** build on `onboarding_widgets.py` (Card, Chip, BrandTile, CheckBadge). **Decided:** the finished popup stays a
-  toast (not a window) with a richer card, so it does not look copied from Prism.
+### U22. Redesign: add-link dialog card
+- **Status:** the link-info dialog and the finished popup are done; the add-link dialog card is open · **Priority:** later
+- **Goal:** the same card look for the add-link dialog: a file card with the name, size, type and host as chips, a
+  free-space line, and the save folder with a Remember checkbox per category.
+- **Plan:** build on `onboarding_widgets.py` (Card, Chip) as `link_info_dialog.py` now does.
 
 ### U23. Redesign: order and proof
 - **Status:** planned · **Priority:** later

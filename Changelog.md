@@ -112,6 +112,7 @@ loosely: practical releases use date-based versions in the pattern
 - **Release tooling:** `tools/binary_inventory.py` records and checks the version, SHA-256, source and licence of the bundled FFmpeg, FFprobe, aria2c and Deno.
 
 ### Changed
+- **Link info:** the top of the dialog is now a file card: a kind tile, the title, and chips for length, channel, site, views, likes, date and the number of formats.
 - **Finished card:** it also shows how long the download took.
 - **Finished downloads:** the popup is now a card with a ring that draws its tick, the name, size and average speed, and "Open folder" / "Open" buttons (U22, first half).
 - **Status bar:** a "Scheduled" chip shows while the queue has a scheduled start or bandwidth schedules are set, with a tooltip saying what is on (U21).

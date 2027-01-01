@@ -68,6 +68,26 @@ class OnboardingLookTests(unittest.TestCase):
         self.assertEqual(seen, ["auto_clean_stale_partials"])
         self.assertEqual(d.chosen_setting, "auto_clean_stale_partials")
 
+    def test_link_info_header_is_a_file_card_with_fact_chips(self):
+        from ui.dialogs.link_info_dialog import LinkInfoDialog
+
+        result = {
+            "info": {"title": "Demo", "duration": 754, "uploader": "Channel", "view_count": 1200},
+            "website": "Example",
+            "video_id": "abc",
+            "formats": [{"format_id": "18", "ext": "mp4", "vcodec": "avc1", "acodec": "mp4a", "height": 360}],
+        }
+        d = LinkInfoDialog("https://example.com/v", result)
+        self.addCleanup(d.deleteLater)
+        texts = [c.text() for c in d.fact_chips]
+        self.assertIn("12:34", texts)
+        self.assertIn("Channel", texts)
+        self.assertIn("1 format", texts)
+        self.assertIsNotNone(d.findChild(type(d), "linkInfoCard") or d.findChild(object, "linkInfoCard"))
+        empty = LinkInfoDialog("https://example.com/x", {})
+        self.addCleanup(empty.deleteLater)
+        self.assertEqual(empty.fact_chips, [])
+
 
 if __name__ == "__main__":
     unittest.main()
