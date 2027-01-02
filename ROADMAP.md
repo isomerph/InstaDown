@@ -49,8 +49,7 @@ waits for the owner to merge the pull request to `main` and tag it. What has shi
    (small, high-value gaps found by the competitor audit of 2026-12-25), then **F42** and **F43** (per-site request
    rules; a bot check rests one site), found by the audit of 2027-01-02.
 3. **U17 to U23** the visual redesign (shape language, springy controls, update banner, What's new, state colours, popups), then **U3 to U8**, in order, alongside the above (an immediate security exposure is never held back for the UI).
-4. the rest of **F36** and **F37**, then **F4** (with **F47**) once the owner has store accounts; **F44** to **F46** and
-   **U24** after that.
+4. the rest of **F36** and **F37**, then **F4** (with **F47**) once the owner has store accounts; **F44** to **F46** after that.
 5. **E7 to E18** engineering hardening, one small step at a time, never mixed with a feature.
 
 ---
@@ -280,13 +279,6 @@ no setting that is ambiguous between global default and one download, no removed
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
   both honoured.
 
-### U24. Status bar: the speed limit in view
-- **Status:** planned · **Priority:** later
-- **Goal:** while a speed limit is on, the status bar shows it as a chip you can click to turn it off or on; an option
-  starts the app with the limit off.
-- **Was:** competitor audit 2027-01-02 (Prism 1.4.4: "highlight the speed limit in the status bar and optionally start
-  with it off").
-
 ### U23. Redesign: order and proof
 - **Status:** planned · **Priority:** later
 - **Goal:** do U17 first (it changes every screen once), then U18 (shared controls), then the rest. After each step: screenshots at both themes and the three materials, the
@@ -458,7 +450,8 @@ no setting that is ambiguous between global default and one download, no removed
 - **Status:** planned · **Priority:** soon
 - **Goal:** when a site answers one download with a bot check or a "too many requests" page, that host rests for a
   while (a visible "resting" state with a countdown and a Resume now button) and the rest of the queue keeps going.
-  Today each download retries on its own (`core/downloads/workers.py`, `direct_download.py`).
+  Today the direct engine already slows a host after a 429 or 503 (`HOST_LIMITER` in `core/utils.py`), but yt-dlp
+  downloads retry on their own and the user sees no "resting" state.
 - **Rules:** the rest is per host and never longer than the user's limit; it ends early on a success; nothing is
   tried to get around the check (no captcha solving, no changed fingerprint).
 - **Was:** competitor audit 2027-01-02 (Mister Download Manager issue "A site's bot check refusing one download should
