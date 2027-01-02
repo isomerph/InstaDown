@@ -8,8 +8,8 @@ on Linux. (Docker users: see `docker-compose.yml` instead.)
 Install [uv](https://docs.astral.sh/uv/) first (`curl -LsSf https://astral.sh/uv/install.sh | sh`). The full source setup is in [RUN_FROM_SOURCE.md](RUN_FROM_SOURCE.md).
 
 ```
-git clone https://github.com/isomerph/Media-Downloader /opt/media-downloader
-cd /opt/media-downloader
+git clone https://github.com/isomerph/InstaDown /opt/instadown
+cd /opt/instadown
 uv sync --python 3.13 --no-default-groups --only-group server   # the server needs no Qt
 ```
 

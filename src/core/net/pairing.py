@@ -227,7 +227,7 @@ def make_self_signed_certificate(
     except ImportError as error:
         raise RuntimeError("Creating a certificate needs the 'cryptography' package") from error
     key = ec.generate_private_key(ec.SECP256R1())
-    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Media Downloader Ultra")])
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "InstaDown")])
     alt: list = []
     for name in dict.fromkeys(n for n in names if n):
         try:

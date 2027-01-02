@@ -1,13 +1,13 @@
 # Run from source
 
-A complete walk-through for running Media Downloader Ultra straight from its source code on **Windows, macOS or
+A complete walk-through for running InstaDown straight from its source code on **Windows, macOS or
 Linux**: what to install, how to clone, how the dependencies are set up with [uv](https://docs.astral.sh/uv/), how to
 start the app and how to fix the usual problems. No Python knowledge is needed.
 
 > **Short version**
 > ```bash
-> git clone https://github.com/isomerph/Media-Downloader.git
-> cd Media-Downloader
+> git clone https://github.com/isomerph/InstaDown.git
+> cd InstaDown
 > uv sync --python 3.13
 > uv run python src/ui/main.py
 > ```
@@ -66,8 +66,8 @@ extra `lib…` packages are the system libraries Qt needs to open a window; the 
 ## 3. Get the code
 
 ```bash
-git clone https://github.com/isomerph/Media-Downloader.git
-cd Media-Downloader
+git clone https://github.com/isomerph/InstaDown.git
+cd InstaDown
 ```
 
 Without git: on the GitHub page choose **Code → Download ZIP**, unzip it and open a terminal in that folder.

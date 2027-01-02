@@ -31,7 +31,7 @@ from urllib.parse import parse_qs, urlparse
 # api_server - Local REST API (Qt-free).
 # ============================================================================
 
-LOG = logging.getLogger("MediaDownloader")
+LOG = logging.getLogger("InstaDown")
 MAX_BODY = 1024 * 1024
 MAX_URLS = 200
 FINISHED_STATUSES = frozenset({"Done", "Failed", "Canceled"})
@@ -557,7 +557,7 @@ class ApiService:
                 payload["retry_after"] = max(1, math.ceil(exc.retry_after))
             return exc.status, payload
         except ConnectionAbortedError:  # core.net.gui_call.Closing
-            return 503, {"error": "Media Downloader is closing"}
+            return 503, {"error": "InstaDown is closing"}
         except TimeoutError as exc:  # core.net.gui_call.NotStarted / StillRunning (the app was busy)
             if type(exc).__name__ == "NotStarted":
                 return 503, {
@@ -621,7 +621,7 @@ class ApiService:
             return {"ok": True}
         if route == "/status" and method == "GET":
             status = {
-                "app": "Media Downloader Ultra",
+                "app": "InstaDown",
                 "version": self.backend.version,
                 "counts": mgr.summary_counts(),
                 "paused": bool(getattr(mgr, "queue_paused", False)),
@@ -1210,11 +1210,11 @@ class ApiServer:
 
 
 # ============================================================================
-# mcp_server - MCP (Model Context Protocol) server for Media Downloader Ultra - stdio transport, standard library only.
+# mcp_server - MCP (Model Context Protocol) server for InstaDown - stdio transport, standard library only.
 # ============================================================================
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "media-downloader-ultra", "version": "1"}
+SERVER_INFO = {"name": "instadown", "version": "1"}
 WAIT_MAX_SECONDS = 300  # one tool call never blocks longer than this; the caller can ask again
 WAIT_DEFAULT_SECONDS = 60
 WAIT_POLL_SECONDS = 1.0
@@ -1308,7 +1308,7 @@ TOOLS = [
     },
     {
         "name": "show_window",
-        "description": "Bring the Media Downloader window to the front (not available when the app runs without a window).",
+        "description": "Bring the InstaDown window to the front (not available when the app runs without a window).",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
@@ -1395,7 +1395,7 @@ class ApiClient:
             raise ApiRequestError(f"API returned {exc.code}: {detail}", exc.code) from None
         except (urllib.error.URLError, OSError) as exc:
             raise ApiRequestError(
-                f"Media Downloader is not reachable. Open the app and enable Local API in Settings. ({exc})"
+                f"InstaDown is not reachable. Open the app and enable Local API in Settings. ({exc})"
             ) from None
 
 
@@ -1712,8 +1712,8 @@ def handle(message: dict[str, Any], api) -> dict[str, Any]:
         if kind == "add" and not ensure_running(api):
             return {
                 "ok": False,
-                "error": "Media Downloader is not running. Open the app, or turn on "
-                '"Start Media Downloader for the browser extension" in Settings.',
+                "error": "InstaDown is not running. Open the app, or turn on "
+                '"Start InstaDown for the browser extension" in Settings.',
             }
         if kind == "status":
             return {"ok": True, "status": api.request("GET", "/status")}
@@ -1917,7 +1917,7 @@ def host_status(reg=None, dirs: dict[str, Path] | None = None) -> dict[str, bool
 def host_manifest(launcher: Path, chromium: bool, ext_id="") -> dict:
     base: dict[str, Any] = {
         "name": HOST_NAME,
-        "description": "Media Downloader Ultra browser integration",
+        "description": "InstaDown browser integration",
         "path": str(launcher),
         "type": "stdio",
     }
@@ -2072,7 +2072,7 @@ def exit_code(failures, timed_out: bool) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="mdu",
-        description="Media Downloader Ultra — headless batch download",
+        description="InstaDown — headless batch download",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Examples:\n"
@@ -2560,7 +2560,7 @@ def serve_main(argv: list) -> int:
     """Run the local API with no window: ``python integration.py serve [--port N]``."""
     import argparse
 
-    ap = argparse.ArgumentParser(prog="mdu serve", description="Media Downloader Ultra - headless API server")
+    ap = argparse.ArgumentParser(prog="mdu serve", description="InstaDown - headless API server")
     ap.add_argument(
         "--port",
         type=_port,

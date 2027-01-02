@@ -236,7 +236,7 @@ class SocketTests(unittest.TestCase):
 
         api = mcp_server.ApiClient(base, TOKEN)
         init = mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, api)
-        self.assertEqual(init["result"]["serverInfo"]["name"], "media-downloader-ultra")
+        self.assertEqual(init["result"]["serverInfo"]["name"], "instadown")
         self.assertIsNone(mcp_server.handle_message({"jsonrpc": "2.0", "method": "notifications/initialized"}, api))
         tools = mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, api)["result"]["tools"]
         self.assertIn("add_downloads", {t["name"] for t in tools})
@@ -360,7 +360,7 @@ class ConsoleTests(unittest.TestCase):
             status, headers, body = request(port, "GET", path)
             self.assertEqual(status, 200)
             self.assertIn("text/html", headers["Content-Type"])
-            self.assertIn(b"Media Downloader Ultra", body)
+            self.assertIn(b"InstaDown", body)
             self.assertEqual(headers["Content-Security-Policy"], webconsole.CSP)
             self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertNotIn(TOKEN.encode(), body)
@@ -442,7 +442,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from core.system import integration  # noqa: E402
 
-DOWN = RuntimeError("Media Downloader is not reachable. Open the app and enable Local API in Settings. (refused)")
+DOWN = RuntimeError("InstaDown is not reachable. Open the app and enable Local API in Settings. (refused)")
 
 
 class FakeApi:

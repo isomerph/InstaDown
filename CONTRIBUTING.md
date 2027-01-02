@@ -10,8 +10,8 @@ Thanks for helping. Bug reports, ideas, translations and code are all welcome.
 ## Set up
 
 ```bash
-git clone https://github.com/isomerph/Media-Downloader.git
-cd Media-Downloader
+git clone https://github.com/isomerph/InstaDown.git
+cd InstaDown
 uv sync --python 3.13        # Python 3.13 and the locked packages, in .venv
 uv run python src/ui/main.py
 ```

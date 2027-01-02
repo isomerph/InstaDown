@@ -48,7 +48,7 @@ class BrandTile(QWidget):
     def __init__(self, size: int = 72, parent=None):
         super().__init__(parent)
         self.setFixedSize(size, size)
-        self.setAccessibleName("Media Downloader Ultra logo")
+        self.setAccessibleName("InstaDown logo")
 
     def paintEvent(self, _event) -> None:
         p = QPainter(self)

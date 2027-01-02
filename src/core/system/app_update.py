@@ -110,7 +110,7 @@ def app_update_repo_configured() -> bool:
 
     The previous version kept a second, hard-coded copy of the
     placeholder string here (``_PLACEHOLDER_APP_UPDATE_REPO =
-    "yourusername/media-downloader-ultra"``) and did a bare ``!=``
+    "yourusername/instadown"``) and did a bare ``!=``
     against it. Any trivial edit to constants.APP_UPDATE_REPO -
     different username, casing change, trailing slash - would silently
     stop matching, and the app would begin hitting a nonexistent repo
@@ -159,7 +159,7 @@ def check_app_update(current_version: str, channel: str, repo: str | None = None
         headers={
             "Accept": "application/vnd.github+json",
             # GitHub's API 403s requests with no User-Agent at all.
-            "User-Agent": "media-downloader-ultra-update-check",
+            "User-Agent": "instadown-update-check",
         },
     )
     try:
@@ -378,7 +378,7 @@ def _is_trusted_release_host(url: str) -> bool:
 
 def _fetch_small(url: str, proxy: str = "") -> bytes:
     """A small release file (checksums, signature). Raises on any failure; refuses anything over 1 MB."""
-    req = urllib.request.Request(url, headers={"User-Agent": "media-downloader-ultra-update-check"})
+    req = urllib.request.Request(url, headers={"User-Agent": "instadown-update-check"})
     with _utils.build_proxy_opener(proxy).open(req, timeout=10) as resp:
         data = resp.read(_rs.MAX_BYTES + 1)
     if len(data) > _rs.MAX_BYTES:
@@ -445,7 +445,7 @@ def _fetch_checksum(checksum_url: str, asset_name: str, proxy: str = "") -> str 
 
     req = urllib.request.Request(
         checksum_url,
-        headers={"User-Agent": "media-downloader-ultra-update-check"},
+        headers={"User-Agent": "instadown-update-check"},
     )
     opener = _utils.build_proxy_opener(proxy)
     try:

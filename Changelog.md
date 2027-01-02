@@ -2,7 +2,7 @@
 
 # 📜 Changelog
 
-### Media Downloader Ultra
+### InstaDown
 
 *Every notable change, in one place.*
 
@@ -32,6 +32,7 @@ loosely: practical releases use date-based versions in the pattern
 
 ## Unreleased
 
+- **Renamed to InstaDown:** the app, window, installer, executable (`InstaDown.exe`), release files (`InstaDown-v<version>-windows.zip` and so on), browser extension, local API title, MCP server name, autostart entry, Windows file/link registrations, macOS bundle id and the repository (`isomerph/InstaDown`) all use the new name. An update from a version called Media Downloader Ultra keeps start-at-sign-in and the magnet/`.torrent`/`mdu://` handlers: the old entries are recognised, moved to the new name, and the installer removes the old exe and shortcuts. Settings and history are not touched (the data folder was never named after the app). Older versions look for release signatures under the old repository name, so they cannot update themselves to the first InstaDown release: install it by hand once. Earlier entries below keep the old name on purpose.
 - **Use the server's date for plain files (new option):** "Give plain files the date the server reports" (Options, off by default) sets a finished direct download's modified date to the server's `Last-Modified` header. A missing, odd, pre-1980 or future date changes nothing. `apply_server_time` in `core/downloads/direct_download.py`.
 - **Torrent tests wait for the seed's port:** on a slow Windows runner the seeding session once still reported listen port 0 when the leech tried to connect (11 failures in `test_torrents.py`); the tests now wait for a real port (`seed_port` in `tests/torrent_support.py`).
 - **E8 — test file split:** the post-download rule tests (archive extraction, rename, command, preview) moved from `tests/test_media_processing.py` (1249 lines) to `tests/test_post_download_rules.py`; the same 66 tests run. The archive and virus-scan tests moved from `tests/test_site_tools.py` (1709 lines) to `tests/test_archives_and_scan.py`; the same 108 tests run. The persistence, storage, diagnostics and subscription tests moved from `tests/test_queue_and_storage.py` (1484 lines) to `tests/test_persistence_and_storage.py`; the same 87 tests run. The link-handler, second-launch, URL-rule, settings-import, palette and safety-mirror window tests moved from `tests/test_main_window.py` (1541 lines) to `tests/test_main_window_entry.py`; the same 97 tests run.

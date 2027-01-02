@@ -212,7 +212,7 @@ class WindowBackend(ApiBackend):
                 ids.append(item_id)
         if ids and hasattr(self.w, "_show_notification"):
             # One quiet toast per capture; it never raises the window or takes focus.
-            self.w._show_notification("Media Downloader Ultra", f"Added {len(ids)} download(s).", True)
+            self.w._show_notification("InstaDown", f"Added {len(ids)} download(s).", True)
         return ids
 
     def history(self, query: str, limit: int) -> list[dict]:

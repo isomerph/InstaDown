@@ -553,11 +553,11 @@ def read_history_file(path: str) -> list[dict]:
         data = json.load(handle)
     if isinstance(data, dict):
         if data.get("format") not in (None, EXPORT_FORMAT):
-            raise ValueError("This is not a Media Downloader history file.")
+            raise ValueError("This is not a InstaDown history file.")
         try:
             version = int(data.get("version") or 1)
         except (TypeError, ValueError):
-            raise ValueError("This is not a Media Downloader history file.") from None
+            raise ValueError("This is not a InstaDown history file.") from None
         if version > EXPORT_VERSION:
             raise ValueError("This history file was made by a newer version.")
         data = data.get("entries")

@@ -1,4 +1,4 @@
-"""Constants, enums and static configuration for Media Downloader Ultra (split out of core.base)."""
+"""Constants, enums and static configuration for InstaDown (split out of core.base)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 # ============================================================================
-# constants - Constants, enums, and static configuration for Media Downloader Ultra.
+# constants - Constants, enums, and static configuration for InstaDown.
 
 
 COOKIE_SOURCE_OPTIONS = ["None", "Cookies file...", "Chrome", "Firefox", "Edge", "Brave", "Safari"]
@@ -332,7 +332,7 @@ COOKIE_PROFILE_BROWSER_MAP = {
 }
 
 
-APP_NAME = "Media Downloader Ultra"
+APP_NAME = "InstaDown"
 
 
 __version__ = "0.2.0"
@@ -341,15 +341,15 @@ __version__ = "0.2.0"
 SETTINGS_SCHEMA_VERSION = 1
 
 
-APP_UPDATE_REPO = "isomerph/Media-Downloader"
+APP_UPDATE_REPO = "isomerph/InstaDown"
 
 
 # Every spelling of the placeholder repo that should be treated as
 # "not configured yet". Matched case-insensitively against the whole
 # slug, and (for the *username* half only) against a small set of
 # obvious placeholder usernames combined with this app's name - so
-# "YourUsername/media-downloader-ultra" and
-# "yourusername/Media-Downloader-Ultra" both still register as
+# "YourUsername/instadown" and
+# "yourusername/InstaDown" (or the old name, media-downloader-ultra) both still register as
 # placeholders, but a real repo whose owner happens to contain the
 # substring "user" does not.
 #
@@ -360,6 +360,16 @@ APP_UPDATE_REPO = "isomerph/Media-Downloader"
 # update check for them.
 PLACEHOLDER_APP_UPDATE_REPOS = frozenset(
     {
+        "yourusername/instadown",
+        "your-username/instadown",
+        "your_username/instadown",
+        "username/instadown",
+        "example/instadown",
+        "example-user/instadown",
+        "owner/instadown",
+        "replace-me/instadown",
+        "todo/instadown",
+        "changeme/instadown",
         "yourusername/media-downloader-ultra",
         "your-username/media-downloader-ultra",
         "your_username/media-downloader-ultra",
@@ -406,7 +416,7 @@ def app_update_repo_is_placeholder(repo: str = "") -> bool:
     # above but any casing / separator of the app-name half.
     owner, sep, name = lowered.partition("/")
     if sep and owner in {r.partition("/")[0] for r in PLACEHOLDER_APP_UPDATE_REPOS}:
-        if name.replace("_", "-") == "media-downloader-ultra":
+        if name.replace("_", "-") in {"instadown", "media-downloader-ultra"}:
             return True
     return False
 

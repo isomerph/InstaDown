@@ -38,7 +38,7 @@
     b.setAttribute(BTN_ATTR, "1");
     b.type = "button";
     b.textContent = "⬇ Download";
-    b.title = "Send this page to Media Downloader Ultra";
+    b.title = "Send this page to InstaDown";
     Object.assign(b.style, {
       position: "fixed", zIndex: 2147483647, padding: "6px 10px", font: "600 12px system-ui, sans-serif",
       color: "#fff", background: "#1565c0", border: "0", borderRadius: "16px", cursor: "pointer",

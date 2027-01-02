@@ -154,7 +154,7 @@ on). It reads the token from the app's data folder, or from `MDU_API_TOKEN`; `MD
 address.
 
 ```json
-{"mcpServers": {"media-downloader": {"command": "python", "args": ["C:/path/to/src/core/system/integration.py", "mcp"]}}}
+{"mcpServers": {"instadown": {"command": "python", "args": ["C:/path/to/src/core/system/integration.py", "mcp"]}}}
 ```
 
 Tools: `add_downloads`, `list_downloads`, `get_download`, `pause_download`, `resume_download`, `cancel_download`,

@@ -293,7 +293,7 @@ class SettingsController:
 
         self._w.start_for_browser_check = QCheckBox(
             tr(
-                "Start Media Downloader in the background when the browser extension sends a link and the app is closed",
+                "Start InstaDown in the background when the browser extension sends a link and the app is closed",
                 "MainWindow",
             )
         )

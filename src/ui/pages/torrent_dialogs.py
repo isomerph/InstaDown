@@ -534,7 +534,7 @@ class AddTorrentDialog(QDialog):
     def _store():
         from PySide6.QtCore import QSettings
 
-        return QSettings("MediaDownloaderUltra", "AddTorrentDialog")
+        return QSettings("InstaDown", "AddTorrentDialog")
 
     def _restore_choices(self) -> None:
         try:

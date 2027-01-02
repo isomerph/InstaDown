@@ -80,7 +80,7 @@ latest `unstable` commit, and a release is built from code that already passed.
 ## 🗂️ Project structure
 
 ```text
-Media-Downloader/
+InstaDown/
 ├── .github/
 │   ├── workflows/      # tests, code-quality, security, coverage, build, release, pr
 │   ├── scripts/        # check_test_log.py (fails CI on unexpected skipped tests)

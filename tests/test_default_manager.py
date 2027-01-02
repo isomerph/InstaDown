@@ -58,8 +58,8 @@ class FakeRegistry:
         self.keys.get(path, {}).pop(name, None)
 
 
-CMD = '"C:\\Apps\\MediaDownloaderUltra.exe" "%1"'
-RUN = '"C:\\Apps\\MediaDownloaderUltra.exe" --background'
+CMD = '"C:\\Apps\\InstaDown.exe" "%1"'
+RUN = '"C:\\Apps\\InstaDown.exe" --background'
 
 
 class AutostartTests(unittest.TestCase):
@@ -93,11 +93,11 @@ class AutostartTests(unittest.TestCase):
 class RepairTests(unittest.TestCase):
     def test_repair_repoints_our_entries_after_the_app_moved(self):
         reg = FakeRegistry()
-        old = '"C:\\Old\\MediaDownloaderUltra.exe" "%1"'
+        old = '"C:\\Old\\InstaDown.exe" "%1"'
         associations.register(reg, old)
         self.assertTrue(associations.repair(reg, CMD))
         self.assertEqual(reg.get(r"Software\Classes\magnet\shell\open\command", ""), CMD)
-        self.assertEqual(reg.get(r"Software\Classes\MediaDownloaderUltra.Url\shell\open\command", ""), CMD)
+        self.assertEqual(reg.get(r"Software\Classes\InstaDown.Url\shell\open\command", ""), CMD)
         self.assertFalse(associations.repair(reg, CMD), "a second repair has nothing to do")
 
     def test_repair_never_takes_a_type_another_program_owns(self):
@@ -105,7 +105,7 @@ class RepairTests(unittest.TestCase):
         associations.register(reg, CMD)
         other = '"C:\\Torrent\\other.exe" "%1"'
         reg.set(r"Software\Classes\magnet\shell\open\command", "", other)
-        associations.repair(reg, '"C:\\New\\MediaDownloaderUltra.exe" "%1"')
+        associations.repair(reg, '"C:\\New\\InstaDown.exe" "%1"')
         self.assertEqual(reg.get(r"Software\Classes\magnet\shell\open\command", ""), other)
 
     def test_repair_does_nothing_if_the_app_was_never_registered(self):
@@ -291,8 +291,8 @@ class PackagingTests(unittest.TestCase):
             'Name: "autostart"',
             "--background",
             "uninsdeletevalue",
-            "MediaDownloaderUltra.Url",
-            "MediaDownloaderUltra.Torrent",
+            "InstaDown.Url",
+            "InstaDown.Torrent",
             "RegisteredApplications",
             "PrivilegesRequired=lowest",
         ):
@@ -334,12 +334,12 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(
             names,
             [
-                "isomerph.MediaDownloaderUltra.installer.yaml",
-                "isomerph.MediaDownloaderUltra.locale.en-US.yaml",
-                "isomerph.MediaDownloaderUltra.yaml",
+                "isomerph.InstaDown.installer.yaml",
+                "isomerph.InstaDown.locale.en-US.yaml",
+                "isomerph.InstaDown.yaml",
             ],
         )
-        installer = (out / "1.2.3" / "isomerph.MediaDownloaderUltra.installer.yaml").read_text(encoding="utf-8")
+        installer = (out / "1.2.3" / "isomerph.InstaDown.installer.yaml").read_text(encoding="utf-8")
         self.assertIn(mw.sha256_of(exe), installer)
         self.assertIn("InstallerType: inno", installer)
         self.assertIn("Scope: user", installer)
@@ -514,6 +514,66 @@ class FirstRunTests(unittest.TestCase):
         w.default_check.setEnabled(True)
         w.default_check.setChecked(False)
         self.assertIs(w.result_settings()["make_default"], False)
+
+
+class RenameMigrationTests(unittest.TestCase):
+    """The app was called Media Downloader Ultra before InstaDown: an upgrade keeps what the old name set up."""
+
+    OLD_RUN = '"C:\\Old\\MediaDownloaderUltra.exe" --background'
+
+    def test_old_autostart_value_still_counts_and_is_replaced_on_change(self):
+        reg = FakeRegistry()
+        reg.set(autostart.RUN_KEY, autostart.LEGACY_VALUE_NAME, self.OLD_RUN)
+        self.assertTrue(autostart.is_enabled(reg))
+        self.assertFalse(autostart.is_current(reg, RUN))
+        autostart.set_enabled(True, reg, RUN)
+        self.assertIsNone(reg.get(autostart.RUN_KEY, autostart.LEGACY_VALUE_NAME))
+        self.assertEqual(reg.get(autostart.RUN_KEY, autostart.VALUE_NAME), RUN)
+
+    def test_turning_autostart_off_also_removes_the_old_value(self):
+        reg = FakeRegistry()
+        reg.set(autostart.RUN_KEY, autostart.LEGACY_VALUE_NAME, self.OLD_RUN)
+        autostart.set_enabled(False, reg)
+        self.assertFalse(autostart.is_enabled(reg))
+
+    def test_old_autostart_file_counts_and_moves_to_the_new_name(self):
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        old = autostart.legacy_file_target("linux", home)
+        old.parent.mkdir(parents=True)
+        old.write_text("[Desktop Entry]\n", encoding="utf-8")
+        self.assertEqual(old.name, "media-downloader-ultra.desktop")
+        self.assertEqual(autostart.file_target("linux", home).name, "instadown.desktop")
+        with patch("core.system.autostart.Path.home", return_value=home), patch("sys.platform", "linux"):
+            self.assertTrue(autostart.is_enabled())
+            autostart.set_enabled(True)
+        self.assertFalse(old.exists())
+        self.assertTrue(autostart.file_target("linux", home).is_file())
+
+    def test_repair_moves_old_registrations_to_the_new_name(self):
+        reg = FakeRegistry()
+        old = associations.LEGACY_APP_KEY
+        reg.set(associations.REGISTERED_APPS, old, rf"Software\{old}\Capabilities")
+        reg.set(rf"Software\{old}\Capabilities", "ApplicationName", "Media Downloader Ultra")
+        reg.set(f"{associations.CLASSES}\\{old}.Torrent\\shell\\open\\command", "", CMD)
+        reg.set(f"{associations.CLASSES}\\.torrent", "", f"{old}.Torrent")
+        reg.set(f"{associations.CLASSES}\\magnet\\shell\\open\\command", "", '"C:\\Old\\MediaDownloaderUltra.exe" "%1"')
+        self.assertTrue(associations.registered(reg))
+        self.assertTrue(associations.repair(reg, CMD))
+        self.assertTrue(reg.get(associations.REGISTERED_APPS, associations.APP_KEY))
+        self.assertIsNone(reg.get(associations.REGISTERED_APPS, old))
+        self.assertEqual(reg.get(f"{associations.CLASSES}\\.torrent", ""), associations.PROG_TORRENT)
+        self.assertEqual(reg.get(f"{associations.CLASSES}\\magnet\\shell\\open\\command", ""), CMD)
+        self.assertNotIn(rf"Software\{old}\Capabilities", reg.keys)
+
+    def test_unregister_also_clears_the_old_name(self):
+        reg = FakeRegistry()
+        old = associations.LEGACY_APP_KEY
+        reg.set(associations.REGISTERED_APPS, old, "x")
+        reg.set(rf"Software\{old}\Capabilities", "ApplicationName", "x")
+        associations.unregister(reg)
+        self.assertIsNone(reg.get(associations.REGISTERED_APPS, old))
+        self.assertNotIn(rf"Software\{old}\Capabilities", reg.keys)
 
 
 if __name__ == "__main__":

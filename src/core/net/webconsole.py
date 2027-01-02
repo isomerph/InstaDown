@@ -159,7 +159,7 @@ if(token)start();
 """
 
 _BODY = """<main>
-<h1>Media Downloader Ultra</h1>
+<h1>InstaDown</h1>
 <section id="login" class="card"><form id="loginform">
 <label for="tok">API token</label>
 <div class="row"><input id="tok" type="password" class="grow" autocomplete="off" required>
@@ -184,7 +184,7 @@ def _hash(text: str) -> str:
 
 PAGE = (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">'
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Media Downloader Ultra</title>'
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>InstaDown</title>'
     f"<style>{_STYLE}</style></head><body>{_BODY}<script>{_SCRIPT}</script></body></html>"
 ).encode()
 

@@ -21,7 +21,7 @@ from core.downloads.engine_metrics import engine_metrics
 
 def _versions_text() -> str:
     lines = [
-        "Media Downloader Ultra — diagnostic bundle",
+        "InstaDown — diagnostic bundle",
         f"Generated: {datetime.now().isoformat(timespec='seconds')}",
         "",
         f"App version: {_app_version()}",

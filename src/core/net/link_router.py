@@ -454,7 +454,7 @@ def extract_mdu_scheme_url(text: str) -> str | None:
     (or ``mdu://?url=<url>``), return the decoded, validated inner URL.
     Otherwise return None.
 
-    Lets a "Send to Media Downloader" browser bookmarklet, an external
+    Lets a "Send to InstaDown" browser bookmarklet, an external
     tool, or a shell script feed a link into the app via a custom URL
     scheme. The scheme itself has to be registered with the OS (a
     packaging concern, not an app concern); this helper handles the

@@ -22,7 +22,7 @@ from ui.toolkit.kit_input import (  # noqa: F401  (re-exported: other modules us
 # ============================================================================
 
 # L20: use a per-run, per-user temp directory. The old path
-# (gettempdir() / "media_downloader_ultra_theme") was predictable and
+# (gettempdir() / "instadown_theme") was predictable and
 # shared between users on multi-seat systems, so another local user
 # could pre-create it and plant SVG assets that the stylesheet would
 # then load — control-image subversion without code execution, but

@@ -39,7 +39,7 @@ def visible_position(pos, size=ZONE_SIZE) -> QPoint | None:
 class DropZone(QWidget):
     items_dropped = Signal(list)  # links, magnets and file paths (see core.downloads.dropped)
     download_requested = Signal()  # "Download added links" from the menu
-    open_requested = Signal()  # double click or "Open Media Downloader"
+    open_requested = Signal()  # double click or "Open InstaDown"
     moved = Signal(QPoint)
     hidden_by_user = Signal()
 
@@ -52,7 +52,7 @@ class DropZone(QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
         self.setWindowTitle(tr("Drop zone", "DropZone"))
         self.setAccessibleName(tr("Drop zone", "DropZone"))
-        self.setAccessibleDescription(tr("Drop links here to add them to Media Downloader.", "DropZone"))
+        self.setAccessibleDescription(tr("Drop links here to add them to InstaDown.", "DropZone"))
         self.setToolTip(
             tr("Drop links, magnets or link files here. Right-click for options. Drag to move.", "DropZone")
         )
@@ -118,7 +118,7 @@ class DropZone(QWidget):
     def contextMenuEvent(self, event) -> None:
         menu = QMenu(self)
         menu.addAction(tr("Download added links", "DropZone"), self.download_requested.emit)
-        menu.addAction(tr("Open Media Downloader", "DropZone"), self.open_requested.emit)
+        menu.addAction(tr("Open InstaDown", "DropZone"), self.open_requested.emit)
         menu.addAction(tr("Reset counter", "DropZone"), self.reset_count)
         menu.addSeparator()
         menu.addAction(tr("Hide drop zone", "DropZone"), self.hide_by_user)

@@ -110,7 +110,7 @@ def write_netscape_cookiefile(cookies: list, path: str) -> None:
         )
 
     if skipped:
-        logging.getLogger("MediaDownloader").warning(f"Skipped {skipped} malformed cookie(s) while writing {path}")
+        logging.getLogger("InstaDown").warning(f"Skipped {skipped} malformed cookie(s) while writing {path}")
     # Create the file with mode 0o600 atomically, rather than opening
     # it with the process umask (typically 0o644 → world-readable) and
     # chmod-ing afterwards. The file already contains live cookie
@@ -188,7 +188,7 @@ def read_netscape_cookiefile(path: str) -> list:
             try:
                 expiry_int = int(expiry)
             except ValueError:
-                logging.getLogger("MediaDownloader").warning(
+                logging.getLogger("InstaDown").warning(
                     f"Skipping malformed cookie line {line_no} in {path}: bad expiry {expiry!r}"
                 )
                 continue

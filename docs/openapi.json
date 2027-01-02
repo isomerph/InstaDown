@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Media Downloader Ultra local API",
+    "title": "InstaDown local API",
     "version": "v1",
     "description": "Generated from the route table in docs/API.md. Listens on 127.0.0.1 (port 8765 by default). Send the token as `Authorization: Bearer <token>`."
   },

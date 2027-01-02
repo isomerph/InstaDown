@@ -36,7 +36,7 @@ _lock = threading.RLock()
 _cache: dict = {}  # path -> ((mtime_ns, size), stored entries): the file is read once per change
 
 
-KEYRING_SERVICE = "Media Downloader Ultra site login"
+KEYRING_SERVICE = "InstaDown site login"
 KEYRING_MARK = "keyring:"
 _keyring_state: dict = {"backend": None, "checked": False, "migrated": False}
 

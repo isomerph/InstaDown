@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Media Downloader",
+      "name": "InstaDown",
       "type": "debugpy",
       "request": "launch",
       "module": "ui.main",

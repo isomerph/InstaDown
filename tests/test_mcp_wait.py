@@ -90,7 +90,7 @@ class ToolListTests(unittest.TestCase):
     def test_through_the_json_rpc_layer_a_failure_is_an_error_result(self):
         class Down:
             def request(self, *a, **k):
-                raise RuntimeError("Media Downloader is not reachable.")
+                raise RuntimeError("InstaDown is not reachable.")
 
         out = mcp.handle_message(
             {

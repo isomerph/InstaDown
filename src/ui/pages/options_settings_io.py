@@ -147,7 +147,7 @@ class OptionsSettingsIO:
             # was a login-required error on the next link.
             import logging
 
-            logging.getLogger("MediaDownloader").warning(
+            logging.getLogger("InstaDown").warning(
                 "Saved cookie profile %r is no longer present; falling back to the quick-pick source.",
                 saved_profile_id,
             )

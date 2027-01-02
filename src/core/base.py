@@ -25,7 +25,7 @@ from typing import Any
 from core.system import suppressed
 
 # ============================================================================
-# constants - Constants, enums, and static configuration for Media Downloader Ultra.
+# constants - Constants, enums, and static configuration for InstaDown.
 # ============================================================================
 
 # ---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ from core.system import suppressed
 #
 # RELEASE BLOCKER (H16): APP_UPDATE_REPO below is a *placeholder*.
 # Before publishing a release, replace it with the real "owner/repo"
-# slug - e.g. "SomeUser/media-downloader-ultra" - and verify a tagged
+# slug - e.g. "SomeUser/instadown" - and verify a tagged
 # release with a .zip asset exists there. Until that's done:
 #
 #   * app_update_repo_is_placeholder() returns True
@@ -211,7 +211,7 @@ class _OwnerOnlyRotatingFileHandler(RotatingFileHandler):
 
 
 def configure_logging() -> None:
-    """Attach the file + stderr handlers to the "MediaDownloader"
+    """Attach the file + stderr handlers to the "InstaDown"
     logger. Idempotent; safe to call more than once.
 
     Called from main.main() at application startup. NOT called at
@@ -220,14 +220,14 @@ def configure_logging() -> None:
     installed handlers on the *root* logger as a side effect. The
     root-logger part was the worse half - it silently redirected
     every test module's logging to a user-home file. Attaching to
-    "MediaDownloader" specifically keeps the effect scoped to this
+    "InstaDown" specifically keeps the effect scoped to this
     application's log records.
 
     A NullHandler is installed unconditionally at module level (see
     below) so logger.debug/error calls from this module never emit
     Python's "no handlers" fallback warning when the app hasn't
     started yet."""
-    app_logger = logging.getLogger("MediaDownloader")
+    app_logger = logging.getLogger("InstaDown")
     if any(isinstance(h, RotatingFileHandler) for h in app_logger.handlers):
         return  # already configured
     app_logger.setLevel(logging.INFO)
@@ -252,7 +252,7 @@ def configure_logging() -> None:
     app_logger.addHandler(stream_handler)
 
 
-logger = logging.getLogger("MediaDownloader")
+logger = logging.getLogger("InstaDown")
 # Silence Python's "no handler" fallback when configure_logging hasn't
 # run yet (tests, import-time errors). NullHandler is a no-op.
 logger.addHandler(logging.NullHandler())
@@ -737,7 +737,7 @@ def settings_diff(old: dict, new: dict) -> list:
 # ======================================================================
 
 HISTORY_LIMIT_ROWS = 20000
-LOG = logging.getLogger("MediaDownloader")
+LOG = logging.getLogger("InstaDown")
 
 
 def _db_path() -> Path:

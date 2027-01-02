@@ -1,4 +1,4 @@
-; Inno Setup script for Media Downloader Ultra.
+; Inno Setup script for InstaDown.
 ;
 ; Prerequisites:
 ;   1. Build the app with PyInstaller first (see packaging/build.spec).
@@ -9,7 +9,7 @@
 ; To set the version from the command line instead of editing this file:
 ;   iscc /DAppVersion=0.2.0 packaging\installer.iss
 ;
-; Output: packaging\Output\MediaDownloaderUltra-<version>-Setup.exe
+; Output: packaging\Output\InstaDown-<version>-Setup.exe
 ;
 ; Before shipping:
 ;   - Make AppVersion match constants.__version__ (the only other place
@@ -22,11 +22,11 @@
 #ifndef AppVersion
   #define AppVersion "0.1.1"
 #endif
-#define AppName "Media Downloader Ultra"
+#define AppName "InstaDown"
 #define AppPublisher "isomerph"
-#define AppURL "https://github.com/isomerph/Media-Downloader"
-#define AppExeName "MediaDownloaderUltra.exe"
-#define BuildDir "dist\MediaDownloaderUltra"
+#define AppURL "https://github.com/isomerph/InstaDown"
+#define AppExeName "InstaDown.exe"
+#define BuildDir "dist\InstaDown"
 #define IconFile "..\assets\ICON.ico"
 
 [Setup]
@@ -46,7 +46,7 @@ DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE.txt
 #endif
 OutputDir=Output
-OutputBaseFilename=MediaDownloaderUltra-{#AppVersion}-Setup
+OutputBaseFilename=InstaDown-{#AppVersion}-Setup
 SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2/max
@@ -83,7 +83,17 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}";     Filename: "{app}\{#AppExeName}"; \
     Tasks: desktopicon
 
+[InstallDelete]
+; The program was called Media Downloader Ultra before the rename: drop what the old name left behind when upgrading.
+Type: files; Name: "{app}\MediaDownloaderUltra.exe"
+Type: files; Name: "{group}\Media Downloader Ultra.lnk"
+Type: files; Name: "{group}\Uninstall Media Downloader Ultra.lnk"
+Type: files; Name: "{autodesktop}\Media Downloader Ultra.lnk"
+
 [Registry]
+; Old-name entries written by earlier versions.
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; \
+    ValueName: "MediaDownloaderUltra"; Flags: deletevalue
 ; .urls files (text files with one URL per line) open in the app.
 ; Batch job files (*.jobs.json) are NOT registered here: Windows only
 ; looks at the last extension (".json"), so a ".jobs.json" association
@@ -91,25 +101,25 @@ Name: "{autodesktop}\{#AppName}";     Filename: "{app}\{#AppExeName}"; \
 ; Open a job file with "Open with" or drag it onto the window / exe;
 ; the app reads it through its command-line handling.
 Root: HKA; Subkey: "Software\Classes\.urls\OpenWithProgids"; \
-    ValueType: string; ValueName: "MediaDownloaderUltra.urls"; \
+    ValueType: string; ValueName: "InstaDown.urls"; \
     ValueData: ""; Flags: uninsdeletevalue
-Root: HKA; Subkey: "Software\Classes\MediaDownloaderUltra.urls"; \
+Root: HKA; Subkey: "Software\Classes\InstaDown.urls"; \
     ValueType: string; ValueName: ""; ValueData: "URL list"; \
     Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\MediaDownloaderUltra.urls\DefaultIcon"; \
+Root: HKA; Subkey: "Software\Classes\InstaDown.urls\DefaultIcon"; \
     ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},0"
-Root: HKA; Subkey: "Software\Classes\MediaDownloaderUltra.urls\shell\open\command"; \
+Root: HKA; Subkey: "Software\Classes\InstaDown.urls\shell\open\command"; \
     ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
 
 ; Start with Windows: the same value the app's own "Make this my default" writes, so the two never disagree.
 Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
-    ValueType: string; ValueName: "MediaDownloaderUltra"; \
+    ValueType: string; ValueName: "InstaDown"; \
     ValueData: """{app}\{#AppExeName}"" --background"; Flags: uninsdeletevalue; Tasks: autostart
 ; Everything the app's "Make this my default" adds (magnet links, .torrent files, mdu://) is removed on uninstall.
-Root: HKA; Subkey: "Software\Classes\MediaDownloaderUltra.Url"; Flags: dontcreatekey uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\MediaDownloaderUltra.Torrent"; Flags: dontcreatekey uninsdeletekey
-Root: HKA; Subkey: "Software\MediaDownloaderUltra"; Flags: dontcreatekey uninsdeletekey
-Root: HKA; Subkey: "Software\RegisteredApplications"; ValueName: "MediaDownloaderUltra"; \
+Root: HKA; Subkey: "Software\Classes\InstaDown.Url"; Flags: dontcreatekey uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\InstaDown.Torrent"; Flags: dontcreatekey uninsdeletekey
+Root: HKA; Subkey: "Software\InstaDown"; Flags: dontcreatekey uninsdeletekey
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueName: "InstaDown"; \
     Flags: dontcreatekey uninsdeletevalue
 
 [Run]
@@ -146,7 +156,7 @@ begin
   if UninstallSilent then
     Exit;
   if MsgBox(
-       'Also delete your Media Downloader Ultra settings, download history, ' +
+       'Also delete your InstaDown settings, download history, ' +
        'saved cookie profiles and logs?' + #13#10 + #13#10 +
        'Choose No to keep them for a future reinstall.',
        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then

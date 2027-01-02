@@ -3238,7 +3238,7 @@ import logging as _logging  # noqa: E402
 
 from core.net.metalink import MetalinkError, is_metalink_url  # noqa: E402
 
-LOG_ML = _logging.getLogger("MediaDownloader")
+LOG_ML = _logging.getLogger("InstaDown")
 
 
 def apply_api_extras(

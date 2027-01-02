@@ -1,6 +1,6 @@
 # Roadmap
 
-The one plan for Media Downloader Ultra and the **only source of truth for planning**. `Changelog.md` is the only other
+The one plan for InstaDown and the **only source of truth for planning**. `Changelog.md` is the only other
 file that records project state, and only as history of what shipped. There is no separate backlog, handoff or research
 file; earlier versions of this file are in git history.
 

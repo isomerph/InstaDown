@@ -50,8 +50,8 @@ jobs:
 
       - name: Check that the expected files are in the build
         run: |
-          $dist = "packaging/dist/MediaDownloaderUltra"
-          foreach ($path in @("MediaDownloaderUltra.exe", "mdu-cli.exe")) {
+          $dist = "packaging/dist/InstaDown"
+          foreach ($path in @("InstaDown.exe", "mdu-cli.exe")) {
               if (-not (Test-Path "$dist/$path")) { throw "Missing from the build: $path" }
           }
           $bundled = Get-ChildItem -Recurse $dist -Include ICON.ico, manifest.json
@@ -64,7 +64,7 @@ jobs:
         run: |
           # Each command gets 90 seconds; a hang is killed and its output printed instead of stalling the job.
           foreach ($cmd in @("--help"), @("--db-check")) {
-            $exe = (Resolve-Path "packaging/dist/MediaDownloaderUltra/mdu-cli.exe").Path
+            $exe = (Resolve-Path "packaging/dist/InstaDown/mdu-cli.exe").Path
             $out = New-TemporaryFile; $err = New-TemporaryFile
             $p = Start-Process -FilePath $exe -ArgumentList $cmd -PassThru -NoNewWindow `
                  -RedirectStandardOutput $out -RedirectStandardError $err -RedirectStandardInput (New-TemporaryFile)
@@ -80,7 +80,7 @@ jobs:
       - name: Self test of the packaged program (informational)
         continue-on-error: true
         run: |
-          $exe = (Resolve-Path "packaging/dist/MediaDownloaderUltra/mdu-cli.exe").Path
+          $exe = (Resolve-Path "packaging/dist/InstaDown/mdu-cli.exe").Path
           $out = New-TemporaryFile; $err = New-TemporaryFile
           $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -PassThru -NoNewWindow `
                -RedirectStandardOutput $out -RedirectStandardError $err -RedirectStandardInput (New-TemporaryFile)
@@ -100,14 +100,14 @@ jobs:
           $pfx = Join-Path $env:RUNNER_TEMP "sign.pfx"
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
           $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
-          foreach ($exe in Get-ChildItem packaging/dist/MediaDownloaderUltra -Filter *.exe) {
+          foreach ($exe in Get-ChildItem packaging/dist/InstaDown -Filter *.exe) {
               & $signtool sign /f $pfx /p $env:PFX_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $exe.FullName
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           Remove-Item $pfx
         shell: pwsh
 
-      # Files carry the version: MediaDownloaderUltra-v0.2.0-windows.zip
+      # Files carry the version: InstaDown-v0.2.0-windows.zip
       - name: Read the version
         run: |
           $v = (python .github/scripts/release_tools.py version).Trim()
@@ -116,7 +116,7 @@ jobs:
         shell: pwsh
 
       - name: Zip the build
-        run: Compress-Archive -Path packaging/dist/MediaDownloaderUltra -DestinationPath "MediaDownloaderUltra-v$($env:MDU_VERSION)-windows.zip"
+        run: Compress-Archive -Path packaging/dist/InstaDown -DestinationPath "InstaDown-v$($env:MDU_VERSION)-windows.zip"
         shell: pwsh
 
       # A portable copy is the same folder plus portable.flag: settings, history and logs then live in data/
@@ -124,24 +124,24 @@ jobs:
       - name: Make and check the portable build
         run: |
           New-Item -ItemType Directory -Force portable | Out-Null
-          Copy-Item -Recurse packaging/dist/MediaDownloaderUltra portable/MediaDownloaderUltra-portable
-          New-Item -ItemType File portable/MediaDownloaderUltra-portable/portable.flag | Out-Null
-          & "portable/MediaDownloaderUltra-portable/mdu-cli.exe" --db-rebuild
+          Copy-Item -Recurse packaging/dist/InstaDown portable/InstaDown-portable
+          New-Item -ItemType File portable/InstaDown-portable/portable.flag | Out-Null
+          & "portable/InstaDown-portable/mdu-cli.exe" --db-rebuild
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "portable/MediaDownloaderUltra-portable/mdu-cli.exe" --db-check
+          & "portable/InstaDown-portable/mdu-cli.exe" --db-check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # The data folder appears on first real use, not on --db-check, so only clean up if it exists.
-          if (Test-Path "portable/MediaDownloaderUltra-portable/data") { Remove-Item -Recurse -Force portable/MediaDownloaderUltra-portable/data }
-          Compress-Archive -Path portable/MediaDownloaderUltra-portable -DestinationPath "MediaDownloaderUltra-v$($env:MDU_VERSION)-windows-portable.zip"
+          if (Test-Path "portable/InstaDown-portable/data") { Remove-Item -Recurse -Force portable/InstaDown-portable/data }
+          Compress-Archive -Path portable/InstaDown-portable -DestinationPath "InstaDown-v$($env:MDU_VERSION)-windows-portable.zip"
         shell: pwsh
 
       - name: Upload the build
         uses: actions/upload-artifact@v7
         with:
-          name: MediaDownloaderUltra-windows
+          name: InstaDown-windows
           path: |
-            MediaDownloaderUltra-v${{ env.MDU_VERSION }}-windows.zip
-            MediaDownloaderUltra-v${{ env.MDU_VERSION }}-windows-portable.zip
+            InstaDown-v${{ env.MDU_VERSION }}-windows.zip
+            InstaDown-v${{ env.MDU_VERSION }}-windows-portable.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -174,8 +174,8 @@ jobs:
 
       - name: Check the build and start the packaged program
         run: |
-          dist=packaging/dist/MediaDownloaderUltra
-          for f in MediaDownloaderUltra mdu-cli extension/manifest.json; do
+          dist=packaging/dist/InstaDown
+          for f in InstaDown mdu-cli extension/manifest.json; do
             test -e "$dist/$f" || { echo "Missing from the build: $f"; exit 1; }
           done
           "$dist/mdu-cli" --help
@@ -185,13 +185,13 @@ jobs:
         run: |
           MDU_VERSION="$(python3 .github/scripts/release_tools.py version)"
           echo "MDU_VERSION=$MDU_VERSION" >> "$GITHUB_ENV"
-          tar -C packaging/dist -czf "MediaDownloaderUltra-v${MDU_VERSION}-linux-x86_64.tar.gz" MediaDownloaderUltra
+          tar -C packaging/dist -czf "InstaDown-v${MDU_VERSION}-linux-x86_64.tar.gz" InstaDown
 
       - name: Upload the build
         uses: actions/upload-artifact@v7
         with:
-          name: MediaDownloaderUltra-linux
-          path: MediaDownloaderUltra-v${{ env.MDU_VERSION }}-linux-x86_64.tar.gz
+          name: InstaDown-linux
+          path: InstaDown-v${{ env.MDU_VERSION }}-linux-x86_64.tar.gz
           if-no-files-found: error
           retention-days: 14
 
@@ -222,8 +222,8 @@ jobs:
 
       - name: Check the build and start the packaged program
         run: |
-          app=packaging/dist/MediaDownloaderUltra.app
-          for f in Contents/MacOS/MediaDownloaderUltra Contents/MacOS/mdu-cli Contents/Info.plist; do
+          app=packaging/dist/InstaDown.app
+          for f in Contents/MacOS/InstaDown Contents/MacOS/mdu-cli Contents/Info.plist; do
             test -e "$app/$f" || { echo "Missing from the build: $f"; exit 1; }
           done
           "$app/Contents/MacOS/mdu-cli" --help
@@ -233,12 +233,12 @@ jobs:
         run: |
           MDU_VERSION="$(python3 .github/scripts/release_tools.py version)"
           echo "MDU_VERSION=$MDU_VERSION" >> "$GITHUB_ENV"
-          ditto -c -k --keepParent packaging/dist/MediaDownloaderUltra.app "MediaDownloaderUltra-v${MDU_VERSION}-macos-arm64.zip"
+          ditto -c -k --keepParent packaging/dist/InstaDown.app "InstaDown-v${MDU_VERSION}-macos-arm64.zip"
 
       - name: Upload the build
         uses: actions/upload-artifact@v7
         with:
-          name: MediaDownloaderUltra-macos
-          path: MediaDownloaderUltra-v${{ env.MDU_VERSION }}-macos-arm64.zip
+          name: InstaDown-macos
+          path: InstaDown-v${{ env.MDU_VERSION }}-macos-arm64.zip
           if-no-files-found: error
           retention-days: 14

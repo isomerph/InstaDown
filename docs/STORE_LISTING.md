@@ -1,19 +1,19 @@
-# Store listing: Media Downloader Ultra extension
+# Store listing: InstaDown extension
 
 Text and answers to paste into the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons (AMO) forms.
 Submitting needs the owner's developer accounts; nothing here has been submitted yet.
 
 ## Short description (132 characters or fewer)
 
-Send links, pages and videos to Media Downloader Ultra on this computer.
+Send links, pages and videos to InstaDown on this computer.
 
 ## Long description
 
-Media Downloader Ultra is a download manager for Windows. This extension sends the link you choose (a link, a video,
+InstaDown is a download manager for Windows. This extension sends the link you choose (a link, a video,
 or the current page) to the app already installed on your computer. It does nothing on its own: without the app it
 only shows a notice.
 
-- Right-click a link, a video or a page and pick the Media Downloader entry.
+- Right-click a link, a video or a page and pick the InstaDown entry.
 - An optional button on video players.
 - "Choose links on this page": lists the magnet, .torrent and media links on the page so you pick which to send.
 - Optional: take over the browser's own downloads. Off by default. The browser's download is only cancelled after the
@@ -39,7 +39,7 @@ page you are on. It sends nothing anywhere until you press the button.
 
 ## Single purpose statement
 
-Send a link you choose to the Media Downloader Ultra app on the same computer so the app can download it.
+Send a link you choose to the InstaDown app on the same computer so the app can download it.
 
 ## Privacy
 

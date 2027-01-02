@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 # ============================================================================
-# constants - Constants, enums, and static configuration for Media Downloader Ultra.
+# constants - Constants, enums, and static configuration for InstaDown.
 
 
 class Event:

@@ -1,7 +1,7 @@
 [project]
-name = "media-downloader"
+name = "instadown"
 version = "0.2.0"
-description = "Media Downloader application"
+description = "InstaDown: a desktop download manager"
 requires-python = ">=3.12"
 dependencies = [
     "altgraph==0.17.5",

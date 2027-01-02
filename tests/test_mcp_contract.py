@@ -127,9 +127,7 @@ class AppAbsentTests(unittest.TestCase):
     """The stdio server must still start, list its tools and explain a missing app instead of crashing."""
 
     def test_unreachable_app_is_a_tool_error_with_a_hint(self):
-        err = ApiRequestError(
-            "Media Downloader is not reachable. Open the app and enable Local API in Settings. (x)", None
-        )
+        err = ApiRequestError("InstaDown is not reachable. Open the app and enable Local API in Settings. (x)", None)
         reply = mcp.handle_message(
             {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "get_stats", "arguments": {}}},
             RecordingApi(err),

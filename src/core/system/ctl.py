@@ -1,4 +1,4 @@
-"""``mdu ctl``: control a running Media Downloader (the app or ``serve``) from a script, over the Local API.
+"""``mdu ctl``: control a running InstaDown (the app or ``serve``) from a script, over the Local API.
 
     python src/ui/main.py --ctl add https://example.com/a.mp4 --wait --timeout 600
     python src/ui/main.py --ctl wait ID1 ID2 --timeout 120
@@ -53,7 +53,7 @@ class _Parser(argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = _Parser(prog="mdu ctl", description="Control a running Media Downloader over the Local API (JSON output).")
+    p = _Parser(prog="mdu ctl", description="Control a running InstaDown over the Local API (JSON output).")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("status", help="queue counts, version, whether the queue is paused")
     listing = sub.add_parser("list", help="list downloads")

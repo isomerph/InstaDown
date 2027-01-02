@@ -1,16 +1,16 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-PyInstaller spec for Media Downloader Ultra.
+PyInstaller spec for InstaDown.
 
 Build:
     cd packaging
     pyinstaller build.spec
 
-Output: packaging/dist/MediaDownloaderUltra/ (on macOS also MediaDownloaderUltra.app; a folder build, not
+Output: packaging/dist/InstaDown/ (on macOS also InstaDown.app; a folder build, not
 one-file, so bundled binaries stay inspectable and antivirus heuristics
 are less likely to flag the exe; the libraries sit beside the exe, not in an `_internal` folder). The folder holds TWO executables:
 
-    MediaDownloaderUltra.exe   the GUI (no console window)
+    InstaDown.exe   the GUI (no console window)
     mdu-cli.exe                the same program with a console, for
                                headless use:  mdu-cli.exe --url URL --folder PATH
                                (the GUI exe has no console, so --cli output
@@ -149,7 +149,7 @@ exe_gui = EXE(
     [],
     exclude_binaries=True,
     contents_directory=CONTENTS_DIRECTORY,
-    name="MediaDownloaderUltra",
+    name="InstaDown",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -193,23 +193,23 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name="MediaDownloaderUltra",
+    name="InstaDown",
 )
 
 # macOS: also wrap the folder in a .app so it can be dragged to Applications. The console program stays reachable at
-# MediaDownloaderUltra.app/Contents/MacOS/mdu-cli. Unsigned, so the first launch needs right-click > Open.
+# InstaDown.app/Contents/MacOS/mdu-cli. Unsigned, so the first launch needs right-click > Open.
 if sys.platform == "darwin":
     app = BUNDLE(
         coll,
-        name="MediaDownloaderUltra.app",
+        name="InstaDown.app",
         icon=None,
-        bundle_identifier="io.github.isomerph.mediadownloaderultra",
+        bundle_identifier="io.github.isomerph.instadown",
         info_plist={
-            "CFBundleName": "Media Downloader Ultra",
-            "CFBundleDisplayName": "Media Downloader Ultra",
+            "CFBundleName": "InstaDown",
+            "CFBundleDisplayName": "InstaDown",
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "11.0",
-            "CFBundleURLTypes": [{"CFBundleURLName": "Media Downloader Ultra link",
+            "CFBundleURLTypes": [{"CFBundleURLName": "InstaDown link",
                                   "CFBundleURLSchemes": ["mdu"]}],
         },
     )

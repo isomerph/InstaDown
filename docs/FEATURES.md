@@ -1,6 +1,6 @@
 # Features
 
-Everything Media Downloader Ultra can do, grouped by area. For a short overview see the [README](../README.md); for step-by-step help see [USAGE.md](USAGE.md).
+Everything InstaDown can do, grouped by area. For a short overview see the [README](../README.md); for step-by-step help see [USAGE.md](USAGE.md).
 
 ## 📥 Flexible downloads
 

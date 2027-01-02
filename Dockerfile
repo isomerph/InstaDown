@@ -1,4 +1,4 @@
-# Media Downloader Ultra - headless server with the browser console on port 8765.
+# InstaDown - headless server with the browser console on port 8765.
 FROM python:3.13-slim
 
 RUN apt-get update \

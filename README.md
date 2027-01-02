@@ -1,7 +1,7 @@
 <div align="center">
-<img src="assets/ICON.ico" width="104" alt="Media Downloader Ultra icon">
+<img src="assets/ICON.ico" width="104" alt="InstaDown icon">
 
-# Media Downloader Ultra
+# InstaDown
 
 **Download, organize and process online media — from one desktop app.**
 
@@ -25,7 +25,7 @@ convert files automatically, follow channels for new uploads, and script it all 
 
 ## ✨ Overview
 
-**Media Downloader Ultra** is a desktop media downloader built with **Python**, **PySide6 / Qt** and **yt-dlp**.
+**InstaDown** is a desktop media downloader built with **Python**, **PySide6 / Qt** and **yt-dlp**.
 Downloading, format selection, media processing, queue management, history, diagnostics and automation live in one place.
 
 Everyday tasks need no command-line arguments; power users get raw yt-dlp options, profiles and a headless CLI.
@@ -63,8 +63,8 @@ Pick the way that suits you. Every release lists a `SHA256SUMS` file; from 0.1.3
 
 | | Platform | How |
 |---|---|---|
-| 🪟 **Windows** (main target) | Windows 10 / 11 | Download the zip from [Releases](../../releases), unzip it and run `MediaDownloaderUltra.exe`. The portable zip keeps its settings next to the program. Builds are not code-signed yet, so SmartScreen may warn the first time. |
-| 🐧 **Linux** (experimental) | x86-64 | Download the `.tar.gz`, unpack it, run `./MediaDownloaderUltra/MediaDownloaderUltra`. Needs FFmpeg. [Details](docs/INSTALL.md) |
+| 🪟 **Windows** (main target) | Windows 10 / 11 | Download the zip from [Releases](../../releases), unzip it and run `InstaDown.exe`. The portable zip keeps its settings next to the program. Builds are not code-signed yet, so SmartScreen may warn the first time. |
+| 🐧 **Linux** (experimental) | x86-64 | Download the `.tar.gz`, unpack it, run `./InstaDown/InstaDown`. Needs FFmpeg. [Details](docs/INSTALL.md) |
 | 🍎 **macOS** (experimental) | Apple silicon | Download the `.app` zip, drag it to Applications, right-click → Open the first time. Needs FFmpeg. [Details](docs/INSTALL.md) |
 | 🧑‍💻 **From source** | Windows, macOS, Linux | See below, or the [full guide](docs/RUN_FROM_SOURCE.md). |
 | 🐳 **Server** | Docker, systemd | A headless server with a web console: [`docker-compose.yml`](docker-compose.yml), [SYSTEMD.md](docs/SYSTEMD.md). |
@@ -72,8 +72,8 @@ Pick the way that suits you. Every release lists a `SHA256SUMS` file; from 0.1.3
 ### Run from source in four commands
 
 ```bash
-git clone https://github.com/isomerph/Media-Downloader.git
-cd Media-Downloader
+git clone https://github.com/isomerph/InstaDown.git
+cd InstaDown
 uv sync --python 3.13          # a private .venv with Python and every locked package
 uv run python src/ui/main.py   # start the app
 ```
@@ -123,6 +123,6 @@ attached to the content you download. Compatibility with any particular site or 
 
 **Made with ☕, Python, Qt and a lot of `yt-dlp`.**
 
-If you find the project useful, consider giving it a ⭐ on [GitHub](https://github.com/isomerph/Media-Downloader).
+If you find the project useful, consider giving it a ⭐ on [GitHub](https://github.com/isomerph/InstaDown).
 
 </div>

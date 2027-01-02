@@ -37,7 +37,7 @@ def run() -> int:
 
     from core.base import __version__
 
-    _line("ok", f"Media Downloader Ultra {__version__}; Python {platform.python_version()} on {platform.platform()}")
+    _line("ok", f"InstaDown {__version__}; Python {platform.python_version()} on {platform.platform()}")
     _line("ok", "running from a bundle" if getattr(sys, "frozen", False) else "running from source")
 
     def modules():

@@ -38,7 +38,7 @@ names removed; video titles can still appear in log lines, so skim it before sha
 
 ## The browser extension cannot reach the app
 - **Likely cause:** the app is closed, or the native host is not set up for this browser.
-- **Do:** follow [BROWSER_EXTENSION.md](BROWSER_EXTENSION.md); to queue links while the app is closed, turn on "Start Media Downloader in the background when the browser extension sends a link" in Settings. A background copy stays running until you close it (process `MediaDownloaderUltra.exe`), so close it before opening the app window.
+- **Do:** follow [BROWSER_EXTENSION.md](BROWSER_EXTENSION.md); to queue links while the app is closed, turn on "Start InstaDown in the background when the browser extension sends a link" in Settings. A background copy stays running until you close it (process `InstaDown.exe`), so close it before opening the app window.
 - **Report:** the browser and version, and what the extension popup says.
 
 ## A phone cannot pair or the server refuses requests

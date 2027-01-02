@@ -30,7 +30,7 @@ from core.utils import (
 # direct_download - Direct-file download engine (Qt-free, standard library only).
 # ============================================================================
 
-LOG = logging.getLogger("MediaDownloader")
+LOG = logging.getLogger("InstaDown")
 CHUNK = 64 * 1024
 MIN_SEGMENT = 1024 * 1024
 TAIL_PIECE = 256 * 1024  # smallest piece a slow last part is split into
@@ -320,7 +320,7 @@ class DirectDownloader:
         self.filename = safe_filename(filename) if filename else None
         self.connections = max(1, min(MAX_CONNECTIONS, int(connections)))
         self.headers = {k: v for k, v in (headers or {}).items() if k.lower() not in ("range", "host")}
-        self.headers.setdefault("User-Agent", "Mozilla/5.0 MediaDownloaderUltra")
+        self.headers.setdefault("User-Agent", "Mozilla/5.0 InstaDown")
         self.timeout, self.retries, self.backoff = timeout, retries, backoff
         self.limiter = _RateLimiter(speed_limit)
         self.progress, self.cancel = progress, cancel or threading.Event()

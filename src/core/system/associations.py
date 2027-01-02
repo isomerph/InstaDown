@@ -16,8 +16,9 @@ import os
 import sys
 from pathlib import Path
 
-APP_KEY = "MediaDownloaderUltra"
-APP_NAME = "Media Downloader Ultra"
+APP_KEY = "InstaDown"
+LEGACY_APP_KEY = "MediaDownloaderUltra"  # the name before the rename; cleaned up on register/unregister
+APP_NAME = "InstaDown"
 PROG_TORRENT = f"{APP_KEY}.Torrent"
 PROG_URL = f"{APP_KEY}.Url"
 CAPABILITIES = rf"Software\{APP_KEY}\Capabilities"
@@ -173,8 +174,11 @@ def register(reg=None, command: str | None = None, claim_unowned: bool = True) -
                 picked = user_choice(reg, kind, name)
                 if (not existing or _is_ours(existing)) and not (picked and picked != PROG_URL):
                     _write_url_protocol(reg, name, command)
+            elif _handler(reg, f"{CLASSES}\\{name}") == f"{LEGACY_APP_KEY}.Torrent":
+                reg.set(f"{CLASSES}\\{name}", "", PROG_TORRENT)  # ours under the old name: move it to the new one
             elif not _handler(reg, f"{CLASSES}\\{name}") and not user_choice(reg, kind, name):
                 reg.set(f"{CLASSES}\\{name}", "", PROG_TORRENT)
+    _remove_legacy(reg)
     _notify_shell()
     return status(reg)
 
@@ -185,7 +189,7 @@ def registered(reg=None) -> bool:
         if not supported():
             return False
         reg = WinRegistry()
-    return bool(reg.get(REGISTERED_APPS, APP_KEY))
+    return bool(reg.get(REGISTERED_APPS, APP_KEY) or reg.get(REGISTERED_APPS, LEGACY_APP_KEY))
 
 
 def repair(reg=None, command: str | None = None) -> bool:
@@ -200,6 +204,9 @@ def repair(reg=None, command: str | None = None) -> bool:
     if not registered(reg):
         return False
     command = command or open_command()
+    if not reg.get(REGISTERED_APPS, APP_KEY):
+        register(reg, command)  # registered under the old name: move everything to the new one
+        return True
     changed = False
     if reg.get(f"{CLASSES}\\{PROG_URL}\\shell\\open\\command", "") != command:
         _write_progid(reg, PROG_URL, f"URL: {APP_NAME}", command, True)
@@ -241,7 +248,16 @@ def unregister(reg=None) -> None:
         reg.delete_tree(f"{CLASSES}\\{prog}")
     reg.delete_tree(rf"Software\{APP_KEY}")
     _delete_value(reg, REGISTERED_APPS, APP_KEY)
+    _remove_legacy(reg)
     _notify_shell()
+
+
+def _remove_legacy(reg) -> None:
+    """Drop the registrations made under the old name (MediaDownloaderUltra), so they do not linger beside ours."""
+    for prog in (f"{LEGACY_APP_KEY}.Url", f"{LEGACY_APP_KEY}.Torrent"):
+        reg.delete_tree(f"{CLASSES}\\{prog}")
+    reg.delete_tree(rf"Software\{LEGACY_APP_KEY}")
+    _delete_value(reg, REGISTERED_APPS, LEGACY_APP_KEY)
 
 
 def _delete_value(reg, path: str, name: str) -> None:
@@ -263,7 +279,8 @@ def _is_ours(command: str | None) -> bool:
     if not command:
         return False
     lowered = command.lower()
-    if "mediadownloaderultra" in lowered.replace(" ", ""):
+    squashed = lowered.replace(" ", "")
+    if "instadown" in squashed or LEGACY_APP_KEY.lower() in squashed:
         return True
     if getattr(sys, "frozen", False) and sys.executable.lower() in lowered:
         return True  # a renamed or portable copy of the program

@@ -28,7 +28,7 @@ from test_integration import FakeBackend
 
 
 class WindowsDefaultsTests(unittest.TestCase):
-    CMD = '"C:\\Apps\\MediaDownloaderUltra.exe" "%1"'
+    CMD = '"C:\\Apps\\InstaDown.exe" "%1"'
 
     def test_h2_launcher_compare_ignores_line_endings(self):
         self.assertTrue(integration._same_text("a\r\nb\r\n", "a\nb\n"))
@@ -232,7 +232,7 @@ class ServiceFixTests(unittest.TestCase):
             path.write_text(json.dumps({"version": "abc", "entries": []}))
             with self.assertRaises(ValueError) as caught:
                 services.read_history_file(str(path))
-            self.assertIn("Media Downloader history", str(caught.exception))
+            self.assertIn("InstaDown history", str(caught.exception))
 
     def test_bug16_export_leaves_no_temp_file_and_writes_the_target(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -84,7 +84,7 @@ class EnvelopeTests(unittest.TestCase):
             (ApiRequestError("API returned 429: slow down", 429), "rate_limited", 1),
             (ApiRequestError("API returned 400: bad", 400), "bad_request", 1),
             (ApiRequestError("API returned 500: oops", 500), "server_error", 1),
-            (ApiRequestError("Media Downloader is not reachable.", None), "unreachable", 4),
+            (ApiRequestError("InstaDown is not reachable.", None), "unreachable", 4),
         ]
         for exc, error_code, exit_code in cases:
             code, docs = run(["get", "a1"], FakeApi({("GET", "/downloads/a1"): exc}))

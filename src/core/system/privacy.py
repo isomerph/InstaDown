@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 
 PERMISSION_WORDS: dict[str, str] = {
-    "nativeMessaging": "Talk to the Media Downloader Ultra app on this computer. Nothing is sent to a website or a server.",
+    "nativeMessaging": "Talk to the InstaDown app on this computer. Nothing is sent to a website or a server.",
     "downloads": "See downloads your browser starts, so they can be handed to the app instead.",
-    "contextMenus": "Add 'Download with Media Downloader' to the right-click menu.",
+    "contextMenus": "Add 'Download with InstaDown' to the right-click menu.",
     "storage": "Remember your choices (sites to skip, minimum size) in the browser.",
     "alarms": "Clears the small 'sent' badge on the toolbar icon a few seconds after a link is sent.",
     "scripting": "Only when you press 'Choose links on this page': reads the links on the page you are on so you can pick which to send.",
@@ -18,7 +18,7 @@ PERMISSION_WORDS: dict[str, str] = {
 }
 
 PRIVACY_TEXT = (
-    "Media Downloader Ultra does not collect, send or sell data about you. It has no account, no tracking and no "
+    "InstaDown does not collect, send or sell data about you. It has no account, no tracking and no "
     "analytics. The numbers on the statistics page are counted on this computer from your own download history and "
     "are never uploaded.\n\n"
     "The browser extension talks only to this app on this computer. It reads your downloads and, if you allow it, a "

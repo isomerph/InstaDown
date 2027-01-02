@@ -9,12 +9,15 @@ import sys
 from pathlib import Path
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-VALUE_NAME = "MediaDownloaderUltra"
+VALUE_NAME = "InstaDown"
+LEGACY_VALUE_NAME = "MediaDownloaderUltra"  # the name before the rename; still recognised, removed on the next change
 BACKGROUND_FLAG = "--background"
 
 
-DESKTOP_NAME = "media-downloader-ultra.desktop"
-AGENT_LABEL = "io.github.isomerph.mediadownloaderultra"
+DESKTOP_NAME = "instadown.desktop"
+AGENT_LABEL = "io.github.isomerph.instadown"
+LEGACY_DESKTOP_NAME = "media-downloader-ultra.desktop"
+LEGACY_AGENT_LABEL = "io.github.isomerph.mediadownloaderultra"
 
 
 def supported() -> bool:
@@ -32,6 +35,17 @@ def file_target(platform: str | None = None, home: Path | None = None) -> Path |
     return None
 
 
+def legacy_file_target(platform: str | None = None, home: Path | None = None) -> Path | None:
+    """Where the app wrote its autostart file before it was called InstaDown."""
+    platform = sys.platform if platform is None else platform
+    root = Path(home) if home is not None else Path.home()
+    if platform == "darwin":
+        return root / "Library" / "LaunchAgents" / f"{LEGACY_AGENT_LABEL}.plist"
+    if platform.startswith("linux"):
+        return root / ".config" / "autostart" / LEGACY_DESKTOP_NAME
+    return None
+
+
 def argv() -> list[str]:
     """The program and arguments run at sign-in (non-Windows): the app, minimised to the tray."""
     if getattr(sys, "frozen", False):
@@ -46,7 +60,7 @@ def file_text(platform: str | None = None, args: list[str] | None = None) -> str
         return plistlib.dumps({"Label": AGENT_LABEL, "ProgramArguments": args, "RunAtLoad": True}).decode("utf-8")
     exec_line = " ".join(shlex.quote(a).replace("%", "%%") for a in args)
     return (
-        "[Desktop Entry]\nType=Application\nName=Media Downloader Ultra\n"
+        "[Desktop Entry]\nType=Application\nName=InstaDown\n"
         f"Exec={exec_line}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
     )
 
@@ -78,9 +92,15 @@ def _use_file(reg) -> bool:
 def is_enabled(reg=None, target: Path | None = None) -> bool:
     if _use_file(reg):
         path = target or file_target()
-        return bool(path and path.is_file())
+        if path and path.is_file():
+            return True
+        old = legacy_file_target() if target is None else None
+        return bool(old and old.is_file())
     reg = _registry(reg)
-    return bool(reg and (reg.get(RUN_KEY, VALUE_NAME) or "").strip())  # an empty value is not "enabled"
+    if not reg:
+        return False
+    # An empty value is not "enabled". The pre-rename value still counts, so an upgrade keeps starting at sign-in.
+    return any((reg.get(RUN_KEY, name) or "").strip() for name in (VALUE_NAME, LEGACY_VALUE_NAME))
 
 
 def is_current(reg=None, cmd: str | None = None, target: Path | None = None) -> bool:
@@ -103,6 +123,12 @@ def set_enabled(enabled: bool, reg=None, cmd: str | None = None, target: Path | 
         path = target or file_target()
         if path is None:
             raise OSError("Starting at sign-in is not available on this system.")
+        old = legacy_file_target() if target is None else None
+        if old is not None:
+            try:
+                old.unlink()
+            except OSError:
+                pass  # no old-name file, or it is not ours to remove: the new one is what counts
         if enabled:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(cmd or file_text(), encoding="utf-8")
@@ -115,6 +141,7 @@ def set_enabled(enabled: bool, reg=None, cmd: str | None = None, target: Path | 
     reg = _registry(reg)
     if reg is None:
         raise OSError("Starting with Windows is available on Windows, macOS and Linux only.")
+    reg.delete_value(RUN_KEY, LEGACY_VALUE_NAME)
     if enabled:
         reg.set(RUN_KEY, VALUE_NAME, cmd or command())
     else:

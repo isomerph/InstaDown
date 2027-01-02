@@ -48,9 +48,7 @@ class AutostartFiles(unittest.TestCase):
 
     def test_targets(self):
         home = Path("/h")
-        self.assertEqual(
-            autostart.file_target("linux", home), home / ".config/autostart/media-downloader-ultra.desktop"
-        )
+        self.assertEqual(autostart.file_target("linux", home), home / ".config/autostart/instadown.desktop")
         self.assertEqual(autostart.file_target("darwin", home).suffix, ".plist")
         self.assertIsNone(autostart.file_target("win32", home))
 

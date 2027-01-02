@@ -69,7 +69,7 @@ class FakeRegistry:
 
 
 class LinkAndFileHandlerTests(unittest.TestCase):
-    CMD = '"C:\\Apps\\MediaDownloaderUltra.exe" "%1"'
+    CMD = '"C:\\Apps\\InstaDown.exe" "%1"'
 
     def test_register_claims_every_free_type_and_lists_the_app_in_default_apps(self):
         from core.system import associations as a
@@ -115,7 +115,7 @@ class LinkAndFileHandlerTests(unittest.TestCase):
     def test_the_command_quotes_paths_with_spaces(self):
         from core.system import associations as a
 
-        command = a.open_command(Path("C:/My Apps/media downloader/src/ui/main.py"))
+        command = a.open_command(Path("C:/My Apps/instadown/src/ui/main.py"))
         self.assertTrue(command.endswith('main.py" "%1"'), command)
         self.assertEqual(command.count('"'), 6)  # interpreter, script, %1
 

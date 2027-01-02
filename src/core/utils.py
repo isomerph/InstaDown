@@ -1078,7 +1078,7 @@ def _build_preview_opener(proxy: str = ""):
 
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             if not _is_http_url(newurl):
-                logging.getLogger("MediaDownloader").warning(
+                logging.getLogger("InstaDown").warning(
                     f"Refusing non-http redirect {req.get_full_url()!r} -> {newurl!r}"
                 )
                 raise urllib.error.HTTPError(
@@ -1090,7 +1090,7 @@ def _build_preview_opener(proxy: str = ""):
                 )
             safe, reason = _is_public_http_url(newurl)
             if not safe:
-                logging.getLogger("MediaDownloader").warning(
+                logging.getLogger("InstaDown").warning(
                     f"Refusing redirect {req.get_full_url()!r} -> {newurl!r}: {reason}"
                 )
                 raise urllib.error.HTTPError(
@@ -1184,7 +1184,7 @@ def expand_url_redirect(url: str, timeout: float = 6.0, proxy: str = "") -> str:
     # at internal mirrors.
     safe, reason = _is_public_http_url(normalized)
     if not safe:
-        logging.getLogger("MediaDownloader").warning(f"Refusing URL preview for {normalized!r}: {reason}")
+        logging.getLogger("InstaDown").warning(f"Refusing URL preview for {normalized!r}: {reason}")
         return normalized
     opener = _build_preview_opener(proxy)
     for method in ("HEAD", "GET"):
@@ -1452,7 +1452,7 @@ def _probe_url(url: str, opener=None, timeout: float = 6.0) -> tuple[bool, str]:
     request = urllib.request.Request(
         url,
         method="GET",
-        headers={"User-Agent": "MediaDownloader-Diagnostics/1.0", "Range": "bytes=0-0"},
+        headers={"User-Agent": "InstaDown-Diagnostics/1.0", "Range": "bytes=0-0"},
     )
     try:
         # The `or urllib.request` fallback was wrong: urllib.request the

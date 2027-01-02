@@ -86,10 +86,10 @@ class ProgressTests(UpdateBase):
 
 class AssetPickTests(unittest.TestCase):
     NAMES = [
-        "MediaDownloaderUltra-v0.1.7-sbom.cdx.json",
-        "MediaDownloaderUltra-v0.1.7-windows-portable.zip",
-        "MediaDownloaderUltra-v0.1.7-windows.zip",
-        "MediaDownloaderUltra-v0.1.7-macos-arm64.zip",
+        "InstaDown-v0.1.7-sbom.cdx.json",
+        "InstaDown-v0.1.7-windows-portable.zip",
+        "InstaDown-v0.1.7-windows.zip",
+        "InstaDown-v0.1.7-macos-arm64.zip",
     ]
 
     def pick(self, tag):
@@ -97,14 +97,14 @@ class AssetPickTests(unittest.TestCase):
         return found["name"] if found else None
 
     def test_windows_takes_the_installed_package_not_the_portable_copy(self):
-        self.assertEqual(self.pick("windows"), "MediaDownloaderUltra-v0.1.7-windows.zip")
+        self.assertEqual(self.pick("windows"), "InstaDown-v0.1.7-windows.zip")
 
     def test_the_portable_copy_is_used_when_it_is_all_there_is(self):
-        only = [{"name": "MediaDownloaderUltra-v0.1.7-windows-portable.zip"}]
+        only = [{"name": "InstaDown-v0.1.7-windows-portable.zip"}]
         self.assertEqual(app_update._pick_release_asset(only, "windows")["name"], only[0]["name"])
 
     def test_macos_takes_its_own_zip(self):
-        self.assertEqual(self.pick("darwin"), "MediaDownloaderUltra-v0.1.7-macos-arm64.zip")
+        self.assertEqual(self.pick("darwin"), "InstaDown-v0.1.7-macos-arm64.zip")
 
 
 class VerifyTests(UpdateBase):

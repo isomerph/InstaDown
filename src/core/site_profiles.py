@@ -18,7 +18,7 @@ def _base():
 # site_profiles - Item 50: per-site default download profiles.
 # ============================================================================
 
-logger = logging.getLogger("MediaDownloader")
+logger = logging.getLogger("InstaDown")
 
 
 def _normalize_host(url: str) -> str:

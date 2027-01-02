@@ -1,4 +1,4 @@
-// Media Downloader Ultra - background worker.
+// InstaDown - background worker.
 // All talking to the app goes through the native-messaging host "com.mdu.host", which forwards to the
 // app's local API with the access token (the extension never sees the token).
 const HOST = "com.mdu.host";
@@ -37,7 +37,7 @@ async function sendUrls(urls, tabId) {
 function notify(text, ok, tabId) {
   api.action.setBadgeText({ text: ok ? "OK" : "!" });
   api.action.setBadgeBackgroundColor({ color: ok ? "#2e7d32" : "#c62828" });
-  api.action.setTitle({ title: "Media Downloader Ultra: " + text });
+  api.action.setTitle({ title: "InstaDown: " + text });
   // A service worker can be stopped before a timer fires, so the badge is cleared by an alarm instead.
   try { api.alarms.create("mdu-clear-badge", { when: Date.now() + 4000 }); } catch (e) { api.action.setBadgeText({ text: "" }); }
 }
@@ -45,9 +45,9 @@ api.alarms.onAlarm.addListener((alarm) => { if (alarm.name === "mdu-clear-badge"
 
 api.runtime.onInstalled.addListener(() => {
   api.contextMenus.removeAll(() => {
-    api.contextMenus.create({ id: "mdu-link", title: "Download link with Media Downloader", contexts: ["link"] });
-    api.contextMenus.create({ id: "mdu-media", title: "Download this media with Media Downloader", contexts: ["video", "audio"] });
-    api.contextMenus.create({ id: "mdu-page", title: "Download this page with Media Downloader", contexts: ["page"] });
+    api.contextMenus.create({ id: "mdu-link", title: "Download link with InstaDown", contexts: ["link"] });
+    api.contextMenus.create({ id: "mdu-media", title: "Download this media with InstaDown", contexts: ["video", "audio"] });
+    api.contextMenus.create({ id: "mdu-page", title: "Download this page with InstaDown", contexts: ["page"] });
   });
 });
 
@@ -90,7 +90,7 @@ api.downloads.onCreated.addListener(async (item) => {
   await hold;
   if (reply && reply.ok) {
     api.downloads.cancel(item.id, () => { void api.runtime.lastError; api.downloads.erase({ id: item.id }); });
-    notify("Sent to Media Downloader", true);
+    notify("Sent to InstaDown", true);
   } else {
     api.downloads.resume(item.id, () => { void api.runtime.lastError; });      // the app said no: carry on as normal
   }

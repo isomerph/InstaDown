@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-_REPO = "https://github.com/isomerph/Media-Downloader/blob"
+_REPO = "https://github.com/isomerph/InstaDown/blob"
 
 
 def guide_url() -> str:

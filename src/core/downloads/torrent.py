@@ -1992,7 +1992,7 @@ def create_torrent(
         creator.set_comment(comment)
     if private:
         creator.set_priv(True)
-    creator.set_creator("Media Downloader Ultra")
+    creator.set_creator("InstaDown")
     total = creator.num_pieces()
     lt.set_piece_hashes(creator, str(src.parent), (lambda i: progress(i + 1, total)) if progress else (lambda i: None))
     data = lt.bencode(creator.generate())
@@ -2218,7 +2218,7 @@ class TorrentHub:
                 text = f"{type(exc).__name__}: {exc}"[:200]
                 if text != self._last_tick_error:  # logged once per kind of failure, not every second
                     self._last_tick_error = text
-                    logging.getLogger("MediaDownloader").warning("Torrent engine tick failed: %s", text)
+                    logging.getLogger("InstaDown").warning("Torrent engine tick failed: %s", text)
 
     def update_settings(self, settings: dict) -> dict:
         normalized = normalize_settings(settings)

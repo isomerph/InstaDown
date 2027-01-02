@@ -1,6 +1,6 @@
 # Browser extension
 
-Sends links, pages and videos from Chrome, Edge, Brave or Firefox to Media Downloader Ultra on the same computer.
+Sends links, pages and videos from Chrome, Edge, Brave or Firefox to InstaDown on the same computer.
 
 ## Set up
 
@@ -13,7 +13,7 @@ Sends links, pages and videos from Chrome, Edge, Brave or Firefox to Media Downl
 
 ## What it does
 
-- Right-click a link, a video or a page: **Download with Media Downloader**.
+- Right-click a link, a video or a page: **Download with InstaDown**.
 - Toolbar popup: connection status, **Download this page**, and the capture settings below.
 - **Show a button on videos** (on by default): a small button over larger videos sends the page to the app; yt-dlp finds
   the media.
@@ -43,7 +43,7 @@ settings). Only the cookies for that download's address are sent.
 **Settings → Automation → Open magnet links, .torrent files and mdu:// links with this app → Register** (Windows).
 It needs no administrator rights. It adds the app to Windows' *Default apps* list and claims every type nobody has chosen
 yet. Windows keeps the last choice you made for each type and a program may not overwrite it, so a type that is already
-set to another program shows a cross: use **Open Default apps** and pick Media Downloader Ultra there.
+set to another program shows a cross: use **Open Default apps** and pick InstaDown there.
 
 Clicking a magnet link or a .torrent file while the app is open hands it to the open window (the Add torrents dialog
 opens); with the app closed, the app starts and opens the same dialog.
@@ -58,9 +58,9 @@ The extension never sees the API token; the host reads it from the app's data fo
 extension's id (`chrome-extension://<id>/`, pinned by the `key` in `extension/manifest.json`) or the Firefox add-on id.
 Nothing is sent anywhere except to the app on your computer.
 
-**App closed?** Turn on *Start Media Downloader in the background when the browser extension sends a link* in Settings.
+**App closed?** Turn on *Start InstaDown in the background when the browser extension sends a link* in Settings.
 The browser then starts a window-less copy that queues and downloads the link. Close that copy (Task Manager, process
-`MediaDownloaderUltra.exe`) before opening the app window.
+`InstaDown.exe`) before opening the app window.
 
 Not yet supported: store listings (load unpacked for now).
 

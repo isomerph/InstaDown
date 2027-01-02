@@ -205,7 +205,7 @@ class ExportsController:
         path, _ = QFileDialog.getSaveFileName(
             self._w,
             tr("Export Everything", "MainWindow"),
-            "media-downloader-export.json",
+            "instadown-export.json",
             "JSON (*.json);;All files (*)",
         )
         if not path:

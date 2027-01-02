@@ -201,7 +201,7 @@ def main() -> None:
         try:
             import ctypes
 
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("media-downloader-ultra")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("instadown")
         except (ImportError, AttributeError, OSError):
             # Non-Windows (ImportError on some builds) or a very
             # old / sandboxed Windows where the API isn't callable.

@@ -1,4 +1,4 @@
-# Rules for coding agents (and people) working on Media Downloader Ultra
+# Rules for coding agents (and people) working on InstaDown
 
 Read this, `docs/DEVELOPMENT.md` and the owning module's tests before editing. The plan is `ROADMAP.md` (the only
 planning file); history is `Changelog.md`.

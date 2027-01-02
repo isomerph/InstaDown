@@ -10,12 +10,10 @@ import _testkit  # noqa: F401
 from core.system import app_update
 from core.system import release_signature as rs
 
-REPO = "isomerph/Media-Downloader"
+REPO = "isomerph/InstaDown"
 import platform as _pf
 
-ASSET = (
-    f"MediaDownloaderUltra-v0.2.0-{ {'Windows': 'windows', 'Darwin': 'darwin'}.get(_pf.system(), 'linux') }-x86_64.zip"
-)
+ASSET = f"InstaDown-v0.2.0-{ {'Windows': 'windows', 'Darwin': 'darwin'}.get(_pf.system(), 'linux') }-x86_64.zip"
 DIGEST = hashlib.sha256(b"package").hexdigest()
 SUMS = f"{DIGEST}  {ASSET}\n{'0' * 64}  other.zip\n".encode()
 
@@ -49,7 +47,7 @@ class ParseTests(unittest.TestCase):
     def test_identity_is_the_exact_workflow_at_the_tag(self):
         self.assertEqual(
             rs.expected_identity(REPO, "v0.1.3"),
-            "https://github.com/isomerph/Media-Downloader/.github/workflows/release.yml@refs/tags/v0.1.3",
+            "https://github.com/isomerph/InstaDown/.github/workflows/release.yml@refs/tags/v0.1.3",
         )
 
     def test_which_releases_must_be_signed(self):
@@ -66,7 +64,7 @@ class VerifyTests(unittest.TestCase):
             identity = rs.verify_sums_signature(SUMS, b"{}", REPO, "v0.1.3", fake.factory)
         self.assertEqual(identity, rs.expected_identity(REPO, "v0.1.3"))
         identity_rule.assert_called_once_with(
-            identity="https://github.com/isomerph/Media-Downloader/.github/workflows/release.yml@refs/tags/v0.1.3",
+            identity="https://github.com/isomerph/InstaDown/.github/workflows/release.yml@refs/tags/v0.1.3",
             issuer="https://token.actions.githubusercontent.com",
         )
         self.assertIs(fake.rule, identity_rule.return_value)
@@ -110,7 +108,7 @@ class UpdateCheckTests(unittest.TestCase):
     """check_app_update against a fake GitHub: what it does with signed, unsigned and tampered releases."""
 
     def release(self, tag, files):
-        base = "https://github.com/isomerph/Media-Downloader/releases/download/" + tag + "/"
+        base = "https://github.com/isomerph/InstaDown/releases/download/" + tag + "/"
         names = [ASSET, *files]
         return {
             "tag_name": tag,

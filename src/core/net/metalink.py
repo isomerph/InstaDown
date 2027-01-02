@@ -175,7 +175,7 @@ def fetch_metalink(url: str, policy=None, headers: dict | None = None, timeout: 
     from core.utils import NetworkPolicy
 
     opener = (policy or NetworkPolicy()).opener()
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 MediaDownloaderUltra", **(headers or {})})
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 InstaDown", **(headers or {})})
     deadline = time.monotonic() + FETCH_SECONDS
     try:
         with opener.open(request, timeout=timeout) as response:
