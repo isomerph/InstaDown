@@ -32,6 +32,7 @@ loosely: practical releases use date-based versions in the pattern
 
 ## Unreleased
 
+- **F33 — proxy health by connect time:** with more than one proxy in a group, the app measures how fast each one accepts a connection (in the background, at most every 10 minutes; a proxy that does not answer counts as failed). A proxy that takes over half a second and more than three times the quickest one's time waits behind the others, like a slow one already did. `ProxyPool.probe`, `report_latency`.
 - **F3 — cloud folder picker:** a Browse... button next to the cloud destination opens a list of the folders on the remote (`rclone lsjson --dirs-only`); double-click goes in, Up goes out, "Use this folder" fills the destination. `list_folders` in `core/system/rclone.py`, `ui/dialogs/cloud_folder_dialog.py`.
 - **F3 — cloud upload progress:** while a finished file goes to the cloud, the queue shows the percent ("Done · Uploading to cloud... 42%"). rclone is started with `--use-json-log --stats 1s`; `parse_progress_line` reads its statistics, and a failure shows rclone's own error message. `upload_file(..., progress=)` in `core/system/rclone.py`.
 

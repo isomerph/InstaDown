@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import _testkit  # noqa: F401,E402
 from core.base import SynchronousScheduler  # noqa: E402
 from core.downloads.queue_manager import QueueManager  # noqa: E402
 from core.net.proxy_pool import MAX_PROXIES, ProxyPool, mask_proxy, parse_proxy_list  # noqa: E402
@@ -139,6 +140,90 @@ class ManagerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConnectTimeTests(unittest.TestCase):
+    A, B, C = "http://a:1", "http://b:1", "http://c:1"
+
+    def picks(self, pool, count=6):
+        return [pool.pick() for _ in range(count)]
+
+    def test_a_proxy_with_a_high_connect_time_is_ordered_after_a_quick_one(self):
+        pool = ProxyPool([self.A, self.B])
+        pool.report_latency(self.A, 2.0)
+        pool.report_latency(self.B, 0.05)
+        self.assertEqual(set(self.picks(pool)), {self.B})
+
+    def test_a_proxy_that_was_never_measured_is_still_tried(self):
+        pool = ProxyPool([self.A, self.B, self.C])
+        pool.report_latency(self.A, 3.0)
+        pool.report_latency(self.B, 0.05)
+        self.assertEqual(set(self.picks(pool)), {self.B, self.C})
+
+    def test_small_differences_and_fast_connections_are_not_held_against_a_proxy(self):
+        pool = ProxyPool([self.A, self.B])
+        pool.report_latency(self.A, 0.4)  # eight times slower than B, but under the half-second floor
+        pool.report_latency(self.B, 0.05)
+        self.assertEqual(set(self.picks(pool)), {self.A, self.B})
+
+    def test_when_every_proxy_is_slow_they_still_take_turns_by_relative_speed(self):
+        pool = ProxyPool([self.A, self.B])
+        pool.report_latency(self.A, 2.0)
+        pool.report_latency(self.B, 2.5)
+        self.assertEqual(set(self.picks(pool)), {self.A, self.B})
+
+    def test_measurements_are_smoothed_and_bad_values_ignored(self):
+        pool = ProxyPool([self.A])
+        pool.report_latency(self.A, 1.0)
+        pool.report_latency(self.A, 3.0)
+        self.assertAlmostEqual(pool.latency_of(self.A), 2.0)
+        for bad in (-1, "x", None):
+            pool.report_latency(self.A, bad)
+        pool.report_latency("http://other:9", 1.0)
+        self.assertAlmostEqual(pool.latency_of(self.A), 2.0)
+        self.assertIsNone(pool.latency_of("http://other:9"))
+
+    def test_the_probe_measures_each_proxy_once_per_interval_and_counts_silence_as_failure(self):
+        clock = FakeClock()
+        pool = ProxyPool([self.A, self.B], clock=clock)
+        calls = []
+
+        class Conn:
+            def close(self):
+                calls.append("closed")
+
+        def connect(address, timeout):
+            calls.append(address)
+            if address[0] == "b":
+                raise OSError("refused")
+            return Conn()
+
+        pool.probe(connect=connect)
+        self.assertEqual(calls, [("a", 1), "closed", ("b", 1)])
+        self.assertIsNotNone(pool.latency_of(self.A))
+        self.assertEqual(pool.healthy(), [self.A])
+        pool.probe(connect=connect)  # too soon: nothing is measured again
+        self.assertEqual(len(calls), 3)
+        clock.now += 601
+        pool.probe(connect=connect)
+        self.assertEqual(len(calls), 6)
+
+
+class BackgroundProbeTests(unittest.TestCase):
+    def test_tests_do_not_probe_and_the_switch_can_be_turned_off(self):
+        import os
+        from unittest import mock
+
+        pool = ProxyPool(["http://a:1", "http://b:1"])
+        with mock.patch.object(pool, "probe") as probe:
+            pool.probe_in_background()  # _testkit sets MD_NO_PROXY_PROBE
+            probe.assert_not_called()
+            with mock.patch.dict(os.environ, {"MD_NO_PROXY_PROBE": ""}):
+                pool.probe_in_background()
+                for thread in __import__("threading").enumerate():
+                    if thread.name == "proxy-probe":
+                        thread.join(2)
+            probe.assert_called_once()
 
 
 class ThroughputScoreTests(unittest.TestCase):

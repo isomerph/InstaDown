@@ -505,6 +505,8 @@ class QueueManager:
             policy = "required" if candidates else "direct"
             why = "proxy set in Network options" if candidates else "no proxy configured"
         pool = self._pool_for(candidates) if candidates else None
+        if pool is not None and len(candidates) > 1:
+            pool.probe_in_background()  # connect times order the next picks (this one may not have them yet)
         state = RouteState(item.get("_direct_failures", 0), item.get("_proxy_failures", 0))
         previous = item.get("_route")
         replan = item.pop("_route_replan", False)

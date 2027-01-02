@@ -24,6 +24,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # macOS CI machines print "Populating font family aliases took N ms" (a font-database timing note, category qt.qpa.fonts) in
 # every test file; it says nothing about the code under test, and the zero-warning budget would fail the whole job.
 os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.fonts=false")
+os.environ.setdefault("MD_NO_PROXY_PROBE", "1")  # tests never open sockets to made-up proxy hosts
 
 _INSTALLED = False
 

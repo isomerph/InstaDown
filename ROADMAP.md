@@ -377,9 +377,7 @@ no setting that is ambiguous between global default and one download, no removed
 ### F33. Per-domain proxy policy: what is left
 - **Status:** planned · **Priority:** later
 - **Goal:** the policies, per-site rules, global default, safe failover, the per-download override in the queue menu
-  and the throughput score are done (see Changelog). Left: proxy health by latency (only failures and finished-download
-  speed count now) and an override at batch-add time.
-- **Evidence needed:** a test that a proxy with a high connect time is ordered after a quick one in a group.
+  and the throughput score are done (see Changelog). Left: an override at batch-add time.
 
 ### F35. Audio language: what is left
 - **Status:** planned · **Priority:** later
