@@ -46,9 +46,8 @@ A test (`tests/test_docs_drift.py`) fails when this paragraph does not name the 
 
 ## Do next (in this order)
 
-0. **Safety first (competitor audit of 2027-01-02):** **S9** (py7zr 1.1.5 fixes three crafted-archive problems; needs the owner's
-   approval of the `pycryptodome` swap) and **S3** (the yt-dlp connect-time address check; needs the owner's choice of
-   approach). Nothing below opens a new place where untrusted addresses or archives are read until these are decided.
+0. **Safety first (competitor audit of 2027-01-02):** **S3** (the yt-dlp connect-time address check; needs the owner's choice of
+   approach). Nothing below opens a new place where untrusted addresses are read until it is decided.
 1. **F3** the rest of the cloud upload follow-ups (a real Windows test is the owner's).
 2. the rest of F33 and F35 (per-download proxy override, language for presets)
    (small, high-value gaps found by the competitor audit of 2026-12-25), then **F42** and **F43** (per-site request
@@ -113,20 +112,6 @@ A test (`tests/test_docs_drift.py`) fails when this paragraph does not name the 
   When Pillow publishes a fix, raise the pin in `pyproject.toml`, run `uv lock`, keep `revision = 5`, update
   `docs/THIRD_PARTY.md` and delete this task.
 - **Was:** new.
-
-### S9. py7zr 1.1.5: three crafted-archive fixes
-- **Status:** planned · **Priority:** soon · **Tags:** (owner) (decide)
-- **Goal:** move from py7zr 1.1.4 to 1.1.5. Its release notes list three security fixes: too much CPU in 7zAES key
-  derivation on crafted archives (GHSA-v7rv-29hq-cmgw), quadratic-time header parsing of folder bind pairs
-  (GHSA-mhmq-gpmw-5w7g) and `testzip()` ignoring `max_extract_size` (GHSA-xjxc-8p8p-5f4q).
-- **Why it waits:** 1.1.5 replaces its crypto dependency `pycryptodomex` with `pycryptodome` (another package, another
-  import namespace). The rule is no new library without a research note and the owner's approval (`docs/DEPENDENCIES.md`),
-  so Dependabot's pull request stays open until then.
-- **Next step:** a research note in this file (licence, maintainers, wheels for Windows, macOS and Linux, size, the
-  reason for the swap); after the owner's approval, update `pyproject.toml`, `uv.lock` and `docs/THIRD_PARTY.md`, run the
-  archive tests and add a test that a crafted header is refused within a time limit. Check whether the app calls
-  `testzip()` or opens password-protected 7z files at all (which decides how exposed it is today).
-- **Was:** competitor audit 2027-01-02 (Dependabot pull request 45).
 
 ## C. Correctness and reliability
 
@@ -395,8 +380,8 @@ no setting that is ambiguous between global default and one download, no removed
   post-processing event format.
 - **Archive browser (audit 2027-01-02, Prism issue 595):** list an archive read-only (name, type, size, safe path),
   tick entries and extract only those, or queue the ticked entries of a remote ZIP. It uses the existing extraction
-  limits (path escape, links, total bytes, file count, ratio, free space) and adds no looser second path. Needs S9 first
-  for 7z, and malicious-archive fixtures.
+  limits (path escape, links, total bytes, file count, ratio, free space) and adds no looser second path. Malicious-archive fixtures
+  are part of it (py7zr is already on the fixed 1.1.5).
 - **Was:** Q11.
 
 ### F12. Direct LAN transfer between devices

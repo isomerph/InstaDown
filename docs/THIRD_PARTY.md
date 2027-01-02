@@ -44,11 +44,12 @@ keyring, its helpers (jaraco.classes, jaraco.context, jaraco.functools, more-ite
 | platformdirs | 4.14.10 | MIT |
 | plyer | 2.1.0 | MIT License |
 | psutil | 7.2.2 | BSD-3-Clause |
-| py7zr | 1.1.4 | LGPL-2.1-or-later |
+| py7zr | 1.1.5 | LGPL-2.1-or-later |
 | pyasynchat | 1.0.5 | Python Software Foundation License |
 | pyasyncore | 1.0.5 | Python Software Foundation License |
 | pybcj | 1.0.8 | LGPL-2.1-or-later |
 | pycparser | 3.12 | BSD-3-Clause |
+| pycryptodome | 4.8.1 | BSD-2-Clause; Public Domain |
 | pycryptodomex | 3.24.2 | BSD License; Public Domain |
 | pydantic | 2.14.4 | MIT |
 | pydantic-core | 2.50.5 | MIT |

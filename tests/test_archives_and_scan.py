@@ -533,6 +533,17 @@ class QueueHookTests(unittest.TestCase):
         self.assertEqual(entries[-1].get("scan_status"), "infected")
 
 
+class Py7zrVersionTests(unittest.TestCase):
+    """py7zr 1.1.5 fixed three crafted-archive problems (key-derivation CPU, header parsing, testzip size limit)."""
+
+    def test_the_fixed_py7zr_is_installed(self):
+        from importlib.metadata import version
+
+        parts = tuple(int(x) for x in version("py7zr").split(".")[:3])
+        self.assertGreaterEqual(parts, (1, 1, 5))
+        import Crypto  # the package py7zr 1.1.5 uses for 7z encryption  # noqa: F401
+
+
 if __name__ == "__main__":
     unittest.main()
 
