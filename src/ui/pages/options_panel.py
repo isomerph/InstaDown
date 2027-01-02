@@ -57,6 +57,7 @@ from core.utils import (
 from ui.pages.options_settings_io import OptionsSettingsIO
 from ui.pages.options_values import OptionsValues
 from ui.toolkit import kit as ui_kit
+from ui.toolkit.kit_playground import Stepper
 
 # ============================================================================
 # options_panel - Download-options panel: media type, quality, container, subtitles,
@@ -322,8 +323,8 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
             if media_only:
                 self._media_only_pages.append(page)
             grid = QGridLayout(page)
-            grid.setHorizontalSpacing(10)
-            grid.setVerticalSpacing(6)
+            grid.setHorizontalSpacing(8)
+            grid.setVerticalSpacing(4)
             grid_host.addTab(page, name)
             row = 0
             return grid
@@ -423,8 +424,25 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         grid.addWidget(self.mp3_quality_label, row, 2)
         grid.addWidget(self.mp3_quality_combo, row, 3)
         row += 1
+        grid.addWidget(QLabel(tr("Audio language:", "OptionsPanel")), row, 0)
+        self.audio_language_edit = QLineEdit()
+        self.audio_language_edit.setPlaceholderText(tr("e.g. en  or  en, de", "OptionsPanel"))
+        self.audio_language_edit.setAccessibleName(tr("Audio language", "OptionsPanel"))
+        self.audio_language_edit.setToolTip(
+            tr(
+                "For videos that offer several audio languages. One code (en) picks that language; several "
+                "(en, de) keep one track per language in the same file. A video that does not list the "
+                "language downloads with its normal audio.",
+                "OptionsPanel",
+            )
+        )
+        grid.addWidget(self.audio_language_edit, row, 1, 1, 3)
+        row += 1
         self.audio_tab_note = QLabel(
-            tr("These options apply to Audio only downloads. Choose Audio only above.", "OptionsPanel")
+            tr(
+                "Save as and Audio quality apply to Audio only downloads. Audio language applies to videos too.",
+                "OptionsPanel",
+            )
         )
         self.audio_tab_note.setWordWrap(True)
         grid.addWidget(self.audio_tab_note, row, 0, 1, 4)
@@ -523,6 +541,20 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         # -- Thumbnail / metadata / chapters ---------------------------------
         grid = add_category(tr("Metadata", "OptionsPanel"), media_only=True)
         row = 0
+        grid.addWidget(QLabel(tr("What to download:", "OptionsPanel")), row, 0)
+        self.download_scope_combo = QComboBox()
+        self.download_scope_combo.addItem(tr("The media file", "OptionsPanel"), "media")
+        self.download_scope_combo.addItem(tr("Subtitles only", "OptionsPanel"), "subtitles")
+        self.download_scope_combo.addItem(tr("Thumbnail only", "OptionsPanel"), "thumbnail")
+        self.download_scope_combo.setToolTip(
+            tr(
+                "Subtitles only: save the subtitle files (languages and format from the Subtitles tab) "
+                "without the video.\nThumbnail only: save the cover image without the video.",
+                "OptionsPanel",
+            )
+        )
+        grid.addWidget(self.download_scope_combo, row, 1, 1, 3)
+        row += 1
         self.download_thumb_check = QCheckBox(tr("Download thumbnail image", "OptionsPanel"))
         grid.addWidget(self.download_thumb_check, row, 0, 1, 2)
 
@@ -667,6 +699,26 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         grid.addWidget(self.direct_kind_folders_check, row, 0, 1, 4)
         row += 1
 
+        grid.addWidget(QLabel(tr("Folder rules:", "OptionsPanel")), row, 0)
+        self.destination_rules_edit = QPlainTextEdit()
+        self.destination_rules_edit.setPlaceholderText(
+            tr(
+                "one per line, the first match wins, e.g.\nsite example.com = Courses\nname *.pdf = Documents/Papers\next zip, rar = Archives\nregex ^S\\d\\dE\\d\\d = Shows",
+                "OptionsPanel",
+            )
+        )
+        self.destination_rules_edit.setToolTip(
+            tr(
+                "Sub-folders of the download folder chosen by site, file name, extension or pattern. They apply "
+                "even when automatic categories are off, and a bad line is ignored.",
+                "OptionsPanel",
+            )
+        )
+        self.destination_rules_edit.setAccessibleName(tr("Folder rules", "OptionsPanel"))
+        self.destination_rules_edit.setFixedHeight(72)
+        grid.addWidget(self.destination_rules_edit, row, 1, 1, 3)
+        row += 1
+
         self.subdirectory_playlist_title_check = QCheckBox(tr("Give each playlist its own subfolder", "OptionsPanel"))
         self.subdirectory_playlist_title_check.setChecked(True)
         grid.addWidget(self.subdirectory_playlist_title_check, row, 0, 1, 4)
@@ -797,6 +849,36 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         grid.addWidget(_muted(tr("http://host:port or socks5://host:port", "OptionsPanel")), row, 3)
         row += 1
 
+        # F33: what a download does with the proxy, and per-site rules.
+        grid.addWidget(QLabel(tr("Proxy policy:", "OptionsPanel")), row, 0)
+        self.proxy_policy_combo = QComboBox()
+        self.proxy_policy_combo.addItem(tr("Automatic (a set proxy is required)", "OptionsPanel"), "auto")
+        self.proxy_policy_combo.addItem(tr("Direct only", "OptionsPanel"), "direct")
+        self.proxy_policy_combo.addItem(tr("Proxy required (never direct)", "OptionsPanel"), "required")
+        self.proxy_policy_combo.addItem(tr("Direct first, then proxy", "OptionsPanel"), "prefer_direct")
+        self.proxy_policy_combo.addItem(tr("Proxy first, then direct", "OptionsPanel"), "prefer_proxy")
+        self.proxy_policy_combo.setToolTip(
+            tr(
+                "Proxy required never connects directly, not even when the proxy is down or a download is retried "
+                "or resumed, so your real address is not revealed by accident.",
+                "OptionsPanel",
+            )
+        )
+        grid.addWidget(self.proxy_policy_combo, row, 1, 1, 3)
+        row += 1
+        grid.addWidget(QLabel(tr("Proxy rules per site:", "OptionsPanel")), row, 0)
+        self.proxy_rules_edit = QPlainTextEdit()
+        self.proxy_rules_edit.setPlaceholderText(
+            tr(
+                "one per line, e.g.\nexample.com = required\nvideo.example.org = prefer_proxy via http://p1:8080, socks5://p2:1080\nintranet.local = direct",
+                "OptionsPanel",
+            )
+        )
+        self.proxy_rules_edit.setFixedHeight(64)
+        self.proxy_rules_edit.setAccessibleName(tr("Proxy rules per site", "OptionsPanel"))
+        grid.addWidget(self.proxy_rules_edit, row, 1, 1, 3)
+        row += 1
+
         grid.addWidget(QLabel(tr("User-Agent (optional):", "OptionsPanel")), row, 0)
         self.user_agent_edit = QLineEdit()
         grid.addWidget(_with_help(self.user_agent_edit, "user_agent"), row, 1, 1, 3)
@@ -870,7 +952,7 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         row += 1
 
         grid.addWidget(QLabel(tr("Max retries per item:", "OptionsPanel")), row, 0)
-        self.max_retries_spin = QSpinBox()
+        self.max_retries_spin = Stepper()
         self.max_retries_spin.setRange(0, 10)
         self.max_retries_spin.setValue(3)
         self.max_retries_spin.setToolTip(
@@ -1029,7 +1111,7 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         for control in retry_controls:
             signal = (
                 control.valueChanged
-                if isinstance(control, QSpinBox)
+                if isinstance(control, QSpinBox | Stepper)
                 else (control.textChanged if isinstance(control, QLineEdit) else control.toggled)
             )
             signal.connect(
@@ -1109,7 +1191,7 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         self.aria2c_enabled_check.toggled.connect(self._on_aria2c_toggled)
         grid.addWidget(self.aria2c_enabled_check, row, 0, 1, 2)
 
-        self.aria2c_connections_spin = QSpinBox()
+        self.aria2c_connections_spin = Stepper()
         self.aria2c_connections_spin.setRange(MIN_ARIA2C_CONNECTIONS, MAX_ARIA2C_CONNECTIONS)
         self.aria2c_connections_spin.setValue(DEFAULT_ARIA2C_CONNECTIONS)
         self.aria2c_connections_spin.setEnabled(False)
@@ -1142,7 +1224,7 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         # single file; this controls how many DASH/HLS fragments
         # yt-dlp fetches in parallel.
         grid.addWidget(QLabel(tr("Parallel fragments:", "OptionsPanel")), row, 0)
-        self.fragment_downloads_spin = QSpinBox()
+        self.fragment_downloads_spin = Stepper()
         self.fragment_downloads_spin.setRange(1, 16)
         self.fragment_downloads_spin.setValue(4)
         self.fragment_downloads_spin.setToolTip(

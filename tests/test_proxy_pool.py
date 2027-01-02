@@ -114,32 +114,56 @@ class ManagerTests(unittest.TestCase):
 
     def test_each_download_takes_the_next_proxy(self):
         manager = self.manager()
-        first, second = {"options": {"proxy": "http://a:1"}}, {"options": {"proxy": "http://a:1"}}
-        manager._pick_pool_proxy(first)
-        manager._pick_pool_proxy(second)
+        first = {"url": "http://x.test/1", "options": {"proxy": "http://a:1"}}
+        second = {"url": "http://x.test/2", "options": {"proxy": "http://a:1"}}
+        manager._apply_route("i1", first)
+        manager._apply_route("i2", second)
         self.assertEqual([first["options"]["proxy"], second["options"]["proxy"]], ["http://a:1", "http://b:2"])
         self.assertEqual(second["_pool_proxy"], "http://b:2")
 
     def test_a_retry_after_a_proxy_failure_uses_another_proxy(self):
         manager = self.manager()
-        item = {"options": {"proxy": "http://a:1"}}
-        manager._pick_pool_proxy(item)
-        manager.proxy_pool.report_failure(item["_pool_proxy"])
-        manager._pick_pool_proxy(item)
+        item = {"url": "http://x.test/1", "options": {"proxy": "http://a:1"}}
+        manager._apply_route("i1", item)
+        manager._route_result(item, False, "proxy")
+        manager._apply_route("i1", item)
         self.assertEqual(item["options"]["proxy"], "http://b:2")
 
-    def test_items_without_a_pool_proxy_are_left_alone(self):
-        manager = self.manager()
-        for options in ({}, {"proxy": ""}, {"proxy": "http://other:9"}):
-            item = {"options": dict(options)}
-            manager._pick_pool_proxy(item)
-            self.assertEqual(item["options"], options)
-            self.assertNotIn("_pool_proxy", item)
-        manager.proxy_pool = None
-        item = {"options": {"proxy": "http://a:1"}}
-        manager._pick_pool_proxy(item)
-        self.assertNotIn("_pool_proxy", item)
+    def test_without_any_proxy_the_download_is_direct(self):
+        manager = QueueManager(scheduler=SynchronousScheduler())
+        item = {"url": "http://x.test/1", "options": {}}
+        manager._apply_route("i1", item)
+        self.assertNotIn("proxy", item["options"])
+        self.assertIsNone(item["_route"]["proxy"])
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThroughputScoreTests(unittest.TestCase):
+    def test_a_slower_proxy_is_ordered_after_a_faster_one(self):
+        pool = ProxyPool(["http://a:1", "http://b:1", "http://c:1"])
+        pool.report_success("http://a:1", 10_000_000)
+        pool.report_success("http://b:1", 1_000_000)  # a tenth of the best
+        pool.report_success("http://c:1", 8_000_000)
+        picks = [pool.pick() for _ in range(6)]
+        self.assertNotIn("http://b:1", picks)
+        self.assertEqual({"http://a:1", "http://c:1"}, set(picks))
+
+    def test_unmeasured_proxies_are_tried_and_failures_still_cool_down(self):
+        pool = ProxyPool(["http://a:1", "http://b:1"])
+        pool.report_success("http://a:1", 5_000_000)
+        self.assertIn("http://b:1", [pool.pick() for _ in range(2)])  # never measured: it gets its turn
+        pool.report_failure("http://a:1")
+        self.assertEqual({pool.pick() for _ in range(3)}, {"http://b:1"})
+
+    def test_speeds_are_smoothed_and_bad_values_ignored(self):
+        pool = ProxyPool(["http://a:1"])
+        pool.report_success("http://a:1", 1000)
+        pool.report_success("http://a:1", 2000)
+        pool.report_success("http://a:1", -5)
+        pool.report_success("http://a:1", None)
+        pool.report_success("http://other:1", 9)
+        self.assertAlmostEqual(pool.speed_of("http://a:1"), 1300.0)
+        self.assertIsNone(pool.speed_of("http://other:1"))

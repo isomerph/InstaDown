@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
 
 import _testkit  # noqa: F401  (makes Qt headless)
-from main_patch import main_patch
+from ui.window.services import WindowServices
 
 app = QApplication.instance() or QApplication([])
 
@@ -24,14 +24,11 @@ class UiMatrix(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
         cls.win.show()
         app.processEvents()
 

@@ -4,6 +4,7 @@ The code is in ui.window.controllers.shell; this mixin forwards to it."""
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import (
+    QColor,
     QIcon,
     QPainter,
     QPixmap,
@@ -14,7 +15,6 @@ from core.base import (
     SPEED_LIMIT_OPTIONS,
     __version__,
     load_ignored_urls,
-    load_settings,
     load_subscriptions,
     load_url_rules,
     tr,
@@ -24,24 +24,36 @@ from ui.pages.panels import OptionsPanel, VideoTabWidget
 from ui.queue_view.lists import LinkCard
 from ui.system.tools import AppearanceManager
 from ui.toolkit import kit as ui_kit
+from ui.toolkit import motion
 from ui.window.controllers.shell import ShellController
 from ui.window.main_support import MIN_WINDOW_SIZE, _find_app_icon_path
+from ui.window.services import WindowServices
 
 
 class ShellMixin:
     def paintEvent(self, event) -> None:  # noqa: N802
-        """With a window material the window is translucent and its children are transparent, so nothing
-        cleared the pixels of whatever was drawn before (doubled menu text, old pages showing through).
-        Clearing the dirty area first leaves the backdrop and fresh children only."""
+        """A window that can show a material is translucent for its whole life (changing that on a shown window
+        recreates it). Its children are transparent with a material, so the dirty area is cleared first: to
+        the backdrop with a material, to the opaque window colour without one. Either way nothing drawn
+        earlier (doubled menu text, old pages) shows through."""
         if self.testAttribute(Qt.WA_TranslucentBackground):
             painter = QPainter(self)
             painter.setCompositionMode(QPainter.CompositionMode_Source)
-            painter.fillRect(event.rect(), Qt.transparent)
+            if self.appearance.material() == "none":
+                painter.fillRect(event.rect(), QColor(ui_kit.palette()["bg"]))
+            else:
+                painter.fillRect(event.rect(), Qt.transparent)
+            painter.end()
+        glow = getattr(self, "glow", None)
+        if glow is not None and motion.lively():
+            painter = QPainter(self)
+            glow.paint(painter)
             painter.end()
         super().paintEvent(event)
 
-    def __init__(self):
+    def __init__(self, services: WindowServices | None = None):
         super().__init__()
+        self.services = services if services is not None else WindowServices()
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.resize(*self._initial_window_size())
         self.setMinimumSize(*MIN_WINDOW_SIZE)
@@ -49,11 +61,11 @@ class ShellMixin:
         # Every child dialog inherits this icon through Qt's default,
         # but setting it on the main window makes the assignment
         # explicit and works even when DownloaderWindow is created
-        # outside main() (tests, ui_screenshot.py).
+        # outside main() (tests, tests/screenshots.py).
         _window_icon_path = _find_app_icon_path()
         if _window_icon_path is not None:
             self.setWindowIcon(QIcon(str(_window_icon_path)))
-        self.settings = load_settings()
+        self.settings = self.services.load()
         self.dark_mode: bool = self.settings.get("dark_mode", False)
         self.theme_mode: str = self.settings.get("theme_mode", "manual")
         self.appearance = AppearanceManager(self)
@@ -161,6 +173,14 @@ class ShellMixin:
 
         _torrent.hub().scan_rules_provider = self._scan_rules
         self.queue_manager.set_post_download_command_provider(lambda: self.settings.get("post_download_command", ""))
+        self.queue_manager.set_cloud_upload_provider(
+            lambda: (
+                bool(self.settings.get("cloud_upload_enabled")),
+                self.settings.get("cloud_remote", ""),
+                self.settings.get("cloud_upload_mode", "copy"),
+            )
+        )
+        self.queue_manager.set_cloud_site_folders_provider(lambda: self.settings.get("cloud_site_folders", ""))
         self.queue_manager.log.connect(self.log)
         self.queue_manager.notify.connect(self._show_notification)
         self.queue_manager.item_finished.connect(self._on_item_finished)
@@ -240,6 +260,8 @@ class ShellMixin:
         # Several proxies in the proxy box are used in turn (core.net.proxy_pool); keep the queue's pool in step with it.
         self.options_panel.proxy_edit.textChanged.connect(self._sync_proxy_pool)
         self.options_panel.proxy_edit.textChanged.connect(self._publish_default_proxy)
+        self.options_panel.proxy_policy_combo.currentIndexChanged.connect(self._sync_proxy_pool)
+        self.options_panel.proxy_rules_edit.textChanged.connect(self._sync_proxy_pool)
         self._publish_default_proxy()
         self._sync_proxy_pool()
         # Phase 5 item 8: separate handler for queue-complete so it can
@@ -333,11 +355,14 @@ class ShellMixin:
                 )
 
         self.follow_system_check.setChecked(self.theme_mode == "system")
+        from ui.toolkit.lively_extras import BusyBadge, ConfettiOverlay, DriftGlow
+
+        self.confetti = ConfettiOverlay(self)
+        self.busy_badge = BusyBadge(self)
+        self.glow = DriftGlow(self)
         self._apply_theme(self.dark_mode)
         if self.theme_mode == "system":
             self._sync_theme_with_system()
-
-        self._auto_update_check_enabled = self.settings.get("auto_check_ytdlp_updates", True)
 
         self._autosave_timer = QTimer(self)
         self._autosave_timer.timeout.connect(self._auto_save)
@@ -346,8 +371,11 @@ class ShellMixin:
         self._restore_window_state()
         QTimer.singleShot(150, self._startup_dependency_check)
         QTimer.singleShot(4000, self._auto_clean_stale_partials)
+        # Optional "once a day while the app is open" repeat; the sweep itself checks the settings each time.
+        self._stale_clean_timer = QTimer(self)
+        self._stale_clean_timer.timeout.connect(self._auto_clean_stale_daily)
+        self._stale_clean_timer.start(24 * 3600 * 1000)
         QTimer.singleShot(300, self._check_saved_queue_state)
-        QTimer.singleShot(2000, self._maybe_auto_check_ytdlp_update)
         QTimer.singleShot(2500, self._maybe_auto_check_app_update)
         # PART 2: crash recovery report. Runs last so the queue-restore
         # prompt (fired by _check_saved_queue_state at 300ms) has already

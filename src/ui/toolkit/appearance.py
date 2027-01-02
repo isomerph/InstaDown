@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QScrollArea,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -26,6 +27,7 @@ from core.theme import dynamic_color as dc
 from core.theme import presets
 from ui.toolkit import glass
 from ui.toolkit import kit as motion
+from ui.toolkit import motion as _motion
 from ui.toolkit.kit import ChipGroup, ExpressiveDialog, Segmented, Switch, TextField, _animate
 
 SOURCES = (
@@ -52,6 +54,8 @@ DEFAULTS = {
     "fx_titlebar": True,
     "fx_theme_fade": True,
     "fx_window_fade": True,
+    "lively_motion": False,
+    "lively_bounce": 50,
     "theme_preset": presets.DEFAULT_PRESET,
     "glass_strength": "bold",
     "reduce_transparency": False,
@@ -211,14 +215,14 @@ class WindowEffects:
 def mica_overlay(palette: dict, material: str) -> str:
     """QSS appended to the app stylesheet so the backdrop shows through. Cards,
     dialogs and inputs keep their own opaque fills."""
-    alpha = 0.55 if material == "acrylic" else 0.40
+    alpha = 0.55 if material == "acrylic" else 0.28
     from core.base import with_alpha
 
     side = with_alpha(palette["surface_container_low"], alpha)
     return f"""
     /* ---- window material ---- */
     QMainWindow, QWidget#pageRoot, QScrollArea, QMenuBar, QStatusBar {{ background: transparent; }}
-    #sidebar, #topBar {{ background: {side}; }}
+    #sidebar {{ background: {side}; }}
     """
 
 
@@ -290,6 +294,11 @@ class AppearanceManager(QObject):
         if key == "accent_contrast":
             try:
                 return max(0.0, min(1.0, float(value)))
+            except (TypeError, ValueError):
+                return default
+        if key == "lively_bounce":
+            try:
+                return max(0, min(100, int(value)))
             except (TypeError, ValueError):
                 return default
         return bool(value)
@@ -380,24 +389,31 @@ class AppearanceManager(QObject):
 
     def decorate(self, stylesheet: str) -> str:
         material = self.material()
+        _motion.set_lively(bool(self.get("lively_motion")))
+        _motion.set_bounce(int(self.get("lively_bounce")))
         glass.set_strength(self.get("glass_strength"))
         glass.set_reduce_transparency(self.get("reduce_transparency"))
         palette = THEMES[self.theme_name()]
         out = stylesheet
         if material != "none":
             out += mica_overlay(palette, material)
-        return out + glass.glass_qss(palette, material != "none")
+        from ui.toolkit.lively import lively_qss
+
+        return out + glass.glass_qss(palette, material != "none") + lively_qss()
 
     def apply_window(self, theme_name: str) -> dict[str, bool]:
         """Push material, title-bar colours and corners to the native window."""
         result = {"material": False, "titlebar": False, "corners": False}
         window = self.window
-        want_glass = self.material() != "none"
-        if window.testAttribute(Qt.WA_TranslucentBackground) != want_glass:
+        # Translucency is decided by what the system can do, never by the chosen material, and it is only
+        # changed while the window is hidden: switching it on a shown window recreates the native window,
+        # which dropped the taskbar icon, left old pages drawn underneath and broke the backdrop.
+        # With the material set to None the window paints an opaque background itself (see ShellMixin).
+        _motion.set_lively(bool(self.get("lively_motion")))
+        _motion.set_bounce(int(self.get("lively_bounce")))
+        want_glass = WindowEffects.material_supported()
+        if window.testAttribute(Qt.WA_TranslucentBackground) != want_glass and not window.isVisible():
             window.setAttribute(Qt.WA_TranslucentBackground, want_glass)
-            if window.isVisible():  # Qt applies the attribute on re-show
-                window.hide()
-                window.show()
         try:
             hwnd = int(window.winId())
         except Exception:  # noqa: BLE001
@@ -405,7 +421,7 @@ class AppearanceManager(QObject):
             return result
         palette = THEMES[theme_name]
         result["material"] = WindowEffects.set_material(hwnd, self.material())
-        if self.get("fx_titlebar"):
+        if self.get("fx_titlebar") and self.material() == "none":
             result["titlebar"] = WindowEffects.set_titlebar(
                 hwnd, theme_name == "dark", palette["surface_container_low"], palette["fg"], palette["outline_variant"]
             )
@@ -413,6 +429,8 @@ class AppearanceManager(QObject):
             result["titlebar"] = WindowEffects.set_titlebar(hwnd, theme_name == "dark")
         result["corners"] = WindowEffects.set_corners(hwnd, True)
         self.last_result = result
+        if window.isVisible():
+            window.update()  # redraw everything once so no frame of the old material is left behind
         return result
 
     # -- motion ---------------------------------------------------------------------
@@ -475,14 +493,16 @@ class AppearanceDialog(ExpressiveDialog):
 
         self.presets = ChipGroup(exclusive=True)
         for name, hex_value in dc.SEED_PRESETS:
-            self.presets.addChip(hex_value, _tr(name))
+            self.presets.addChip(hex_value, _tr(name), swatch=hex_value)
         if m.get("accent_color") in dict((h, n) for n, h in dc.SEED_PRESETS):
             self.presets.setValue(m.get("accent_color"))
         self.presets.valueChanged.connect(self._on_preset)
         body.addWidget(self.presets)
         self.theme_presets = ChipGroup(exclusive=True)
         for ident, info in presets.PRESETS.items():
-            self.theme_presets.addChip(ident, _tr(info["label"]))
+            self.theme_presets.addChip(
+                ident, _tr(info["label"]), swatch=info["palette"]["accent"], ring=info["palette"]["bg"]
+            )
         self.theme_presets.setValue(m.get("theme_preset"))
         self.theme_presets.valueChanged.connect(self._on_theme_preset)
         body.addWidget(self.theme_presets)
@@ -527,6 +547,7 @@ class AppearanceDialog(ExpressiveDialog):
             ("fx_titlebar", "Colour the title bar to match"),
             ("fx_theme_fade", "Fade between light and dark"),
             ("fx_window_fade", "Fade the window in when it opens"),
+            ("lively_motion", "Lively motion (springy, shape-changing controls)"),
         ):
             row = QWidget()
             lay = QHBoxLayout(row)
@@ -537,6 +558,27 @@ class AppearanceDialog(ExpressiveDialog):
             self.switches[key] = switch
             lay.addWidget(switch)
             body.addWidget(row)
+        if _motion.reduced():
+            note = QLabel(
+                _tr(
+                    "Your system asks apps to reduce animation (Windows: Settings > Accessibility > Visual effects > Animation effects), so Lively motion stays off until that is turned on."
+                )
+            )
+            note.setWordWrap(True)
+            note.setObjectName("reducedMotionNote")
+            body.addWidget(note)
+        bounce_row = QWidget()
+        bounce_lay = QHBoxLayout(bounce_row)
+        bounce_lay.setContentsMargins(0, 0, 0, 0)
+        bounce_lay.addWidget(QLabel(_tr("Bounciness (how far lively controls overshoot)")), 1)
+        self.bounce = QSlider(Qt.Orientation.Horizontal)
+        self.bounce.setRange(0, 100)
+        self.bounce.setValue(int(m.get("lively_bounce")))
+        self.bounce.setFixedWidth(180)
+        self.bounce.setAccessibleName(_tr("Bounciness"))
+        self.bounce.valueChanged.connect(lambda v: self._set("lively_bounce", int(v)))
+        bounce_lay.addWidget(self.bounce)
+        body.addWidget(bounce_row)
 
         self.add_button(_tr("Reset"), "text", on_click=self._reset)
         self.add_button(_tr("Cancel"), "text", role="reject")
@@ -661,6 +703,7 @@ class AppearanceDialog(ExpressiveDialog):
         self.hex_field.setText(DEFAULTS["accent_color"])
         self.theme_presets.setValue(DEFAULTS["theme_preset"])
         self.glass.setValue(DEFAULTS["glass_strength"], emit=False)
+        self.bounce.setValue(DEFAULTS["lively_bounce"])
         for key, switch in self.switches.items():
             switch.setChecked(DEFAULTS[key])
         self._busy = False

@@ -33,6 +33,11 @@ from ui.queue_view.lists_queue_cards import _confirm_plain, _priority_display
 class QueueStateMixin:
     """One slice of QueueWidget's methods; QueueWidget inherits them all."""
 
+    def show_completion_action(self, action: str) -> None:
+        """Tick the chosen "When the queue finishes" entry (the window owns the setting)."""
+        act = self._completion_actions.get(action) or self._completion_actions["none"]
+        act.setChecked(True)
+
     def _fill_retry_reason_menu(self) -> None:
         """One entry per failure reason with its count, so "all the timeouts" can be retried on their own."""
         menu = self.retry_reason_menu
@@ -432,12 +437,14 @@ class QueueStateMixin:
                 label = f"\u2713 {_priority_display(level)}" if level == current else _priority_display(level)
                 priority_menu.addAction(label, lambda l=level: self.manager.set_item_priority(item_id, l))
             self._add_queue_menu(menu, item_id, item)
+            self._add_proxy_policy_menu(menu, item_id, item)
         elif status in ("Downloading", "Verifying"):
             menu.addAction(tr("Pause", "QueueWidget"), lambda: self.manager.pause_item(item_id))
             menu.addAction(tr("Cancel Download", "QueueWidget"), lambda: self.manager.cancel_item(item_id))
         elif status == "Paused":
             menu.addAction(tr("Restart", "QueueWidget"), lambda: self._restart_item(item_id))
             menu.addAction(tr("Resume", "QueueWidget"), lambda: self.manager.resume_item(item_id))
+            self._add_proxy_policy_menu(menu, item_id, item)
             # M9: cancel a paused item. Previously only Remove existed,
             # which popped the item without going through the cancel
             # path - functionally the same for a Paused item, but
@@ -458,6 +465,7 @@ class QueueStateMixin:
             menu.addAction(tr("Restart", "QueueWidget"), lambda: self._restart_item(item_id))
             menu.addAction(tr("Retry", "QueueWidget"), lambda: self.manager.retry_item(item_id))
             self._add_retry_with_menu(menu, item_id, item)
+            self._add_proxy_policy_menu(menu, item_id, item)
             # Item 14: even a failed item has a URL worth copying -
             # whether to open it in a browser, share it, or paste it
             # somewhere else to retry manually. Previously only Done
@@ -632,6 +640,19 @@ class QueueStateMixin:
     def _copy_to_clipboard(self, text: str) -> None:
         QApplication.clipboard().setText(text)
         self.manager.log.emit(f"Copied to clipboard: {text[:60]}...")
+
+    def _add_proxy_policy_menu(self, menu, item_id: str, item: QueueItem) -> None:
+        """F33: "Proxy" submenu: a policy for this one download instead of the rules and the default."""
+        from core.net.proxy_policy import POLICIES, POLICY_LABELS
+
+        sub = menu.addMenu(tr("Proxy for this download", "QueueWidget"))
+        current = str(item.get("proxy_policy") or "")
+        choices = [("", tr("Follow the rules", "QueueWidget"))] + [
+            (p, tr(POLICY_LABELS[p], "QueueWidget")) for p in POLICIES
+        ]
+        for value, label in choices:
+            text = f"\u2713 {label}" if value == current else label
+            sub.addAction(text, lambda v=value: self.manager.set_item_proxy_policy(item_id, v))  # noqa: B008
 
     def _add_retry_with_menu(self, menu, item_id: str, item: QueueItem) -> None:
         """ "Retry with..." submenu: the same download with one thing changed."""

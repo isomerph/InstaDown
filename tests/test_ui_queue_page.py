@@ -6,7 +6,7 @@ from unittest.mock import patch
 from PySide6.QtWidgets import QApplication, QPushButton
 
 import _testkit  # noqa: F401  (makes Qt headless)
-from main_patch import main_patch
+from ui.window.services import WindowServices
 
 app = QApplication.instance() or QApplication([])
 
@@ -20,14 +20,11 @@ class QueueToolbarTests(unittest.TestCase):
         surfaces.install_menu_style(app)
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
         cls.win.resize(1100, 720)
         cls.win.show()
         cls.win.pages.setCurrentIndex(1)
@@ -43,7 +40,8 @@ class QueueToolbarTests(unittest.TestCase):
     def test_list_starts_near_the_top_of_the_page(self):
         q = self.q
         top = q.content_stack.mapTo(q, q.content_stack.rect().topLeft()).y()
-        self.assertLess(top, 140)
+        # Two toolbar rows and the three stat tiles come first; nothing else may push the list further down.
+        self.assertLess(top, 245)
 
     def test_settings_live_in_the_popover(self):
         pop = self.q.settings_popover
@@ -178,6 +176,32 @@ class QueueToolbarTests(unittest.TestCase):
             text = q.detail_files.toPlainText()
             self.assertIn("/d/T.mp4", text)
             self.assertIn("https://x.test/v", text)
+        q.detail_tabs.setCurrentIndex(0)
+        q._selected_item_id = ""
+
+    def test_details_tabs_show_settings_and_advanced(self):
+        from unittest import mock
+
+        q = self.q
+        item = {
+            "title": "T",
+            "url": "https://u:secret@x.test/v?token=abc",
+            "options": {"format": "bv*+ba/b", "proxy": "http://a:pw@p.test:1"},
+            "download_settings": {"panel": {"preferred_quality": "720p", "audio_language": "de"}},
+        }
+        q._selected_item_id = "id1"
+        with mock.patch.object(q.manager, "get_item", return_value=item):
+            q.detail_tabs.setCurrentIndex(3)
+            self.assertIn("Quality: 720p", q.detail_settings.toPlainText())
+            self.assertIn("Audio language: de", q.detail_settings.toPlainText())
+            q.detail_tabs.setCurrentIndex(4)
+            text = q.detail_advanced.toPlainText()
+            self.assertIn("Format selector: bv*+ba/b", text)
+            self.assertNotIn("secret", text + q.detail_settings.toPlainText())
+            self.assertNotIn("pw@", text + q.detail_settings.toPlainText())
+        self.assertEqual(
+            [q.detail_tabs.tabText(i) for i in range(5)], ["Overview", "Activity", "Files", "Settings", "Advanced"]
+        )
         q.detail_tabs.setCurrentIndex(0)
         q._selected_item_id = ""
 

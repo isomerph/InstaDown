@@ -1,13 +1,8 @@
-"""Direct files tests (merged from: test_direct_download, test_direct_queue, test_network_policy, test_mirrors, test_sidecar_checksum, test_ftp_metalink, test_link_patterns_and_probe, test_window_link_routing).
+"""Direct files tests: the engine against a local HTTP server with fault injection, direct jobs through the real
+QueueManager, link routing, HostLimiter and NetworkPolicy, mirrors and sidecar checksums (no network needed).
 
-- Direct-file engine against a local HTTP server with fault injection (no network needed).
-- Direct-file jobs through the real QueueManager, plus link routing (no network needed).
-- HostLimiter (shared per-server cap with 429 back-off) and NetworkPolicy.
-- Alternate addresses for a file link: the next one is tried when the first fails.
-- FTP engine against a real local FTP server, and Metalink parsing and routing (items 24 and 25).
-- Numbered batch links ([001-100]) and recognising files behind addresses with no extension.
-- The window's paste box sends plain-file links to the direct engine and media links to yt-dlp.
-"""
+FTP and Metalink are in test_direct_ftp_metalink.py; numbered links, probing and the paste box in
+test_direct_link_patterns.py."""
 
 import hashlib
 import json
@@ -27,6 +22,7 @@ from _testkit import QuietThreadingHTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
 
+from core.downloads import direct_download as ddm
 from core.downloads import services as dd
 
 DATA = os.urandom(5 * 1024 * 1024 + 123)
@@ -41,6 +37,12 @@ class Server:
     def __init__(self, ranges=True, drop_after=None, drop_times=0, fail_503=0, etag="v1", slow=0.0, slow_first=0.0):
         self.ranges, self.drop_after, self.drop_times, self.fail_503 = ranges, drop_after, drop_times, fail_503
         self.etag, self.slow, self.slow_first = etag, slow, slow_first
+        self.last_modified = ""  # sent as Last-Modified when set
+        self.wrong_total = False  # answer ranges with a different total in Content-Range
+        self.if_ranges: list = []
+        self.max_conn = 0  # more simultaneous ranged requests than this get 429 (0 = no limit)
+        self.refused = 0
+        self.flip_after, self.ranged_seen = 0, 0  # change the ETag when the Nth ranged request arrives
         self.requests, self.max_parallel, self._parallel = [], 0, 0
         self.lock = threading.Lock()
         self.down_until = 0.0  # until this time (time.monotonic) every request is dropped: "offline"
@@ -57,7 +59,10 @@ class Server:
             def _head_common(self, status, length, extra=None):
                 self.send_response(status)
                 self.send_header("Content-Length", str(length))
-                self.send_header("ETag", outer.etag)
+                if outer.etag:
+                    self.send_header("ETag", outer.etag)
+                if outer.last_modified:
+                    self.send_header("Last-Modified", outer.last_modified)
                 if outer.ranges:
                     self.send_header("Accept-Ranges", "bytes")
                 for k, v in (extra or {}).items():
@@ -112,13 +117,24 @@ class Server:
                     self.end_headers()
                     return
                 rng = self.headers.get("Range")
+                if_range = self.headers.get("If-Range")
                 with outer.lock:
                     outer.requests.append(rng)
+                    outer.if_ranges.append(if_range)
+                    if outer.flip_after and rng and not rng.startswith("bytes=0-0"):
+                        outer.ranged_seen += 1
+                        if outer.ranged_seen == outer.flip_after:
+                            outer.etag = "v2"  # the file is replaced while the download is running
+                    if if_range and if_range not in (outer.etag, outer.last_modified):
+                        rng = None  # RFC 9110: a failed If-Range is answered with the whole file, not a range
                     outer._parallel += 1
                     outer.max_parallel = max(outer.max_parallel, outer._parallel)
                     fail = outer.fail_503 > 0
                     if fail:
                         outer.fail_503 -= 1
+                    if outer.max_conn and rng and not rng.startswith("bytes=0-0") and outer._parallel > outer.max_conn:
+                        fail = True
+                        outer.refused += 1
                     drop = (
                         outer.drop_after is not None
                         and outer.drop_times > 0
@@ -140,7 +156,11 @@ class Server:
                         start = int(m.group(1))
                         end = int(m.group(2)) if m.group(2) else end
                         end = min(end, len(DATA) - 1)
-                        self._head_common(206, end - start + 1, {"Content-Range": f"bytes {start}-{end}/{len(DATA)}"})
+                        self._head_common(
+                            206,
+                            end - start + 1,
+                            {"Content-Range": f"bytes {start}-{end}/{len(DATA) + outer.wrong_total}"},
+                        )
                     else:
                         self._head_common(200, len(DATA))
                     body = DATA[start : end + 1] if (m and outer.ranges) else DATA
@@ -221,6 +241,15 @@ class EngineTests(Base):
         self.assertEqual(r.path.name, "my video.bin")  # from Content-Disposition (RFC 5987)
         self.assertGreaterEqual(s.max_parallel, 2)
         self.assertEqual(list(self.tmp.glob("*.part")) + list(self.tmp.glob("*.mdu")), [])
+
+    def test_many_drops_that_each_made_progress_do_not_use_up_the_retries(self):
+        # Every connection hangs up after a slice of the file, many times in a row. Each one delivered data, so none
+        # counts as a failed attempt and none waits: the file arrives even with only two retries allowed.
+        s = self.serve(drop_after=len(DATA) // 40, drop_times=15)
+        started = time.monotonic()
+        r = self.dl(s, connections=1, retries=2, backoff=5.0, expected_sha256=SHA).run()
+        self.assertEqual(r.path.read_bytes(), DATA)
+        self.assertLess(time.monotonic() - started, 4.0, "a dropped connection that had made progress waited")
 
     def test_a_name_taken_while_downloading_is_not_overwritten(self):
         s = self.serve()
@@ -449,6 +478,307 @@ class ResumeTests(Base):
         self.assertEqual(r.path.read_bytes(), DATA)
 
 
+def _cancel_after(cancel, nbytes):
+    return lambda p: cancel.set() if p["downloaded"] > nbytes else None
+
+
+class DurableResumeTests(Base):
+    """Q02-Q04: a saved state never claims bytes that were not written; changed content is never mixed in."""
+
+    def _interrupt(self, s, after=800_000, **kw):
+        cancel = threading.Event()
+        d = self.dl(s, connections=2, cancel=cancel, progress=_cancel_after(cancel, after), **kw)
+        with self.assertRaises(dd.Cancelled):
+            d.run()
+
+    def _ranged_if_ranges(self, s):
+        return [ir for rng, ir in zip(s.requests, s.if_ranges, strict=False) if rng and not rng.startswith("bytes=0-0")]
+
+    def test_every_ranged_request_carries_the_strong_etag_as_if_range(self):
+        s = self.serve()
+        s.etag = '"abc"'
+        self.dl(s, connections=3, expected_sha256=SHA).run()
+        sent = self._ranged_if_ranges(s)
+        self.assertTrue(sent)
+        self.assertEqual(set(sent), {'"abc"'})
+
+    def test_a_weak_etag_is_not_used_but_last_modified_is(self):
+        s = self.serve()
+        s.etag, s.last_modified = 'W/"weak"', "Tue, 01 Dec 2026 10:00:00 GMT"
+        self.dl(s, connections=2).run()
+        self.assertEqual(set(self._ranged_if_ranges(s)), {"Tue, 01 Dec 2026 10:00:00 GMT"})
+
+    def test_no_validator_means_no_if_range(self):
+        s = self.serve()
+        s.etag = ""
+        self.dl(s, connections=2).run()
+        self.assertEqual(set(self._ranged_if_ranges(s)), {None})
+
+    def test_a_file_that_changes_while_downloading_starts_again_without_mixing(self):
+        s = self.serve()
+        s.flip_after = 2
+        r = self.dl(s, connections=3, expected_sha256=SHA).run()
+        self.assertFalse(r.resumed)
+        self.assertEqual(r.path.read_bytes(), DATA)
+        self.assertIn("v2", self._ranged_if_ranges(s))  # the second attempt used the new validator
+
+    def test_a_different_total_in_content_range_is_never_accepted(self):
+        s = self.serve()
+        s.wrong_total = True
+        with self.assertRaises(dd.DownloadError) as ctx:
+            self.dl(s, connections=2).run()
+        self.assertIn("keeps changing", str(ctx.exception))
+        self.assertEqual(list(self.tmp.iterdir()), [])  # no half file and no state left behind
+
+    def test_resume_without_any_validator_checks_the_saved_tail(self):
+        s = self.serve(slow=0.003)
+        s.etag = ""
+        self._interrupt(s)
+        s.slow = 0
+        r = self.dl(s, connections=2, expected_sha256=SHA).run()
+        self.assertTrue(r.resumed)
+        self.assertEqual(r.path.read_bytes(), DATA)
+
+    def test_resume_without_a_validator_refuses_bytes_that_no_longer_match(self):
+        s = self.serve(slow=0.003)
+        s.etag = ""
+        self._interrupt(s)
+        state = json.loads(next(self.tmp.glob("*.mdu")).read_text())
+        seg = max(state["segments"], key=lambda r: r[2] - r[0])
+        part = next(self.tmp.glob("*.part"))
+        with open(part, "r+b") as fh:  # the server's file "changed": the last saved byte is now wrong
+            fh.seek(seg[2] - 1)
+            fh.write(bytes([DATA[seg[2] - 1] ^ 0xFF]))
+        s.slow = 0
+        r = self.dl(s, connections=2, expected_sha256=SHA).run()
+        self.assertFalse(r.resumed)
+        self.assertEqual(r.path.read_bytes(), DATA)
+
+    def test_a_failed_flush_never_leaves_a_state_file(self):
+        from unittest.mock import patch
+
+        s = self.serve(slow=0.003)
+        with patch("core.downloads.direct_download._fsync_path", side_effect=OSError("flush failed")):
+            self._interrupt(s)
+        self.assertEqual(list(self.tmp.glob("*.mdu")), [])
+
+    def test_the_part_file_is_flushed_before_the_state_is_replaced(self):
+        from unittest.mock import patch
+
+        s = self.serve(slow=0.003)
+        order = []
+        real_replace, real_fsync = os.replace, ddm._fsync_path
+
+        def fsync(path):
+            order.append("fsync-part")
+            real_fsync(path)
+
+        def replace(src, dst):
+            if str(dst).endswith(".mdu"):
+                order.append("replace-state")
+            real_replace(src, dst)
+
+        with (
+            patch("core.downloads.direct_download._fsync_path", side_effect=fsync),
+            patch("core.downloads.direct_download.os.replace", side_effect=replace),
+        ):
+            self._interrupt(s)
+        self.assertIn("replace-state", order)
+        i = order.index("replace-state")
+        self.assertEqual(order[i - 1], "fsync-part")
+
+    def test_a_full_disk_is_reported_not_swallowed(self):
+        from unittest.mock import patch
+
+        s = self.serve()
+        with patch("core.downloads.direct_download._write_all", side_effect=OSError(28, "No space left")):
+            with self.assertRaises(dd.DownloadError) as ctx:
+                self.dl(s, connections=2).run()
+        self.assertIn("disk", str(ctx.exception).lower())
+
+    def test_write_all_finishes_a_short_write(self):
+        class Slow:
+            def __init__(self):
+                self.out = b""
+
+            def write(self, view):
+                self.out += bytes(view[:3])
+                return min(3, len(view))
+
+        fh = Slow()
+        ddm._write_all(fh, b"0123456789")
+        self.assertEqual(fh.out, b"0123456789")
+
+    def test_the_state_file_keeps_no_query_string_or_login(self):
+        s = self.serve(slow=0.003)
+        cancel = threading.Event()
+        d = dd.DirectDownloader(
+            s.url + "?token=SECRET123",
+            self.tmp,
+            connections=2,
+            min_segment=256 * 1024,
+            cancel=cancel,
+            progress=_cancel_after(cancel, 800_000),
+        )
+        with self.assertRaises(dd.Cancelled):
+            d.run()
+        text = next(self.tmp.glob("*.mdu")).read_text()
+        self.assertNotIn("SECRET123", text)
+        self.assertNotIn("token", text)
+        self.assertEqual(json.loads(text)["v"], ddm.STATE_VERSION)
+
+    def test_a_killed_process_never_leaves_a_state_ahead_of_the_file(self):
+        import signal
+        import subprocess
+
+        s = self.serve(slow=0.05)
+        code = (
+            "import sys; sys.path.insert(0, sys.argv[1]);"
+            "from core.downloads import services as dd;"
+            "dd.DirectDownloader(sys.argv[2], sys.argv[3], connections=3, min_segment=256*1024).run()"
+        )
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+        proc = subprocess.Popen([sys.executable, "-I", "-c", code, src, s.url, str(self.tmp)])
+        try:
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline and not any(self.tmp.glob("*.mdu")):
+                time.sleep(0.05)
+            time.sleep(0.6)  # let it move on a little past the first checkpoint
+        finally:
+            proc.send_signal(signal.SIGKILL if hasattr(signal, "SIGKILL") else signal.SIGTERM)
+            proc.wait(10)
+        state_file = next(self.tmp.glob("*.mdu"))
+        state, part = json.loads(state_file.read_text()), next(self.tmp.glob("*.part"))
+        data = part.read_bytes()
+        for start, _end, pos in state["segments"]:
+            self.assertEqual(data[start:pos], DATA[start:pos], "the state claims bytes the file does not hold")
+        s.slow = 0
+        r = self.dl(s, connections=3, expected_sha256=SHA).run()
+        self.assertTrue(r.resumed)
+        self.assertEqual(r.path.read_bytes(), DATA)
+
+
+class ConnectionLimitTests(Base):
+    def test_a_server_that_allows_a_few_connections_does_not_collapse_the_cap_to_one(self):
+        from core.utils import HOST_LIMITER
+
+        HOST_LIMITER.set_default_cap(16)
+        self.addCleanup(HOST_LIMITER.set_default_cap, 8)
+        s = self.serve(slow=0.01)
+        s.max_conn = 4
+        # plenty of retries: a slow CI runner (macOS) can meet the refusals more often than the default allows
+        d = self.dl(s, connections=16, backoff=0.05, retries=30, min_segment=128 * 1024, expected_sha256=SHA)
+        seen = []
+        d.progress = lambda p: seen.append(d._cap)
+        r = d.run()
+        self.assertEqual(r.path.read_bytes(), DATA)
+        self.assertGreater(s.refused, 0)  # the server did push back
+        self.assertTrue(seen)
+        self.assertGreaterEqual(min(seen), 3)  # it learned about what the server accepts (4), not 1
+
+    def _burst(self, d, flowing, after_close):
+        """One refusal burst (three refusals) seen while ``flowing`` connections deliver data, then settled."""
+        d._flowing = flowing
+        d._last_response_end = time.monotonic() - (0.1 if after_close else 30.0)
+        for _ in range(3):
+            d._lower_cap()
+        d._refused_at -= 1.0  # the burst is over
+        d._settle_cap()
+
+    def test_refusals_right_after_our_own_connections_closed_do_not_lower_what_the_server_accepts(self):
+        d = self.dl(self.serve())
+        d._cap, d._ok_floor = 4, 4
+        for _ in range(6):  # parts that end together reopen together: seen over and over in a long download
+            self._burst(d, flowing=0, after_close=True)
+        self.assertEqual((d._cap, d._ok_floor, d._contradictions), (4, 4, 0))
+
+    def test_refusals_with_few_connections_open_and_none_just_closed_still_lower_it_in_the_end(self):
+        d = self.dl(self.serve())
+        d._cap, d._ok_floor = 4, 4
+        for _ in range(3):  # three times in a row the server refused although only one was open: believe it
+            self._burst(d, flowing=1, after_close=False)
+        self.assertEqual((d._cap, d._ok_floor), (1, 1))
+
+    def test_the_cap_is_probed_upward_after_a_quiet_spell(self):
+        d = self.dl(self.serve())
+        d._cap, d._last_lower, d._regrow_at = 3, 1.0, 0.0
+        d._maybe_regrow_cap()
+        self.assertEqual(d._cap, 4)
+        d._maybe_regrow_cap()  # the next probe waits
+        self.assertEqual(d._cap, 4)
+
+
+class SlowTailTests(Base):
+    def _timed(self, tail_seconds):
+        from unittest.mock import patch
+
+        s = self.serve(slow_first=0.04)  # the request for the start of the file is slow, the others are not
+        with patch("core.downloads.direct_download.TAIL_SLOW_SECONDS", tail_seconds):
+            t = time.monotonic()
+            r = self.dl(s, connections=4, min_segment=1024 * 1024, expected_sha256=SHA).run()
+            took = time.monotonic() - t
+        self.assertEqual(r.path.read_bytes(), DATA)
+        r.path.unlink()
+        return took, s
+
+    def test_a_slow_last_part_is_shared_with_idle_connections(self):
+        without, _ = self._timed(1e9)  # the old behaviour: nobody helps the slow part
+        with_split, s = self._timed(1.5)
+        self.assertLess(with_split, without * 0.8, (with_split, without))
+
+    def test_splitting_the_tail_counts_every_byte_exactly_once(self):
+        from unittest.mock import patch
+
+        s = self.serve(slow_first=0.04)
+        with patch("core.downloads.direct_download.TAIL_SLOW_SECONDS", 0.5):
+            d = self.dl(s, connections=4, min_segment=1024 * 1024, expected_sha256=SHA)
+            d.run()
+        self.assertEqual(d._downloaded, len(DATA))  # the pieces tile the file: nothing missing, nothing written twice
+
+
+class StateHardeningTests(Base):
+    def _load(self, text, size=100):
+        part, state = self.tmp / "f.part", self.tmp / "f.mdu"
+        part.write_bytes(b"\0" * size)
+        state.write_text(text)
+        probe = dd.Probe(url="http://x/f", size=size, ranges=True, etag="e", last_modified="", filename="f")
+        return dd.DirectDownloader._load_state(state, part, probe)
+
+    def _doc(self, **kw):
+        doc = {"v": 2, "size": 100, "etag": "e", "last_modified": "", "segments": [[0, 100, 10]]}
+        doc.update(kw)
+        return json.dumps(doc)
+
+    def test_a_good_state_and_an_old_version_1_state_load(self):
+        self.assertIsNotNone(self._load(self._doc()))
+        old = json.loads(self._doc())
+        del old["v"]
+        self.assertIsNotNone(self._load(json.dumps(old)))
+
+    def test_a_state_from_a_newer_version_is_refused(self):
+        self.assertIsNone(self._load(self._doc(v=99)))
+
+    def test_only_whole_numbers_are_accepted(self):
+        for bad in ([["0", "100", "10"]], [[0, 100, 10.0]], [[0, 100, True]], [[0, 100]], [[0, 100, 10, 1]], ["x"]):
+            self.assertIsNone(self._load(self._doc(segments=bad)), bad)
+
+    def test_not_an_object_and_not_a_list_are_refused(self):
+        self.assertIsNone(self._load("[1, 2, 3]"))
+        self.assertIsNone(self._load(self._doc(segments={"a": 1})))
+
+    def test_too_many_segments_are_refused(self):
+        n = ddm.MAX_STATE_SEGMENTS + 1
+        self.assertIsNone(self._load(self._doc(segments=[[i, i + 1, i] for i in range(n)], size=n), size=n))
+
+    def test_an_oversized_state_file_is_refused_unread(self):
+        self.assertIsNone(self._load(self._doc(pad="x" * (ddm.MAX_STATE_BYTES + 1))))
+
+    def test_negative_and_out_of_range_positions_are_refused(self):
+        self.assertIsNone(self._load(self._doc(segments=[[0, 100, -5]])))
+        self.assertIsNone(self._load(self._doc(segments=[[0, 100, 150]])))
+        self.assertIsNone(self._load(self._doc(segments=[[-10, 90, 0], [90, 100, 90]])))
+
+
 class HelperTests(unittest.TestCase):
     def test_filenames(self):
         f = dd.filename_from_headers
@@ -465,7 +795,7 @@ class HelperTests(unittest.TestCase):
             segs = d._plan(size)
             self.assertEqual(segs[0].start, 0)
             self.assertEqual(segs[-1].end, size)
-            self.assertTrue(all(a.end == b.start for a, b in zip(segs, segs[1:])))
+            self.assertTrue(all(a.end == b.start for a, b in zip(segs, segs[1:], strict=False)))
 
 
 HERE = Path(__file__).resolve().parent
@@ -672,6 +1002,15 @@ class HostLimiterTests(unittest.TestCase):
         clk.t = 10_000
         self.assertEqual(lim.cap("h"), 8)
 
+    def test_a_burst_of_complaints_halves_only_once(self):
+        clk = Clock()
+        lim = HostLimiter(default_cap=16, recovery_seconds=30, clock=clk)
+        self.assertEqual(lim.penalize("h", burst_window=2.0), 8)
+        for _ in range(11):  # the other refusals of the same burst
+            self.assertEqual(lim.penalize("h", burst_window=2.0), 8)
+        clk.t = 5  # a later complaint is a new burst
+        self.assertEqual(lim.penalize("h", burst_window=2.0), 4)
+
     def test_cap_never_below_one(self):
         lim = HostLimiter(default_cap=2)
         for _ in range(5):
@@ -849,28 +1188,21 @@ class RecoveryTests(Base):
             ).run()
 
     def test_a_replacement_for_a_different_file_is_not_used(self):
-        s = self.serve(slow=0.01)
-        s.valid_tokens = {"old"}
-        fired = []
-
-        def progress(p):
-            if not fired and p["downloaded"] > 1024 * 1024:
-                fired.append(True)
-                s.valid_tokens = set()
-
-        # the "fresh" link answers with a different size, so its bytes must not be mixed into this file
+        # The refreshed link answers with another size: its bytes must not be mixed into this file, and the old
+        # address stays in place. (Tested on the refresh step itself; a full run would also depend on how many
+        # retries are left when the link expires.)
+        s = self.serve()
         d = dd.DirectDownloader(
-            s.token_url("old"),
-            self.tmp,
-            connections=2,
-            min_segment=256 * 1024,
-            backoff=0.05,
-            retries=1,
-            progress=progress,
-            refresh_url=lambda refused: s.url.replace("/file", "/other"),
+            s.url, self.tmp, connections=2, min_segment=256 * 1024, refresh_url=lambda refused: refused + "?fresh"
         )
-        with self.assertRaises(dd.DownloadError):
-            d.run()
+        d._segments = [dd._Segment(0, len(DATA))]
+        d.probe = lambda: dd.Probe(url=d.url, size=len(DATA) + 1, ranges=True, filename="x.bin")
+        refused = d.url
+        self.assertFalse(d._refresh(refused))
+        self.assertEqual(d.url, refused)
+        d.probe = lambda: dd.Probe(url=d.url, size=len(DATA), ranges=True, filename="x.bin")
+        self.assertTrue(d._refresh(refused))
+        self.assertTrue(d.url.endswith("?fresh"))
 
     def test_the_page_refresher_matches_by_file_name_and_sends_the_cookie_only_to_its_own_site(self):
         seen = []
@@ -1210,593 +1542,6 @@ class FindTests(unittest.TestCase):
 
     def test_missing(self):
         self.assertEqual(find_sidecar_checksum(self.base + "/none.bin"), "")
-
-
-from pyftpdlib.authorizers import DummyAuthorizer
-from pyftpdlib.handlers import FTPHandler
-from pyftpdlib.servers import ThreadedFTPServer
-
-from core.downloads.services import Cancelled, DownloadError  # noqa: E402
-from core.net import metalink  # noqa: E402
-from core.net.ftp import FtpDownloader, is_ftp_url, split_ftp_url  # noqa: E402
-from core.utils import check_direct_link, extract_urls_from_text  # noqa: E402
-
-DATA_ftp_metalink = os.urandom(1024 * 1024 + 77)
-
-
-SHA_ftp_metalink = hashlib.sha256(DATA_ftp_metalink).hexdigest()
-
-
-class FtpServer:
-    def __init__(self, root, user=None, password=None):
-        auth = DummyAuthorizer()
-        if user:
-            auth.add_user(user, password, str(root), perm="elr")
-        else:
-            auth.add_anonymous(str(root), perm="elr")
-        handler = type("H", (FTPHandler,), {"authorizer": auth})
-        handler.passive_ports = range(45100, 45200)
-        handler.auth_failed_timeout = 0
-        self.server = ThreadedFTPServer(("127.0.0.1", 0), handler)
-        self.port = self.server.address[1]
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-
-    def stop(self):
-        self.server.close_all()
-
-
-class FtpTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.root = self.tmp / "srv"
-        (self.root / "sub").mkdir(parents=True)
-        (self.root / "sub" / "big.bin").write_bytes(DATA_ftp_metalink)
-        self.out = self.tmp / "out"
-
-    def serve(self, **kw):
-        s = FtpServer(self.root, **kw)
-        self.addCleanup(s.stop)
-        return s
-
-    def test_anonymous_download_with_checksum_and_progress(self):
-        s = self.serve()
-        seen = []
-        r = FtpDownloader(
-            f"ftp://127.0.0.1:{s.port}/sub/big.bin",
-            self.out,
-            expected_sha256=SHA_ftp_metalink,
-            progress=seen.append,
-            retries=0,
-        ).run()
-        self.assertEqual(r.path.read_bytes(), DATA_ftp_metalink)
-        self.assertEqual(r.sha256, SHA_ftp_metalink)
-        self.assertEqual(seen[-1]["state"], "done")
-
-    def test_login_from_url_and_wrong_password(self):
-        s = self.serve(user="bob", password="pw")
-        r = FtpDownloader(f"ftp://bob:pw@127.0.0.1:{s.port}/sub/big.bin", self.out, retries=0).run()
-        self.assertEqual(r.size, len(DATA_ftp_metalink))
-        with self.assertRaises(DownloadError) as ctx:
-            FtpDownloader(f"ftp://bob:no@127.0.0.1:{s.port}/sub/big.bin", self.out, retries=0).run()
-        self.assertIn("login", str(ctx.exception))
-
-    def test_missing_file_and_wrong_checksum(self):
-        s = self.serve()
-        with self.assertRaises(DownloadError):
-            FtpDownloader(f"ftp://127.0.0.1:{s.port}/nope.bin", self.out, retries=0).run()
-        with self.assertRaises(DownloadError) as ctx:
-            FtpDownloader(f"ftp://127.0.0.1:{s.port}/sub/big.bin", self.out, expected_sha256="0" * 64, retries=0).run()
-        self.assertIn("Checksum", str(ctx.exception))
-        self.assertEqual(list(self.out.glob("big.bin*")), [])
-
-    def test_resume_from_part_file(self):
-        s = self.serve()
-        self.out.mkdir()
-        (self.out / "big.bin.part").write_bytes(DATA_ftp_metalink[:300000])
-        r = FtpDownloader(
-            f"ftp://127.0.0.1:{s.port}/sub/big.bin", self.out, expected_sha256=SHA_ftp_metalink, retries=0
-        ).run()
-        self.assertTrue(r.resumed)
-        self.assertEqual(r.path.read_bytes(), DATA_ftp_metalink)
-
-    def test_cancel_keeps_part_file(self):
-        s = self.serve()
-        cancel = threading.Event()
-        n = []
-
-        def progress(d):
-            n.append(1)
-            if d["downloaded"] > 100000:
-                cancel.set()
-
-        with self.assertRaises(Cancelled):
-            FtpDownloader(
-                f"ftp://127.0.0.1:{s.port}/sub/big.bin",
-                self.out,
-                progress=progress,
-                cancel=cancel,
-                speed_limit=400000,
-                retries=0,
-            ).run()
-        self.assertTrue((self.out / "big.bin.part").exists())
-
-    def test_proxy_setting_is_refused_not_ignored(self):
-        with self.assertRaises(DownloadError):
-            FtpDownloader("ftp://h/a.bin", self.out, policy=NetworkPolicy(proxy="http://p:1"))
-
-    def test_folder_address_and_non_ftp(self):
-        with self.assertRaises(DownloadError):
-            split_ftp_url("ftp://h/dir/")
-        with self.assertRaises(DownloadError):
-            split_ftp_url("http://h/a.bin")
-
-    def test_routing_and_link_check(self):
-        s = self.serve()
-        url = f"ftp://127.0.0.1:{s.port}/sub/big.bin"
-        self.assertEqual(classify_url(url), DIRECT)
-        self.assertTrue(is_ftp_url(url))
-        self.assertIn(url, extract_urls_from_text(f"get {url} now"))
-        res = check_direct_link(url)
-        self.assertTrue(res["direct"])
-        self.assertEqual(res["size_bytes"], len(DATA_ftp_metalink))
-
-    def test_queue_item_downloads_over_ftp(self):
-        s = self.serve()
-        manager = QueueManager(scheduler=SynchronousScheduler())
-        self.addCleanup(manager.shutdown, 500)
-        item = manager.enqueue(
-            f"ftp://127.0.0.1:{s.port}/sub/big.bin",
-            {"_job_kind": DIRECT_KIND, "direct_folder": str(self.out), "direct_sha256": SHA_ftp_metalink},
-            "file",
-            str(self.out),
-            website="test",
-        )
-        end = time.monotonic() + 30
-        while time.monotonic() < end and (manager.get_item(item) or {}).get("status") not in ("Done", "Failed"):
-            time.sleep(0.05)
-        self.assertEqual(manager.get_item(item)["status"], "Done")
-        self.assertEqual((self.out / "big.bin").read_bytes(), DATA_ftp_metalink)
-
-
-V4 = b"""<?xml version="1.0"?>
-<metalink xmlns="urn:ietf:params:xml:ns:metalink">
- <file name="tool.bin"><size>10</size><hash type="sha-256">%s</hash>
-  <url priority="30">http://c.test/tool.bin</url><url priority="1" location="us">http://a.test/tool.bin</url>
-  <url priority="5">ftp://b.test/tool.bin</url><url priority="2">gopher://x/tool.bin</url>
-  <metaurl mediatype="torrent">http://a.test/t.torrent</metaurl></file>
- <file name="two.bin"><hash type="sha-1">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</hash><url>https://a.test/two.bin</url></file>
- <file name="nourl.bin"></file>
-</metalink>""" % SHA_ftp_metalink.encode()
-
-
-V3 = b"""<?xml version="1.0"?>
-<metalink version="3.0" xmlns="http://www.metalinker.org/"><files>
- <file name="old.iso"><size>5</size><verification><hash type="sha256">%s</hash></verification>
-  <resources><url type="http" preference="10">http://low.test/old.iso</url>
-   <url type="https" preference="90">https://high.test/old.iso</url>
-   <url type="bittorrent" preference="100">http://t.test/x.torrent</url></resources></file>
-</files></metalink>""" % SHA_ftp_metalink.encode()
-
-
-class MetalinkTests(unittest.TestCase):
-    def test_v4_orders_mirrors_and_reads_hash(self):
-        files = metalink.parse_metalink(V4)
-        self.assertEqual([f.name for f in files], ["tool.bin", "two.bin"])
-        first = files[0]
-        self.assertEqual(first.urls, ["http://a.test/tool.bin", "ftp://b.test/tool.bin", "http://c.test/tool.bin"])
-        self.assertEqual((first.size, first.sha256), (10, SHA_ftp_metalink))
-        self.assertEqual(files[1].sha256, "")
-        self.assertEqual(files[1].other_hash, "sha1:" + "a" * 40)
-
-    def test_hostile_values_do_not_crash_and_folder_names_do_not_collide(self):
-        doc = (
-            b'<metalink xmlns="urn:ietf:params:xml:ns:metalink">'
-            b'<file name="docs/readme.txt"><size>\xc2\xb2</size><hash type="md5">' + b"c" * 32 + b"</hash>"
-            b'<hash type="sha-512">' + b"d" * 128 + b"</hash><url>http://[bad/x</url><url>http://m1.test/a</url></file>"
-            b'<file name="../x/readme.txt"><url>http://m2.test/b</url></file>'
-            b'<file name="docs\\readme.txt"><url>http://m3.test/c</url></file></metalink>'
-        )
-        files = metalink.parse_metalink(doc)
-        self.assertEqual([f.name for f in files], ["docs_readme.txt", "x_readme.txt", "docs_readme (2).txt"])
-        self.assertIsNone(files[0].size)  # "\u00b2" is not a number
-        self.assertEqual(files[0].urls, ["http://m1.test/a"])  # the broken address is skipped
-        self.assertEqual(files[0].other_hash, "sha512:" + "d" * 128)  # the strongest of the other checksums
-
-    def test_version_three_is_recognised_by_its_attribute_and_other_checksums_reach_the_job(self):
-        doc = (
-            b'<metalink version="3.0"><file name="a"><url preference="10">http://a.test/1</url>'
-            b'<url preference="90">http://b.test/2</url></file></metalink>'
-        )
-        self.assertEqual(metalink.parse_metalink(doc)[0].urls, ["http://b.test/2", "http://a.test/1"])
-
-        class Job:
-            options, title = {}, ""
-
-        job = Job()
-        job.options = {}
-        metalink.apply_to_job(job, metalink.MetalinkFile("a", urls=["http://a.test/1"], other_hash="sha1:" + "e" * 40))
-        self.assertEqual(job.options["direct_hash"], "sha1:" + "e" * 40)
-        self.assertNotIn("direct_sha256", job.options)
-
-    def test_v3_uses_preference_and_skips_torrent_urls(self):
-        (f,) = metalink.parse_metalink(V3)
-        self.assertEqual(f.urls, ["https://high.test/old.iso", "http://low.test/old.iso"])
-        self.assertEqual(f.sha256, SHA_ftp_metalink)
-
-    def test_rejects_garbage_entities_and_empty(self):
-        for bad in (
-            b"not xml",
-            b"<html/>",
-            b"<metalink xmlns='urn:ietf:params:xml:ns:metalink'></metalink>",
-            b'<!DOCTYPE x [<!ENTITY a "b">]><metalink/>',
-        ):
-            with self.assertRaises(metalink.MetalinkError):
-                metalink.parse_metalink(bad)
-
-    def test_link_detection_and_routing(self):
-        self.assertTrue(metalink.is_metalink_url("https://h/x.meta4?a=1"))
-        self.assertTrue(metalink.is_metalink_url("https://h/x.METALINK"))
-        self.assertFalse(metalink.is_metalink_url("https://h/x.zip"))
-        self.assertEqual(classify_url("https://h/x.meta4", lambda u: False), DIRECT)
-
-    def test_jobs_carry_mirrors_checksum_and_name(self):
-        from core.downloads.queue_manager import build_metalink_jobs
-
-        class Panel:
-            def user_agent(self):
-                return ""
-
-            def referer(self):
-                return ""
-
-            def custom_headers(self):
-                return ""
-
-            def proxy(self):
-                return ""
-
-        from unittest import mock
-
-        with mock.patch.object(metalink, "fetch_metalink", return_value=metalink.parse_metalink(V4)):
-            jobs = build_metalink_jobs(Panel(), self.tmp_dir(), {}, "https://h/x.meta4")
-        self.assertEqual(len(jobs), 2)
-        j = jobs[0]
-        self.assertEqual(j.url, "http://a.test/tool.bin")
-        self.assertEqual(j.options["direct_mirrors"], ["ftp://b.test/tool.bin", "http://c.test/tool.bin"])
-        self.assertEqual((j.options["direct_sha256"], j.options["direct_filename"]), (SHA_ftp_metalink, "tool.bin"))
-        self.assertEqual(build_metalink_jobs(Panel(), ".", {}, "https://h/x.zip"), [])
-
-    def tmp_dir(self):
-        d = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, d, True)
-        return d
-
-
-from unittest.mock import patch
-
-from core.net import link_router
-from core.utils import (
-    PATTERN_LIMIT,
-    check_link_smart,
-    expand_url_pattern,
-    extract_url_candidates,
-    has_url_pattern,
-    probe_file_link,
-)
-from main_patch import main_patch
-
-
-class PatternTests(unittest.TestCase):
-    def test_numbers_keep_their_zero_padding(self):
-        self.assertEqual(
-            expand_url_pattern("http://h/p[001-003].jpg"),
-            ["http://h/p001.jpg", "http://h/p002.jpg", "http://h/p003.jpg"],
-        )
-        self.assertEqual(expand_url_pattern("http://h/p[8-10].jpg")[-1], "http://h/p10.jpg")
-        self.assertEqual(expand_url_pattern("http://h/p[08-10].jpg")[0], "http://h/p08.jpg")
-
-    def test_steps_letters_lists_and_counting_down(self):
-        self.assertEqual(expand_url_pattern("http://h/[1-9:4]"), ["http://h/1", "http://h/5", "http://h/9"])
-        self.assertEqual(expand_url_pattern("http://h/[a-c]"), ["http://h/a", "http://h/b", "http://h/c"])
-        self.assertEqual(expand_url_pattern("http://h/f.[zip,rar]"), ["http://h/f.zip", "http://h/f.rar"])
-        self.assertEqual(expand_url_pattern("http://h/[3-1]"), ["http://h/3", "http://h/2", "http://h/1"])
-
-    def test_groups_multiply(self):
-        self.assertEqual(len(expand_url_pattern("http://h/[1-3]/[a-b].x")), 6)
-
-    def test_things_that_are_not_patterns_are_left_alone(self):
-        for url in ("http://[::1]:8080/a.zip", "http://h/a.zip", "http://h/q?x=[abc]", "http://h/a[1].zip"):
-            self.assertEqual(expand_url_pattern(url), [url], url)
-            self.assertFalse(has_url_pattern(url), url)
-
-    def test_runaway_ranges_are_capped(self):
-        self.assertEqual(expand_url_pattern("http://h/[1-999999]"), ["http://h/[1-999999]"])
-        many = expand_url_pattern("http://h/[1-2000]/[1-2000]")
-        self.assertEqual(len(many), PATTERN_LIMIT)
-
-    def test_pasted_text_expands_and_has_no_stray_fragment(self):
-        found = extract_url_candidates("grab http://h/p[08-11].zip please\nhttp://[::1]/x.zip")
-        self.assertEqual(
-            found,
-            ["http://h/p08.zip", "http://h/p09.zip", "http://h/p10.zip", "http://h/p11.zip", "http://[::1]/x.zip"],
-        )
-        only_line = extract_url_candidates("http://h/p[1-2].zip")
-        self.assertEqual(only_line, ["http://h/p1.zip", "http://h/p2.zip"])
-
-
-class Handler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
-
-    def log_message(self, *a):
-        pass
-
-    ROUTES = {
-        "/get?id=7": ("application/zip", {"Content-Disposition": 'attachment; filename="pack.zip"'}),
-        "/dl": ("application/octet-stream", {}),
-        "/disc": ("application/x-iso9660-image", {}),
-        "/page": ("text/html; charset=utf-8", {}),
-        "/watch": ("video/mp4", {}),
-        "/feed": ("application/json", {}),
-        "/csv?id=1": ("text/csv", {"Content-Disposition": "attachment; filename=data.csv"}),
-    }
-
-    def _send(self, head_only):
-        route = self.ROUTES.get(self.path)
-        if route is None:
-            self.send_response(404)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return
-        ctype, extra = route
-        body = b"x" * 1234
-        self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
-        for k, v in extra.items():
-            self.send_header(k, v)
-        self.end_headers()
-        if not head_only:
-            self.wfile.write(body)
-
-    def do_HEAD(self):
-        self._send(True)
-
-    def do_GET(self):
-        self._send(False)
-
-
-class ProbeTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.server = QuietThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
-        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
-
-    def test_attachment_without_extension_is_a_file(self):
-        result = probe_file_link(self.base + "/get?id=7")
-        self.assertTrue(result["direct"])
-        self.assertEqual(result["info"]["title"], "pack.zip")
-        self.assertEqual(result["file_kind"], "archive")
-        self.assertEqual(result["size_bytes"], 1234)
-
-    def test_content_type_decides_when_there_is_no_name(self):
-        result = probe_file_link(self.base + "/disc")
-        self.assertEqual(result["file_kind"], "disc")
-        self.assertTrue(probe_file_link(self.base + "/dl")["direct"])
-
-    def test_pages_media_and_json_are_left_to_ytdlp(self):
-        for path in ("/page", "/watch", "/feed", "/missing"):
-            self.assertIsNone(probe_file_link(self.base + path), path)
-
-    def test_a_text_attachment_with_a_name_is_still_a_file(self):
-        self.assertEqual(probe_file_link(self.base + "/csv?id=1")["file_kind"], "document")
-
-    def test_unreachable_or_odd_links_give_none(self):
-        self.assertIsNone(probe_file_link("ftp://h/x"))
-        self.assertIsNone(probe_file_link("http://127.0.0.1:9/nothing", timeout=1))
-
-    def test_smart_check_falls_back_only_for_unsupported_links(self):
-        unsupported = {"valid": False, "error": "ERROR: Unsupported URL: http://x/get?id=7"}
-        with patch.object(link_router, "check_link_status", return_value=unsupported):
-            self.assertTrue(check_link_smart(self.base + "/get?id=7")["direct"])
-            self.assertFalse(check_link_smart(self.base + "/page")["valid"])
-        other = {"valid": False, "error": "HTTP Error 403: Forbidden"}
-        with (
-            patch.object(link_router, "check_link_status", return_value=other),
-            patch.object(link_router, "probe_file_link", side_effect=AssertionError("probed")),
-        ):
-            self.assertEqual(check_link_smart(self.base + "/get?id=7"), other)
-        ok = {"valid": True}
-        with patch.object(link_router, "check_link_status", return_value=ok):
-            self.assertEqual(check_link_smart("http://y/watch?v=1"), ok)
-
-
-import _testkit
-
-_testkit.install_quiet_qt_handler()
-
-
-from PySide6.QtWidgets import QApplication, QMessageBox
-
-from ui.toolkit import kit as theme
-
-app = None
-
-
-def _setup_window_link_routing():
-    global app
-    app = QApplication.instance() or QApplication([])
-    app.setStyleSheet(theme.build_stylesheet("light"))
-
-
-class _Handler(BaseHTTPRequestHandler):
-    def do_HEAD(self):
-        self.send_response(200)
-        self.send_header("Content-Length", "1234")
-        self.end_headers()
-
-    def log_message(self, *args):
-        pass
-
-
-class WindowLinkRoutingTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        from ui import main
-
-        cls.patchers = [
-            patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
-            patch("core.downloads.state_store.save_queue_state", return_value=True),
-            patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
-        ]
-        for p in cls.patchers:
-            p.start()
-        cls.win = main.DownloaderWindow()
-        cls.httpd = QuietThreadingHTTPServer(("127.0.0.1", 0), _Handler)
-        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
-        cls.base = f"http://127.0.0.1:{cls.httpd.server_address[1]}"
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.httpd.shutdown()
-        cls.httpd.server_close()
-        cls.win._force_exit = True
-        for p in cls.patchers:
-            p.stop()
-        cls.win.close()
-
-    def _wait_for_check(self, url):
-        deadline = time.time() + 15
-        while time.time() < deadline:
-            app.processEvents()
-            tab = self.win.video_tabs.get(url)
-            if tab is not None and tab.check_result:
-                return tab.check_result
-            time.sleep(0.02)
-        self.fail("link check never finished")
-
-    def test_file_link_is_checked_without_yt_dlp_and_queued_as_a_direct_job(self):
-        folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, folder, True)
-        self.win.folder_edit.setText(str(folder))
-        url = self.base + "/archive.zip"
-        self.win.url_text.setPlainText(url)
-        self.win._scan_urls()
-        result = self._wait_for_check(url)
-        self.assertTrue(result["valid"] and result["direct"])
-        self.assertEqual(result["size_bytes"], 1234)
-        self.assertEqual(result["info"]["title"], "archive.zip")
-        queued = []
-        with patch(
-            "core.downloads.queue_manager.DownloadJob.enqueue_with", lambda job, manager, **kw: queued.append(job)
-        ):
-            self.win._add_all_to_queue()
-        self.assertEqual(len(queued), 1)
-        job = queued[0]
-        self.assertEqual(job.options["_job_kind"], "direct")
-        self.assertEqual(job.url, url)
-        self.assertEqual(job.options["direct_folder"], str(folder))
-        self.win.url_text.setPlainText("")
-        self.win._scan_urls()
-
-    def test_a_sha256_after_the_link_is_passed_to_the_direct_job(self):
-        digest = "cd" * 32
-        folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, folder, True)
-        self.win.folder_edit.setText(str(folder))
-        url = self.base + "/with-hash.zip"
-        self.win.url_text.setPlainText(f"{url} sha256:{digest.upper()}")
-        self.win._scan_urls()
-        self._wait_for_check(url)
-        queued = []
-        with patch(
-            "core.downloads.queue_manager.DownloadJob.enqueue_with", lambda job, manager, **kw: queued.append(job)
-        ):
-            self.win._add_all_to_queue()
-        self.assertEqual(queued[0].options["direct_sha256"], digest)
-        self.win.url_text.setPlainText("")
-        self.win._scan_urls()
-
-    def test_a_named_package_gets_its_own_folder_and_one_queue_group(self):
-        folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, folder, True)
-        self.win.folder_edit.setText(str(folder))
-        urls = [self.base + "/one.zip", self.base + "/two.zip"]
-        self.win.url_text.setPlainText("\n".join(urls))
-        self.win._scan_urls()
-        for url in urls:
-            self._wait_for_check(url)
-        self.win.package_edit.setText("  My: pack/../ ")
-        queued = []
-        with patch(
-            "core.downloads.queue_manager.DownloadJob.enqueue_with", lambda job, manager, **kw: queued.append(job)
-        ):
-            self.win._add_all_to_queue()
-        self.assertEqual(len(queued), 2)
-        self.assertEqual({job.group_title for job in queued}, {"My pack"})
-        self.assertEqual(len({job.group_id for job in queued}), 1)
-        for job in queued:
-            self.assertEqual(job.options["direct_folder"], str(folder / "My pack"))
-        self.assertTrue((folder / "My pack").is_dir())
-        self.assertEqual(self.win.package_edit.text(), "")  # the name is for one batch only
-        self.win.url_text.setPlainText("")
-        self.win._scan_urls()
-
-    def test_without_a_package_name_nothing_is_grouped(self):
-        folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, folder, True)
-        self.win.folder_edit.setText(str(folder))
-        url = self.base + "/solo.zip"
-        self.win.url_text.setPlainText(url)
-        self.win._scan_urls()
-        self._wait_for_check(url)
-        self.win.package_edit.clear()
-        queued = []
-        with patch(
-            "core.downloads.queue_manager.DownloadJob.enqueue_with", lambda job, manager, **kw: queued.append(job)
-        ):
-            self.win._add_all_to_queue()
-        self.assertIsNone(queued[0].group_id)
-        self.assertEqual(queued[0].options["direct_folder"], str(folder))
-        self.win.url_text.setPlainText("")
-        self.win._scan_urls()
-
-
-class ChecksumTextTests(unittest.TestCase):
-    def test_only_unambiguous_lines_get_a_hash(self):
-        from core.utils import checksums_from_text
-
-        h = "ab" * 32
-        text = (
-            f"https://a.test/x.iso sha256:{h.upper()}\n"
-            f"https://a.test/two {h} {h}\n"
-            f"https://a.test/1 https://a.test/2 {h}\n"
-            "https://a.test/plain\n"
-            f"https://a.test/short {h[:63]}"
-        )
-        self.assertEqual(checksums_from_text(text), {"https://a.test/x.iso": h})
-
-
-class ClassifyTests(unittest.TestCase):
-    def test_media_pages_and_files(self):
-        from core.utils import DIRECT, MEDIA, classify_url
-
-        self.assertEqual(classify_url("https://example.com/a.zip", is_media_site=lambda u: False), DIRECT)
-        self.assertEqual(classify_url("https://example.com/watch?v=1"), MEDIA)
-
-
-def setUpModule():
-    _setup_window_link_routing()
 
 
 if __name__ == "__main__":

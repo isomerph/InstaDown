@@ -8,7 +8,7 @@ Build:
 
 Output: packaging/dist/MediaDownloaderUltra/ (on macOS also MediaDownloaderUltra.app; a folder build, not
 one-file, so bundled binaries stay inspectable and antivirus heuristics
-are less likely to flag the exe). The folder holds TWO executables:
+are less likely to flag the exe; the libraries sit beside the exe, not in an `_internal` folder). The folder holds TWO executables:
 
     MediaDownloaderUltra.exe   the GUI (no console window)
     mdu-cli.exe                the same program with a console, for
@@ -69,6 +69,12 @@ if BIN_DIR.is_dir():
             if candidate.is_file():
                 binaries.append((str(candidate), "bin"))
                 break
+
+# --- Folder layout -----------------------------------------------------
+# PyInstaller 6 puts the libraries in an `_internal` folder next to the exe. Here the files sit directly beside the
+# executables instead (the older one-folder layout): no `_internal` folder to see or to lose. On macOS the .app bundle
+# already hides its contents, so it keeps PyInstaller's own layout there.
+CONTENTS_DIRECTORY = "_internal" if sys.platform == "darwin" else "."
 
 # --- Hidden imports ---------------------------------------------------
 # mutagen is imported inside functions (audio_processing, options_panel);
@@ -142,6 +148,7 @@ exe_gui = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
+    contents_directory=CONTENTS_DIRECTORY,
     name="MediaDownloaderUltra",
     debug=False,
     bootloader_ignore_signals=False,
@@ -163,6 +170,7 @@ exe_cli = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
+    contents_directory=CONTENTS_DIRECTORY,
     name="mdu-cli",
     debug=False,
     bootloader_ignore_signals=False,

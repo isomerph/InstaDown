@@ -1,4 +1,4 @@
-"""Install the helper programs (FFmpeg, aria2c, Deno) and make sure they are on PATH. Qt-free.
+"""Install the helper programs (FFmpeg, aria2c, Deno or Node.js) and make sure they are on PATH. Qt-free.
 
 Windows uses winget, which Microsoft ships with Windows 10/11 and which puts the program on PATH itself; macOS uses
 Homebrew when it is installed; on Linux the app only shows the command, because it needs administrator rights.
@@ -30,10 +30,14 @@ TOOLS: dict[str, Tool] = {
     "ffmpeg": Tool("ffmpeg", "FFmpeg", "ffmpeg", True, "Gyan.FFmpeg", "ffmpeg", "ffmpeg"),
     "aria2c": Tool("aria2c", "aria2", "aria2c", False, "aria2.aria2", "aria2", "aria2"),
     "deno": Tool("deno", "Deno", "deno", False, "DenoLand.Deno", "deno", ""),
+    # An alternative to Deno for yt-dlp's JavaScript (version 20 or newer); offered only when neither is found.
+    "node": Tool("node", "Node.js", "node", False, "OpenJS.NodeJS.LTS", "node", "nodejs"),
+    # Not part of the start-up check: only offered from Settings > Automation when cloud upload is wanted.
+    "rclone": Tool("rclone", "rclone (cloud upload)", "rclone", False, "Rclone.Rclone", "rclone", "rclone"),
 }
 
 # The names run_dependency_checks() uses, mapped to the tool keys here.
-RESULT_NAMES = {"ffmpeg": "ffmpeg", "Deno": "deno", "aria2c": "aria2c"}
+RESULT_NAMES = {"ffmpeg": "ffmpeg", "Deno": "deno", "Node.js": "node", "aria2c": "aria2c"}
 
 
 def current_system() -> str:
@@ -44,7 +48,13 @@ def current_system() -> str:
 
 def missing_tools(results: list) -> list[Tool]:
     """The installable tools whose check failed, required ones first."""
-    found = [TOOLS[RESULT_NAMES[r["name"]]] for r in results if r.get("name") in RESULT_NAMES and not r.get("ok")]
+    # Deno and Node.js do the same job for yt-dlp: with either one working, neither is offered.
+    runtime_ok = any(r.get("ok") for r in results if r.get("name") in ("Deno", "Node.js"))
+    found = [
+        TOOLS[RESULT_NAMES[r["name"]]]
+        for r in results
+        if r.get("name") in RESULT_NAMES and not r.get("ok") and not (runtime_ok and r["name"] in ("Deno", "Node.js"))
+    ]
     return sorted(found, key=lambda t: (not t.required, t.label))
 
 
@@ -164,8 +174,8 @@ def _registry_read() -> str:  # pragma: no cover - Windows only
     import winreg
 
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ) as key:
-            return str(winreg.QueryValueEx(key, "Path")[0])
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ) as key:  # type: ignore[attr-defined,unused-ignore]
+            return str(winreg.QueryValueEx(key, "Path")[0])  # type: ignore[attr-defined,unused-ignore]
     except FileNotFoundError:
         return ""
 
@@ -174,6 +184,6 @@ def _registry_write(value: str) -> None:  # pragma: no cover - Windows only
     import ctypes
     import winreg
 
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_SET_VALUE) as key:
-        winreg.SetValueEx(key, "Path", 0, winreg.REG_EXPAND_SZ, value)
-    ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 5000, None)
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_SET_VALUE) as key:  # type: ignore[attr-defined,unused-ignore]
+        winreg.SetValueEx(key, "Path", 0, winreg.REG_EXPAND_SZ, value)  # type: ignore[attr-defined,unused-ignore]
+    ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 5000, None)  # type: ignore[attr-defined,unused-ignore]

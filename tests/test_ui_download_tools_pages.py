@@ -4,11 +4,12 @@ import unittest
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QGroupBox
 
 import _testkit  # noqa: F401
-from main_patch import main_patch
+from ui.window.services import WindowServices
 
 app = QApplication.instance() or QApplication([])
 
@@ -20,14 +21,11 @@ class PageTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
         cls.win.resize(1100, 720)
         cls.win.show()
 
@@ -83,6 +81,19 @@ class PageTests(unittest.TestCase):
         self.assertEqual(card.focusPolicy(), Qt.StrongFocus)
         self.assertIsInstance(cards[0], QGroupBox)
 
+    def test_tool_cards_grow_round_and_squeeze_like_the_prototype(self):
+        from ui.window.main_win_links import ToolCard
+
+        card = ToolCard(lambda: None)
+        self.addCleanup(card.deleteLater)
+        card._hover.jump(1.0)
+        self.assertEqual(card._hover.value, 1.0)
+        QTest.mouseMove(card)
+        card._press.jump(1.0)
+        card.grab()  # paints with both springs set without errors
+        card.set_content("globe", "Title", "Text", 2)
+        self.assertEqual(card._shade, 2)
+
     def test_link_card_names_the_kind_of_link(self):
         from ui.queue_view.lists import LinkCard
 
@@ -100,3 +111,18 @@ class PageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ToolCardThemeColourTests(unittest.TestCase):
+    def test_card_colours_stay_near_the_theme_accent_and_readable(self):
+        from ui.window.controllers.links import theme_gradient
+
+        for accent in ("#6750A4", "#1B6EF3", "#B3261E", "#2E7D32", "#808080"):
+            base_hue = QColor(accent).hslHueF()
+            for shade in range(8):
+                for colour in theme_gradient(accent, shade):
+                    self.assertLess(colour.lightnessF(), 0.4, (accent, shade))
+                    self.assertLess(colour.hslSaturationF(), 0.45, (accent, shade))
+                    if QColor(accent).hslSaturationF() > 0.08:
+                        gap = abs(colour.hslHueF() - base_hue)
+                        self.assertLess(min(gap, 1 - gap), 0.05, (accent, shade))

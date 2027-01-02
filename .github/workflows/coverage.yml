@@ -2,8 +2,7 @@ name: Coverage
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [unstable]
 
 permissions:
   contents: read
@@ -14,7 +13,7 @@ concurrency:
 
 jobs:
   coverage:
-    name: Coverage and JUnit results (Linux)
+    name: Coverage (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -40,15 +39,17 @@ jobs:
         run: |
           uv sync --frozen
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-          uv pip install coverage unittest-xml-reporting
+          uv pip install coverage
 
-      # xmlrunner writes one JUnit XML file per test class into junit/.
+      # One process per test file (tests/run_suite.py), as in the Tests workflow: in one shared process the interpreter
+      # crashed (exit 139) after a few thousand tests. Coverage follows each child process (pyproject: patch = subprocess).
       - name: Run the suite under coverage
-        run: python -m coverage run -m xmlrunner discover -s tests -o junit
+        run: python -m coverage run tests/run_suite.py
 
       - name: Report
         if: always()
         run: |
+          python -m coverage combine
           python -m coverage report --skip-covered | tail -n 40
           python -m coverage xml -o coverage.xml
           python -m coverage html -d htmlcov
@@ -58,10 +59,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-and-junit
+          name: coverage
           path: |
             coverage.xml
             htmlcov
-            junit
           if-no-files-found: warn
           retention-days: 14

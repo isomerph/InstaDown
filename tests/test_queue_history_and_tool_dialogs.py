@@ -286,6 +286,21 @@ class QueueHistoryDialogTests(unittest.TestCase):
             ["Best available quality", "Audio only", "A new link..."],
         )
 
+    def test_proxy_policy_menu_marks_the_current_choice_and_calls_the_manager(self):
+        from PySide6.QtWidgets import QMenu
+
+        from ui.queue_view import lists as qw
+
+        fake = MagicMock()
+        menu = QMenu()
+        qw.QueueWidget._add_proxy_policy_menu(fake, menu, "a", {"proxy_policy": "direct"})
+        sub = menu.actions()[0].menu()
+        labels = [a.text() for a in sub.actions()]
+        self.assertEqual(labels[0], "Follow the rules")
+        self.assertTrue(any(t.startswith("\u2713 ") and "Direct only" in t for t in labels))
+        sub.actions()[2].trigger()  # "Proxy required"
+        fake.manager.set_item_proxy_policy.assert_called_once_with("a", "required")
+
     def test_link_card_failure_shows_reason_and_fix(self):
         from core.utils import categorize_error
         from ui.queue_view.lists import LinkCard
@@ -307,7 +322,7 @@ class QueueHistoryDialogTests(unittest.TestCase):
         self.assertTrue(card.fix_btn.isVisibleTo(card))
         self.assertEqual(card.title_label.text(), "Extraction Error")
         card.fix_btn.click()
-        self.assertEqual(got, [("https://example.com/x", "update_ytdlp")])
+        self.assertEqual(got, [("https://example.com/x", "as_file")])
         card.set_result({"valid": False, "error": "protected by DRM"})
         self.assertFalse(card.fix_btn.isVisibleTo(card))
         card.set_result({"valid": True, "info": {"title": "T"}, "website": "w"})

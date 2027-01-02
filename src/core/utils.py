@@ -22,6 +22,8 @@ from urllib.parse import parse_qs, parse_qsl, urlencode, urlparse
 
 import yt_dlp
 
+from core.system import suppressed
+
 # ============================================================================
 # utils - Pure utility functions - formatting, validation, yt-dlp helpers.
 # ============================================================================
@@ -129,7 +131,7 @@ def get_app_install_dir() -> str:
 # call sites can spread it unconditionally.
 def _subprocess_creation_flags() -> dict:
     if platform.system() == "Windows":
-        return {"creationflags": subprocess.CREATE_NO_WINDOW}
+        return {"creationflags": subprocess.CREATE_NO_WINDOW}  # type: ignore[attr-defined,unused-ignore]
     return {}
 
 
@@ -266,59 +268,45 @@ def find_bundled_deno() -> str | None:
     return _bundled_binary("deno")
 
 
-def update_ytdlp_with_rollback(python: str, previous: str, run=None, timeout: int = 120) -> tuple[bool, str]:
-    """``pip install -U yt-dlp``, then check the new copy still starts; if it does not, put ``previous`` back.
+def find_bundled_node() -> str | None:
+    """Path to a Node.js executable (bundled or on PATH), or None."""
+    return _bundled_binary("node")
 
-    Returns (ok, text): on success the text is pip's error tail (empty); on failure it explains what happened,
-    including whether the old version was restored. ``run`` is injectable for tests."""
-    import subprocess
 
-    run = run or subprocess.run
-    flags = _subprocess_creation_flags()
+NODE_MIN_MAJOR = 20  # the oldest Node.js yt-dlp accepts as a JavaScript runtime
+_NODE_VERSIONS: dict[str, tuple[int, str]] = {}
 
-    def pip(*args):
-        return run(
-            [python, "-m", "pip", "install", "--disable-pip-version-check", *args],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            **flags,
-        )
 
-    result = pip("-U", "yt-dlp")
-    tail = (result.stderr or "").strip()[-600:]
-    if result.returncode != 0:
-        return False, tail
+def node_major_version(path: str) -> tuple[int, str]:
+    """``(major version, first output line)`` of the Node.js at ``path``; major 0 when it cannot be run."""
+    if path in _NODE_VERSIONS:
+        return _NODE_VERSIONS[path]
     try:
-        check = run(
-            [python, "-c", "import yt_dlp.version as v; print(v.__version__)"],
+        done = subprocess.run(
+            [path, "--version"],
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=60,
-            **flags,
+            timeout=8,
+            check=False,
+            **_subprocess_creation_flags(),
         )
-        started = check.returncode == 0 and bool((check.stdout or "").strip())
-        detail = (check.stderr or "").strip()[-300:]
-    except (OSError, subprocess.SubprocessError) as exc:
-        started, detail = False, str(exc)
-    if started:
-        return True, ""
-    if not previous or previous == "unknown":
-        return (
-            False,
-            "The new yt-dlp did not start and the old version is not known, so it could not be put back. " + detail,
-        )
-    back = pip(f"yt-dlp=={previous}")
-    if back.returncode == 0:
-        return False, f"The new yt-dlp did not start, so version {previous} was put back. {detail}".strip()
-    return False, (
-        f"The new yt-dlp did not start and version {previous} could not be put back "
-        f"({(back.stderr or '').strip()[-200:]}). {detail}"
-    ).strip()
+        line = ((done.stdout or "").strip().splitlines() or [""])[0]
+        match = re.match(r"v?(\d+)\.", line)
+        result = (int(match.group(1)), line[:40]) if match and done.returncode == 0 else (0, line[:40])
+    except (OSError, subprocess.SubprocessError):
+        result = (0, "")
+    _NODE_VERSIONS[path] = result
+    return result
+
+
+def usable_node() -> str | None:
+    """A Node.js new enough for yt-dlp, or None."""
+    found = find_bundled_node()
+    if found and node_major_version(found)[0] >= NODE_MIN_MAJOR:
+        return found
+    return None
 
 
 def find_bundled_ytdlp() -> str | None:
@@ -351,6 +339,10 @@ def resolve_optional_ydl_extras() -> dict:
     deno_found = find_bundled_deno()
     if deno_found:
         extras["js_runtimes"] = {"deno": {"path": deno_found}}
+    else:  # Deno is preferred; a recent Node.js does the same job
+        node_found = usable_node()
+        if node_found:
+            extras["js_runtimes"] = {"node": {"path": node_found}}
     return extras
 
 
@@ -448,7 +440,7 @@ def reveal_file(path: str) -> None:
                     timeout=15,
                 )
             else:
-                os.startfile(folder)  # noqa: S606 - folder, not a file
+                os.startfile(folder)  # noqa: S606 - folder, not a file  # type: ignore[attr-defined,unused-ignore]
         elif system == "Darwin":
             if os.path.isfile(target):
                 subprocess.run(["open", "-R", target], check=False, timeout=15)
@@ -457,7 +449,7 @@ def reveal_file(path: str) -> None:
         else:
             subprocess.run(["xdg-open", folder], check=False, timeout=15)
     except Exception:  # noqa: BLE001
-        pass
+        suppressed.note()
 
 
 def _open_with_default_handler(path: str) -> None:
@@ -466,13 +458,13 @@ def _open_with_default_handler(path: str) -> None:
     system = platform.system()
     try:
         if system == "Windows":
-            os.startfile(path)  # noqa: S606 - allow-listed above
+            os.startfile(path)  # noqa: S606 - allow-listed above  # type: ignore[attr-defined,unused-ignore]
         elif system == "Darwin":
             subprocess.run(["open", path], check=False, timeout=15)
         else:
             subprocess.run(["xdg-open", path], check=False, timeout=15)
     except Exception:  # noqa: BLE001
-        pass
+        suppressed.note()
 
 
 def open_file(path: str) -> None:
@@ -518,13 +510,13 @@ def open_folder(path: str) -> None:
     system = platform.system()
     try:
         if system == "Windows":
-            os.startfile(path)  # noqa: S606 - validated not-a-file above
+            os.startfile(path)  # noqa: S606 - validated not-a-file above  # type: ignore[attr-defined,unused-ignore]
         elif system == "Darwin":
             subprocess.run(["open", path], check=False, timeout=15)
         else:
             subprocess.run(["xdg-open", path], check=False, timeout=15)
     except Exception:  # noqa: BLE001
-        pass
+        suppressed.note()
 
 
 _BATCH_DANGEROUS = '&|<>^%!"\r\n'
@@ -1326,8 +1318,7 @@ def check_yt_dlp() -> tuple:
             return (
                 False,
                 f"Version {version_str} is older than the minimum "
-                f"supported ({MIN_YTDLP_VERSION}). Run Help → "
-                f"Check for yt-dlp Update, or `pip install -U yt-dlp`.",
+                f"supported ({MIN_YTDLP_VERSION}). Run `pip install -U yt-dlp`.",
             )
         # curl-cffi is yt-dlp's optional impersonation dependency.
         # A missing or wrong version makes yt-dlp silently fall back
@@ -1339,7 +1330,7 @@ def check_yt_dlp() -> tuple:
         # mystery 410.
         cffi_version = "not installed"
         try:
-            import curl_cffi  # type: ignore[import-untyped]
+            import curl_cffi
 
             cffi_version = getattr(curl_cffi, "__version__", "unknown")
         except ImportError:
@@ -1400,6 +1391,16 @@ def check_deno() -> tuple:
     return False, "Not installed - only affects sites that need JS execution to resolve a link"
 
 
+def check_node() -> tuple:
+    found = find_bundled_node()
+    if not found:
+        return False, "Not installed - optional; Deno or Node.js lets yt-dlp run the JavaScript some sites need"
+    major, line = node_major_version(found)
+    if major >= NODE_MIN_MAJOR:
+        return True, f"Found ({found}) {line}"
+    return False, f"Found ({found}) but it is {line or 'not runnable'}; yt-dlp needs Node.js {NODE_MIN_MAJOR} or newer"
+
+
 def check_aria2c() -> tuple:
     bundled = find_bundled_aria2c()
     if bundled:
@@ -1426,12 +1427,14 @@ def run_dependency_checks(folder_path: str) -> list:
     yt_dlp_ok, yt_dlp_detail = check_yt_dlp()
     ffmpeg_ok, ffmpeg_detail = check_ffmpeg()
     deno_ok, deno_detail = check_deno()
+    node_ok, node_detail = check_node()
     aria2c_ok, aria2c_detail = check_aria2c()
     folder_ok, folder_detail = check_folder_writable(folder_path)
     return [
         {"name": "yt-dlp", "ok": yt_dlp_ok, "detail": yt_dlp_detail, "required": True},
         {"name": "ffmpeg", "ok": ffmpeg_ok, "detail": ffmpeg_detail, "required": True},
         {"name": "Deno", "ok": deno_ok, "detail": deno_detail, "required": False},
+        {"name": "Node.js", "ok": node_ok, "detail": node_detail, "required": False},
         {"name": "aria2c", "ok": aria2c_ok, "detail": aria2c_detail, "required": False},
         {"name": "Download folder", "ok": folder_ok, "detail": folder_detail, "required": True},
     ]
@@ -1590,6 +1593,14 @@ def run_diagnostic_checks(
     deno_binary = find_bundled_deno()
     add("Deno test", lambda: _check_binary_version(deno_binary, ["--version"], "Deno"), required=False)
     add("Download folder", lambda: check_folder_writable(folder_path))
+
+    def login_storage():
+        from core.net.logins import storage_status
+
+        kind, text = storage_status()
+        return kind != "file", text  # a plain file is a warning, never a failure
+
+    add("Login storage", login_storage, required=False)
 
     def database_check():
         from core.base import check_database
@@ -1786,7 +1797,8 @@ def resolve_download_folder(
         root = root / sanitize_filename(website or "Unknown")
 
     if category_folder:
-        root = root / sanitize_filename(category_folder)
+        for part in category_folder.split("/"):  # a destination rule may name a few levels ("Documents/Papers")
+            root = root / sanitize_filename(part)
     return root
 
 
@@ -1820,7 +1832,8 @@ def resolve_playlist_folder(
     if subdirectory_extractor:
         root = root / sanitize_filename(website or "Unknown")
     if category_folder:
-        root = root / sanitize_filename(category_folder)
+        for part in category_folder.split("/"):
+            root = root / sanitize_filename(part)
     if subdirectory_playlist_title:
         root = root / sanitize_filename(playlist_title or "Playlist")
     return root

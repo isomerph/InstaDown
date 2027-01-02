@@ -20,7 +20,7 @@ class CompletionController:
 
     def _on_queue_complete(self) -> None:
         action = str(self._w.settings.get("completion_action", "none") or "none").lower()
-        if action not in ("sleep", "shutdown"):
+        if action not in ("sleep", "hibernate", "shutdown", "quit"):
             return
         try:
             delay = int(self._w.settings.get("completion_action_delay_seconds", 60) or 60)
@@ -35,6 +35,10 @@ class CompletionController:
         """Update (or create) the countdown banner."""
         if self._w._completion_action_kind == "sleep":
             title = tr("Queue complete - sleeping in {s}s", "MainWindow")
+        elif self._w._completion_action_kind == "hibernate":
+            title = tr("Queue complete - hibernating in {s}s", "MainWindow")
+        elif self._w._completion_action_kind == "quit":
+            title = tr("Queue complete - closing the app in {s}s", "MainWindow")
         else:
             title = tr("Queue complete - shutting down in {s}s", "MainWindow")
         message = title.format(s=self._w._completion_action_remaining)
@@ -85,13 +89,28 @@ class CompletionController:
 
         action = self._w._completion_action_kind
         self._w._completion_action_kind = ""
-        if action not in ("sleep", "shutdown"):
+        if action not in ("sleep", "hibernate", "shutdown", "quit"):
             return
         if not self._w._completion_still_valid(action):
             return
+        if action == "quit":
+            self._w.log("Completion action: close the app")
+            self._w._exit_application()
+            return
         system = platform.system()
         try:
-            if action == "sleep":
+            if action == "hibernate":
+                if system == "Windows":
+                    _sp.Popen(["shutdown", "/h"])
+                elif system == "Darwin":
+                    _sp.Popen(["pmset", "sleepnow"])  # macOS has no separate hibernate command
+                else:
+                    try:
+                        _sp.Popen(["loginctl", "hibernate"])
+                    except FileNotFoundError:
+                        _sp.Popen(["systemctl", "hibernate"])
+                self._w.log(f"Completion action: hibernate ({system})")
+            elif action == "sleep":
                 if system == "Windows":
                     _sp.Popen(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"])
                 elif system == "Darwin":

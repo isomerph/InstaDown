@@ -314,8 +314,8 @@ class HistoryWidget(QWidget):
         self.view_toggle = QWidget()
         self.view_toggle.setObjectName("historyViewToggle")
         toggle_layout = QHBoxLayout(self.view_toggle)
-        toggle_layout.setContentsMargins(2, 2, 2, 2)
-        toggle_layout.setSpacing(2)
+        toggle_layout.setContentsMargins(0, 0, 0, 0)
+        toggle_layout.setSpacing(8)
 
         self.cards_view_btn = QToolButton()
         self.cards_view_btn.setText(tr("Cards", "HistoryWidget"))
@@ -400,8 +400,8 @@ class HistoryWidget(QWidget):
         self.filters_popover = QFrame(self, Qt.Popup)
         self.filters_popover.setObjectName("historyFiltersPopover")
         pop = QGridLayout(self.filters_popover)
-        pop.setContentsMargins(14, 12, 14, 12)
-        pop.setHorizontalSpacing(10)
+        pop.setContentsMargins(12, 12, 12, 12)
+        pop.setHorizontalSpacing(8)
         pop.setVerticalSpacing(8)
         self.status_filter = QComboBox()
         self.status_filter.setAccessibleName(tr("Status", "HistoryWidget"))
@@ -548,7 +548,7 @@ class HistoryWidget(QWidget):
         self.grid.setUniformItemSizes(True)
         self.grid.setIconSize(self.GRID_ICON)
         self.grid.setGridSize(QSize(self.GRID_ICON.width() + 24, self.GRID_ICON.height() + 64))
-        self.grid.setSpacing(6)
+        self.grid.setSpacing(4)
         self.grid.setSelectionMode(QAbstractItemView.SingleSelection)
         self.grid.setContextMenuPolicy(Qt.CustomContextMenu)
         self.grid.customContextMenuRequested.connect(self._show_grid_menu)
@@ -1275,7 +1275,7 @@ class HistoryWidget(QWidget):
         counts = {"passed": 0, "failed": 0, "unavailable": 0}
         changed = 0
         by_id = {e.get("id"): e for e in self.history}
-        for entry_id, result in zip(ids, results):
+        for entry_id, result in zip(ids, results, strict=False):
             entry = by_id.get(entry_id)
             if entry is None:
                 continue
@@ -1394,7 +1394,8 @@ class HistoryWidget(QWidget):
                 tr("Copy File Path", "HistoryWidget"), lambda p=file_path: QApplication.clipboard().setText(p)
             )
         menu.addAction(
-            tr("Copy URL", "HistoryWidget"), lambda u=entry.get("url", ""): QApplication.clipboard().setText(u)
+            tr("Copy URL", "HistoryWidget"),
+            lambda u=entry.get("url", ""): QApplication.clipboard().setText(u),  # noqa: B008 (bound now, on purpose)
         )
 
         menu.addSeparator()
@@ -1457,7 +1458,7 @@ class HistoryWidget(QWidget):
         menu.addSeparator()
         menu.addAction(
             tr("Remove from History", "HistoryWidget"),
-            lambda eid=entry.get("id"): self._remove_entries([eid]),
+            lambda eid=entry.get("id"): self._remove_entries([eid]),  # noqa: B008 (bound now, on purpose)
         )
         return menu
 

@@ -15,6 +15,7 @@ from core.base import (
     tr,
 )
 from core.history.history_entry import HistoryEntry
+from core.theme.design_tokens import QSS_PILL
 from ui.queue_view.facade import FacadeProxy
 from ui.toolkit import kit as ui_kit
 
@@ -88,8 +89,8 @@ class HistoryCard(QFrame):
         self.setFocusPolicy(Qt.StrongFocus)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(14, 10, 8, 10)
-        layout.setSpacing(14)
+        layout.setContentsMargins(12, 8, 8, 8)
+        layout.setSpacing(12)
 
         # Small colour-coded dot so status is readable before the pill.
         self.status_dot = QLabel()
@@ -187,7 +188,7 @@ class HistoryCard(QFrame):
         status = entry.get("status", "")
         bg, fg = _status_pill_colors(status)
 
-        self.status_dot.setStyleSheet(f"background: {bg}; border-radius: 6px;")
+        self.status_dot.setStyleSheet(f"background: {bg}; border-radius: {QSS_PILL['dot']}px;")
 
         raw_title = str(entry.get("title") or "Unknown")
         display_title = raw_title if len(raw_title) <= 100 else raw_title[:97] + "\u2026"
@@ -214,7 +215,7 @@ class HistoryCard(QFrame):
             }.get(status, status or "?")
         )
         self.status_chip.setStyleSheet(
-            f"background: {bg}; color: {fg}; border-radius: 10px; padding: 3px 10px; font-weight: 600;"
+            f"background: {bg}; color: {fg}; border-radius: {QSS_PILL['label']}px; padding: 3px 10px; font-weight: 600;"
         )
 
         vtext, vcolor = _verification_text_and_color(entry)

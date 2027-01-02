@@ -8,7 +8,6 @@ from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QAction,
     QIcon,
-    QTransform,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -36,6 +35,7 @@ from core.base import (
 )
 from core.history.history_entry import HistoryEntry
 from core.processing import media as raw_options
+from core.system import suppressed
 from ui.dialogs.dialogs import (
     show_about_dialog,
 )
@@ -270,8 +270,8 @@ class PagesController:
         central = QWidget()
         self._w.setCentralWidget(central)
         root = QHBoxLayout(central)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
+        root.setContentsMargins(8, 8, 0, 8)  # the rail is a rounded card with room round it
+        root.setSpacing(4)
 
         root.addWidget(self._w._build_sidebar())
 
@@ -281,6 +281,10 @@ class PagesController:
         content_layout.setSpacing(0)
         content_layout.addWidget(self._w._build_top_bar())
 
+        from ui.window.update_banner import UpdateBanner
+
+        self._w.update_banner = UpdateBanner()
+        content_layout.addWidget(self._w.update_banner)
         self._w.pages = FadeStack()
         content_layout.addWidget(self._w.pages, 1)
         root.addWidget(content_column, 1)
@@ -309,7 +313,7 @@ class PagesController:
         sidebar.setObjectName("sidebar")
         self._w._sidebar = sidebar
         v = QVBoxLayout(sidebar)
-        v.setContentsMargins(10, 16, 10, 12)
+        v.setContentsMargins(8, 16, 8, 12)
         v.setSpacing(4)
 
         # The collapse button sits above the brand name; collapsed, the rail shows only icons.
@@ -317,18 +321,23 @@ class PagesController:
         self._w.nav_toggle_btn.setObjectName("navToggle")
         self._w.nav_toggle_btn.setAutoRaise(True)
         self._w.nav_toggle_btn.setCursor(Qt.PointingHandCursor)
-        self._w.nav_toggle_btn.setIconSize(QSize(18, 18))
+        self._w.nav_toggle_btn.setIconSize(QSize(20, 20))
         self._w.nav_toggle_btn.setFixedSize(36, 36)
         self._w.nav_toggle_btn.clicked.connect(
             lambda: self._w._set_nav_collapsed(not self._w._nav_collapsed, remember=True)
         )
-        v.addWidget(self._w.nav_toggle_btn, 0, Qt.AlignLeft)
+        # In its own row so it lines up with the icons below it: centred over the rail when collapsed, over the
+        # icon column when the names are shown.
+        self._w._nav_toggle_row = QHBoxLayout()
+        self._w._nav_toggle_row.setContentsMargins(0, 0, 0, 0)
+        self._w._nav_toggle_row.addWidget(self._w.nav_toggle_btn)
+        v.addLayout(self._w._nav_toggle_row)
 
         self._w._nav_brand = QLabel(APP_NAME)
         self._w._nav_brand.setProperty("role", "title")
         self._w._nav_brand.setWordWrap(True)
         v.addWidget(self._w._nav_brand)
-        v.addSpacing(10)
+        v.addSpacing(8)
 
         self._w.nav_list = NavRailList()
         self._w.nav_list.setObjectName("navList")
@@ -370,6 +379,10 @@ class PagesController:
             self._w.settings["nav_collapsed"] = self._w._nav_collapsed
         self._w._sidebar.setFixedWidth(self._w.NAV_NARROW if collapsed else self._w.NAV_WIDE)
         self._w._nav_brand.setVisible(not collapsed)
+        # Collapsed: centred like the rail icons. Expanded: its centre sits over the row icons (2 + 16 + 9 px in).
+        row = self._w._nav_toggle_row
+        row.setAlignment(self._w.nav_toggle_btn, Qt.AlignHCenter if collapsed else Qt.AlignLeft)
+        row.setContentsMargins(0 if collapsed else 9, 0, 0, 0)
         self._w.nav_list.setProperty("collapsed", self._w._nav_collapsed)
         self._w.nav_list.viewport().update()
         tip = (
@@ -382,9 +395,9 @@ class PagesController:
         self._w._refresh_nav_toggle_icon()
 
     def _refresh_nav_toggle_icon(self) -> None:
-        pixmap = icons.pixmap("chevron-right", ui_kit.palette()["muted"], 18, 2)
-        if not self._w._nav_collapsed:
-            pixmap = pixmap.transformed(QTransform().scale(-1, 1))  # points left: collapse
+        """A side-panel icon that shows what the click will do: close the names, or open them."""
+        name = "panel-left-open" if self._w._nav_collapsed else "panel-left-close"
+        pixmap = icons.pixmap(name, ui_kit.palette()["fg"], 20, 2)
         self._w.nav_toggle_btn.setIcon(QIcon(pixmap))
 
     def _auto_collapse_nav(self, width: int) -> None:
@@ -412,7 +425,7 @@ class PagesController:
         try:
             WindowBackend(self._w).add_urls([str(u) for u in urls], folder or None)
         except Exception:  # noqa: BLE001 - a feed must never break the window; the items stay unseen only if added
-            pass
+            suppressed.note()
 
     def _show_torrent_in_history(self, name: str) -> None:
         self._w._show_page("history")
@@ -458,9 +471,8 @@ class PagesController:
         """Re-tint the Tools page card-header icons for the current theme."""
         if not self._w._tool_card_icons:
             return
-        palette = ui_kit.palette()
-        for label, icon_name in self._w._tool_card_icons:
-            label.setPixmap(icons.pixmap(icon_name, palette["accent"], 22, 2))
+        for label, _icon_name in self._w._tool_card_icons:
+            label.update()
 
     def _refresh_nav_badge(self) -> None:
         counts = self._w.queue_manager.summary_counts()
@@ -484,10 +496,10 @@ class PagesController:
     def _build_top_bar(self) -> QWidget:
         bar = QWidget()
         bar.setObjectName("topBar")
-        bar.setFixedHeight(max(48, self._w.fontMetrics().height() + 22))
+        bar.setFixedHeight(max(58, self._w.fontMetrics().height() + 34))
 
         layout = QHBoxLayout(bar)
-        layout.setContentsMargins(16, 6, 16, 6)
+        layout.setContentsMargins(16, 4, 16, 4)
         layout.setSpacing(8)
 
         self._w.topbar_context_label = QLabel("")
@@ -595,7 +607,7 @@ class PagesController:
         scroll.setWidget(inner)
 
         layout = QVBoxLayout(inner)
-        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
         # Phase 6: dynamic banner host. Missing-tool, network-failure,
@@ -606,7 +618,7 @@ class PagesController:
         self._w._banner_host_widget = QWidget()
         self._w._banner_host = QVBoxLayout(self._w._banner_host_widget)
         self._w._banner_host.setContentsMargins(0, 0, 0, 0)
-        self._w._banner_host.setSpacing(6)
+        self._w._banner_host.setSpacing(4)
         layout.addWidget(self._w._banner_host_widget)
 
         # What is running right now, with a way to the Downloads page; hidden when nothing is.
@@ -737,8 +749,8 @@ class PagesController:
         sticky = QFrame()
         sticky.setObjectName("downloadStickyBar")
         sticky_layout = QHBoxLayout(sticky)
-        sticky_layout.setContentsMargins(18, 10, 18, 10)
-        sticky_layout.setSpacing(10)
+        sticky_layout.setContentsMargins(16, 8, 16, 8)
+        sticky_layout.setSpacing(8)
 
         self._w.private_mode_check = QCheckBox(tr("Private download", "MainWindow"))
         self._w.private_mode_check.setToolTip(
@@ -777,6 +789,25 @@ class PagesController:
         self._w.add_selected_btn.setToolTip(tr("Queue only the links whose box is ticked", "MainWindow"))
         self._w.add_selected_btn.clicked.connect(self._w._download_selected)
         sticky_layout.addWidget(self._w.add_selected_btn)
+        # U4: tick all, none, the opposite, or only the links that checked out.
+        self._w.select_links_btn = QToolButton()
+        self._w.select_links_btn.setText(tr("Select", "MainWindow"))
+        self._w.select_links_btn.setToolTip(
+            tr("Choose which of the checked links Download selected will queue", "MainWindow")
+        )
+        self._w.select_links_btn.setPopupMode(QToolButton.InstantPopup)
+        self._w.select_links_btn.setAccessibleName(tr("Select links", "MainWindow"))
+        select_menu = QMenu(self._w.select_links_btn)
+        for mode, label in (
+            ("all", tr("All links", "MainWindow")),
+            ("none", tr("No links", "MainWindow")),
+            ("invert", tr("Invert", "MainWindow")),
+            ("valid", tr("Only links that checked out", "MainWindow")),
+        ):
+            select_menu.addAction(label, lambda m=mode: self._w._select_links(m))  # noqa: B008
+        self._w.select_links_btn.setMenu(select_menu)
+        self._w.select_links_btn.setVisible(False)
+        sticky_layout.addWidget(self._w.select_links_btn)
 
         self._w.add_all_btn = ui_kit.IconPushButton(
             tr("Download", "MainWindow"),
@@ -877,10 +908,19 @@ class PagesController:
 
         return box
 
+    def _on_queue_columns_changed(self, text: str) -> None:
+        self._w.settings["queue_columns"] = text
+        self._w._save_settings_now()
+
     def _build_queue_page(self) -> QWidget:
         self._w.queue_widget = QueueWidget(self._w.queue_manager, lambda: self._w.dark_mode)
         self._w.queue_widget.open_folder_requested.connect(self._w._open_save_folder)
         self._w.queue_widget.fix_action_requested.connect(self._w._on_fix_action)
+        # U5: the table's column layout is remembered with the settings.
+        self._w.queue_widget.apply_columns_state(self._w.settings.get("queue_columns", ""))
+        self._w.queue_widget.columns_changed.connect(self._on_queue_columns_changed)
+        self._w.queue_widget.show_completion_action(self._w.settings.get("completion_action", "none"))
+        self._w.queue_widget.completion_action_requested.connect(self._w._set_completion_action_from_menu)
         # Item 47: report export from the Queue page's More menu.
         self._w.queue_widget.report_export_requested.connect(
             self._w._export_queue_report,

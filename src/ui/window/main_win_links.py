@@ -19,8 +19,8 @@ class LinksMixin:
     def _build_tool_section(self, title, items):
         return self._links._build_tool_section(title, items)
 
-    def _build_tool_card(self, icon_name, title, description, on_click):
-        return self._links._build_tool_card(icon_name, title, description, on_click)
+    def _build_tool_card(self, icon_name, title, description, on_click, shade=0):
+        return self._links._build_tool_card(icon_name, title, description, on_click, shade)
 
     def _open_cookie_profiles_dialog(self):
         return self._links._open_cookie_profiles_dialog()

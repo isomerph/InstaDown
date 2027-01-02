@@ -135,6 +135,7 @@ class BandwidthScheduleDialog(QDialog):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setAlternatingRowColors(True)
         tab_layout.addWidget(self.table, 1)
+        tab_layout.addLayout(self._build_hours_row())
         btn_row = QHBoxLayout()
         add_btn = QPushButton(tr("Add rule", "Dialogs"))
         add_btn.clicked.connect(self._add_rule)
@@ -146,6 +147,82 @@ class BandwidthScheduleDialog(QDialog):
         tab_layout.addLayout(btn_row)
         self._refresh_table()
         return tab
+
+    # One step of the hours slider is a quarter of an hour: 0 = 00:00, 96 = 24:00.
+    _STEPS_PER_DAY = 96
+
+    def _build_hours_row(self) -> QHBoxLayout:
+        """Two handles on a 24-hour track for the selected rule; the table cells stay the source of truth."""
+        from ui.toolkit.kit_playground import RangeSlider
+
+        row = QHBoxLayout()
+        row.addWidget(QLabel(tr("Hours of the selected rule:", "Dialogs")))
+        self.hours_slider = RangeSlider(0, self._STEPS_PER_DAY, 0, self._STEPS_PER_DAY)
+        self.hours_slider.setAccessibleName(tr("Hours of the selected rule", "Dialogs"))
+        self.hours_slider.setEnabled(False)
+        row.addWidget(self.hours_slider, 1)
+        self.hours_label = QLabel("")
+        self.hours_label.setMinimumWidth(120)
+        row.addWidget(self.hours_label)
+        self.hours_slider.rangeChanged.connect(self._hours_slider_moved)
+        self.table.itemSelectionChanged.connect(self._sync_hours_slider)
+        self.table.cellChanged.connect(lambda *_a: self._sync_hours_slider())
+        return row
+
+    @classmethod
+    def _steps_to_text(cls, steps: int) -> str:
+        if steps >= cls._STEPS_PER_DAY:
+            return "23:59"  # the end of the day, the latest time the rule format takes
+        minutes = steps * 15
+        return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+    @classmethod
+    def _text_to_steps(cls, text: str) -> int | None:
+        """ "06:30" -> 26; None when it is not a time on the quarter hour (the slider then stays out of the way)."""
+        if text.strip() == "23:59":
+            return cls._STEPS_PER_DAY
+        try:
+            hours, minutes = text.strip().split(":")
+            total = int(hours) * 60 + int(minutes)
+        except ValueError:
+            return None
+        if total % 15 or not 0 <= total <= 24 * 60:
+            return None
+        return total // 15
+
+    def _selected_row(self) -> int:
+        rows = sorted({index.row() for index in self.table.selectedIndexes()})
+        return rows[0] if len(rows) == 1 else -1
+
+    def _sync_hours_slider(self) -> None:
+        row = self._selected_row()
+        start = end = None
+        if row >= 0:
+            cell = lambda c: self.table.item(row, c).text() if self.table.item(row, c) else ""  # noqa: E731
+            start, end = self._text_to_steps(cell(0)), self._text_to_steps(cell(1))
+        usable = start is not None and end is not None and start <= end
+        self.hours_slider.blockSignals(True)
+        self.hours_slider.setEnabled(bool(usable))
+        if usable:
+            self.hours_slider.setRange(start, end)
+            self.hours_label.setText(f"{self._steps_to_text(start)} - {self._steps_to_text(end)}")
+        else:
+            self.hours_label.setText(
+                tr("Select one rule", "Dialogs")
+                if row < 0
+                else tr("Edit the times in the table", "Dialogs")  # wraps midnight, or not on the quarter hour
+            )
+        self.hours_slider.blockSignals(False)
+
+    def _hours_slider_moved(self, low: int, high: int) -> None:
+        row = self._selected_row()
+        if row < 0:
+            return
+        self.table.blockSignals(True)  # the cells change because of the slider, so do not bounce back
+        self.table.setItem(row, 0, QTableWidgetItem(self._steps_to_text(low)))
+        self.table.setItem(row, 1, QTableWidgetItem(self._steps_to_text(high)))
+        self.table.blockSignals(False)
+        self.hours_label.setText(f"{self._steps_to_text(low)} - {self._steps_to_text(high)}")
 
     def _refresh_table(self) -> None:
         self.table.setRowCount(len(self._schedules))

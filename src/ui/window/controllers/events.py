@@ -17,6 +17,7 @@ from core.base import (
     tr,
 )
 from core.downloads.queue_manager import DownloadJob, QueueManager
+from core.downloads.workers import quick_pool
 from core.history.history_entry import HistoryEntry
 from core.processing import media as raw_options
 from core.system import dependency_install
@@ -29,7 +30,7 @@ from ui.dialogs.dialogs import (
 )
 from ui.system.tools import run_in_background
 from ui.window.main_parts import _extract_mdu_scheme_url
-from ui.window.main_support import _MAX_URL_FILE_BYTES, _clone_safe_options
+from ui.window.main_support import _clone_safe_options
 
 
 class EventsController:
@@ -94,7 +95,7 @@ class EventsController:
             if name_lower.endswith((".txt", ".urls", ".list")):
                 try:
                     with open(path, "rb") as handle:
-                        text = handle.read(_MAX_URL_FILE_BYTES).decode("utf-8-sig", errors="ignore")
+                        text = handle.read(self._w.services.url_file_limit()).decode("utf-8-sig", errors="ignore")
                 except OSError as e:
                     self._w.log(f"Could not read {path.name}: {e}")
                     continue
@@ -179,14 +180,19 @@ class EventsController:
                 ),
             )
             self._w.log(f"Restored {restored} download(s) from previous session.")
-            if skipped:
+            report_lines = self._w.queue_manager.last_restore_report.lines()
+            if report_lines or skipped:
+                shown = report_lines[:12]
+                if len(report_lines) > len(shown):
+                    shown.append(f"... and {len(report_lines) - len(shown)} more (see the log).")
                 QMessageBox.information(
                     self._w,
                     tr("Resume Previous Session", "MainWindow"),
-                    tr(
-                        "{count} private download(s) can't be resumed and were discarded.",
-                        "MainWindow",
-                    ).format(count=skipped),
+                    tr("Restored {restored} download(s). Some entries need your attention:", "MainWindow").format(
+                        restored=restored
+                    )
+                    + "\n\n"
+                    + "\n".join(shown),
                 )
         QueueManager.clear_saved_state()
 
@@ -377,32 +383,41 @@ class EventsController:
             run_dependency_checks,
             self._w.folder_edit.text(),
             on_done=self._w._on_startup_dependencies_ready,
+            pool=quick_pool,
         )
 
     def _auto_clean_stale_partials(self) -> None:
-        """Move partial files nobody owns, untouched for the chosen number of days, into a _stale folder.
+        """Move partial files nobody owns, untouched for the chosen number of days, into a _stale folder (or the
+        Recycle Bin, when chosen).
 
-        Off unless the person turned it on in Settings → Downloads. Moved, not deleted, so it can be undone."""
+        Off unless the person turned it on in Settings → Downloads. Moved, never deleted for good, so it can be undone.
+        Runs at start and, when "once a day" is on, again every 24 hours while the app stays open."""
         if not self._w.settings.get("auto_clean_stale_partials", False):
             return
         folder = self._w.folder_edit.text()
         days = int(self._w.settings.get("auto_clean_stale_days", 30))
         manager = self._w.queue_manager
+        to_trash = self._w.settings.get("auto_clean_stale_action", "stale") == "trash"
 
         def sweep() -> int:
             orphans = manager.find_orphaned_partials(folder, days)
             if not orphans:
                 return 0
-            moved, _errors = manager.delete_orphaned_partials(orphans, Path(folder) / "_stale")
+            if to_trash:
+                moved, _errors = manager.delete_orphaned_partials(orphans, None, True)
+            else:
+                moved, _errors = manager.delete_orphaned_partials(orphans, Path(folder) / "_stale")
             return moved
 
         run_in_background(sweep, on_done=self._w._on_auto_clean_done)
 
     def _on_auto_clean_done(self, moved) -> None:
         if isinstance(moved, int) and moved > 0:
-            self._w.log(f"Moved {moved} stale partial file(s) to the _stale folder.")
+            to_trash = self._w.settings.get("auto_clean_stale_action", "stale") == "trash"
+            where = tr("the Recycle Bin", "MainWindow") if to_trash else tr("the _stale folder", "MainWindow")
+            self._w.log(f"Moved {moved} stale partial file(s) to {where}.")
             self._w._toast(
-                tr("Moved {count} stale partial file(s) to the _stale folder.", "MainWindow").format(count=moved),
+                tr("Moved {count} stale partial file(s) to {where}.", "MainWindow").format(count=moved, where=where),
                 "info",
             )
 
@@ -444,10 +459,13 @@ class EventsController:
                 return
             DependencyWizard(tools, self._w.folder_edit.text(), self._w).exec()
             run_in_background(
-                run_dependency_checks, self._w.folder_edit.text(), on_done=self._w._on_startup_dependencies_ready
+                run_dependency_checks,
+                self._w.folder_edit.text(),
+                on_done=self._w._on_startup_dependencies_ready,
+                pool=quick_pool,
             )
 
-        run_in_background(run_dependency_checks, self._w.folder_edit.text(), on_done=show)
+        run_in_background(run_dependency_checks, self._w.folder_edit.text(), on_done=show, pool=quick_pool)
 
     def _manual_dependency_check(self) -> None:
         dlg = DependencyDialog(
@@ -542,6 +560,8 @@ class EventsController:
             self._w.completion_action_combo.blockSignals(True)
             self._w.completion_action_combo.setCurrentIndex(idx if idx >= 0 else 0)
             self._w.completion_action_combo.blockSignals(False)
+        if hasattr(self._w, "queue_widget"):
+            self._w.queue_widget.show_completion_action(s.get("completion_action", "none"))
         # Close-button behavior: sync the combo when settings are
         # imported or restored. The validated dict already carries
         # close_behavior (either explicitly set or migrated from
@@ -621,8 +641,6 @@ class EventsController:
                 self._w.font_scale_combo.blockSignals(True)
                 self._w.font_scale_combo.setCurrentIndex(idx)
                 self._w.font_scale_combo.blockSignals(False)
-        if hasattr(self._w, "_auto_update_action"):
-            self._w._auto_update_action.setChecked(s.get("auto_check_ytdlp_updates", True))
         if hasattr(self._w, "_auto_app_update_action"):
             self._w._auto_app_update_action.setChecked(s.get("auto_check_app_updates", True))
         if hasattr(self._w, "_app_update_channel_group"):
@@ -651,6 +669,9 @@ class EventsController:
         if hasattr(self._w, "post_rules_label"):
             self._w._refresh_rules_summary()
             self._w.post_download_command_edit.setText(s.get("post_download_command", "") or "")
+            cloud = getattr(self._w, "cloud_settings", None)
+            if cloud is not None:
+                cloud.set_from_settings(s)
         if hasattr(self._w, "simple_picker"):
             self._w._apply_ui_level(s.get("ui_level"))
             self._w._sync_simple_picker()

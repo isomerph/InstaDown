@@ -1,4 +1,3 @@
-# ruff: noqa: F401
 """
 Main window: sidebar-navigated app shell (Download / Queue / History /
 Settings pages), wiring the options panel, per-URL tabs with live
@@ -42,6 +41,12 @@ if "--serve" in sys.argv[1:]:
 
     sys.exit(_serve_main([a for a in sys.argv[1:] if a != "--serve"]))
 
+if "--ctl" in sys.argv[1:2]:
+    # `main.py --ctl status|list|add|wait ...`: talk to a running app or server over the Local API; JSON on stdout.
+    from core.system.ctl import ctl_main as _ctl_main
+
+    sys.exit(_ctl_main(sys.argv[2:]))
+
 # If any CLI flag is present, force offscreen Qt *before* PySide6 is
 # imported. Do not raise this check into a function: the platform
 # plugin is chosen on the first Qt import, and changing QT_QPA_PLATFORM
@@ -62,119 +67,36 @@ if (
 
     sys.exit(cli_main([a for a in sys.argv[1:] if a]))
 
-import datetime
-import time
 from pathlib import Path
-from typing import Optional
 
-from PySide6.QtCore import QByteArray, QLockFile, QRect, QSize, Qt, QTimer
+from PySide6.QtCore import QLockFile, QTimer
 from PySide6.QtGui import (
-    QAction,
-    QColor,
-    QFont,
     QIcon,
-    QKeySequence,
-    QPainter,
-    QPixmap,
-    QShortcut,
 )
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
-    QComboBox,
-    QDialog,
-    QFileDialog,
-    QFrame,
-    QGridLayout,
-    QGroupBox,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
-    QMenu,
     QMessageBox,
-    QPushButton,
-    QScrollArea,
-    QSpinBox,
-    QStyle,
-    QSystemTrayIcon,
-    QTabWidget,
-    QTextEdit,
-    QToolButton,
-    QVBoxLayout,
-    QWidget,
 )
 
 from core.base import repair_lazy_imports
-from core.processing import media as raw_options
-from ui.pages.panels import SimpleFormatPicker, make_level_switch, run_palette
-from ui.system.tools import AppearanceManager
+from core.system import suppressed
 
 repair_lazy_imports()
 
 from core.base import (
-    APP_ICON_PATH,
     APP_NAME,
-    APP_UPDATE_CHANNELS,
-    LOG_PATH,
-    MAX_CONCURRENT_DOWNLOADS_CAP,
-    MIN_CONCURRENT_DOWNLOADS,
-    PLAYLIST_DRY_RUN_THRESHOLD,
-    QUALITY_PRESETS,
-    RETRY_POLICY_KEYS,
-    SPEED_LIMIT_OPTIONS,
     __version__,
-    backup_config,
-    check_subscription,
-    is_due,
-    load_ignored_urls,
     load_settings,
-    load_subscriptions,
-    load_url_rules,
     logger,
-    merge_user_edits,
-    save_ignored_urls,
     save_settings,
-    save_subscriptions,
-    settings_diff,
     tr,
 )
-from core.downloads.queue_manager import DownloadJob, QueueManager
-from core.utils import (
-    format_size,
-    free_disk_bytes,
-    normalize_url,
-    parse_custom_headers,
-    run_dependency_checks,
-    space_shortfall,
-)
-from ui.dialogs.dialogs import (
-    AdvancedOptionsDialog,
-    DependencyDialog,
-    IgnoredLinksDialog,
-    URLPreviewDialog,
-    URLRulesDialog,
-    show_about_dialog,
-    show_shortcuts_dialog,
-    summarize_dependency_results,
-)
-from ui.pages.panels import OptionsPanel, VideoTabWidget
-from ui.queue_view.lists import HistoryWidget, LinkCard, QueueWidget, _confirm_plain, _safe_pct
-from ui.system.tools import run_in_background
-from ui.toolkit import kit as icons
-from ui.toolkit import kit as ui_kit
 from ui.toolkit.kit import (
-    FadeStack,
-    NavRailDelegate,
-    NavRailList,
-    UrlDropTextEdit,
-    _extract_urls_from_mime,
     install_menu_style,
 )
 from ui.toolkit.screen_fit import install_screen_fit
-from ui.window.main_parts import _NAV_ITEMS, DownloaderWindowParts, _extract_mdu_scheme_url
+from ui.window.main_parts import DownloaderWindowParts
 from ui.window.main_support import (  # noqa: F401  (re-exported: other modules and tests use these names from main)
     _MAX_URL_FILE_BYTES,
     DEFAULT_WINDOW_SIZE,
@@ -233,7 +155,7 @@ def _unregister_defaults() -> int:
         try:
             step()
         except Exception:  # noqa: BLE001 - one failing step must not stop the others
-            pass
+            suppressed.note()
     return 0
 
 
@@ -303,6 +225,9 @@ def main() -> None:
     from ui.toolkit.kit import ButtonEffects, install_accessibility_namer
 
     ButtonEffects.install(app)
+    from ui.toolkit.lively import LivelyEffects
+
+    LivelyEffects.install(app)
     install_accessibility_namer(app)
     install_menu_style(app)
     install_screen_fit(app)
@@ -346,7 +271,7 @@ def main() -> None:
         try:
             print(f"Portable mode: app data stored at {APP_DATA_DIR}")
         except Exception:  # noqa: BLE001
-            pass
+            suppressed.note()
     lock_path = CONFIG_PATH.with_suffix(".lock")
     instance_lock = QLockFile(str(lock_path))
     # Bump the timeout from 100ms to 1000ms: QLockFile's stale-lock
@@ -407,6 +332,7 @@ def main() -> None:
     if _migrated_files:
         logger.info(f"Migrated {len(_migrated_files)} legacy data item(s) from ~ to {APP_DATA_DIR}")
 
+    whats_new_setting: list[str] = []  # a "What's new" note's "Open the setting" link, opened once the window is up
     first_run = not CONFIG_PATH.exists()
     wizard_make_default = False
     if first_run:
@@ -432,7 +358,7 @@ def main() -> None:
     else:
         from ui.dialogs.dialogs import maybe_show_whats_new
 
-        shown_version = maybe_show_whats_new(load_settings())
+        shown_version = maybe_show_whats_new(load_settings(), on_setting=whats_new_setting.append)
         if shown_version:
             settings_for_whats_new = load_settings()
             settings_for_whats_new["last_seen_version"] = shown_version
@@ -455,6 +381,8 @@ def main() -> None:
         window.showMinimized()
     else:
         window.show()
+    if whats_new_setting:
+        QTimer.singleShot(300, lambda: window._open_setting_by_key(whats_new_setting[0]))
     QTimer.singleShot(2500, window._check_default_setup)
     QTimer.singleShot(600, window._apply_global_hotkey)
     if first_run and wizard_make_default:

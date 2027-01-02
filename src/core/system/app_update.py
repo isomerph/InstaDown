@@ -25,6 +25,7 @@ _URL_IN_TEXT_RE = re.compile(r"(?:https?://|ftps?://|www\.)[^\s<>\"{}]+", re.IGN
 
 import core.utils as _utils  # read at call time: core.utils imports this module
 from core.system import release_signature as _rs
+from core.system import suppressed as _suppressed
 
 # Prerelease rank per PEP 440-ish ordering, extended to cover the tags
 # release managers actually use: alpha < beta < rc < final. A final
@@ -340,10 +341,14 @@ def _pick_release_asset(assets: list, tag: str | None = None) -> dict | None:
     def name_of(asset: dict) -> str:
         return str(asset.get("name", "")).lower()
 
-    # Pass 1: platform-specific match.
-    for asset in zips:
-        if any(fragment in name_of(asset) for fragment in own_fragments):
+    # Pass 1: platform-specific match. The portable copy is for people who keep it in a folder of their own; the
+    # updater replaces the installed program, so it takes the regular package first.
+    own = [asset for asset in zips if any(fragment in name_of(asset) for fragment in own_fragments)]
+    for asset in own:
+        if "portable" not in name_of(asset):
             return asset
+    if own:
+        return own[0]
 
     # Pass 2: generic - nothing tells us it's for another platform.
     for asset in zips:
@@ -471,7 +476,7 @@ def _fetch_checksum(checksum_url: str, asset_name: str, proxy: str = "") -> str 
 
 
 def download_and_apply_app_update(
-    asset_url: str, app_dir: str, expected_sha256: str | None = None, proxy: str = ""
+    asset_url: str, app_dir: str, expected_sha256: str | None = None, proxy: str = "", progress=None
 ) -> tuple[bool, str]:
     """Downloads a release .zip and extracts it over app_dir, after
     backing up every file it's about to overwrite into a timestamped
@@ -511,6 +516,14 @@ def download_and_apply_app_update(
     import tempfile
     import time
     import zipfile
+
+    def report(done: int, total: int | None) -> None:
+        # `progress(done_bytes, total_bytes_or_None)` lets a window draw a bar; a broken callback never stops an update
+        if progress is not None:
+            try:
+                progress(done, total)
+            except Exception:  # noqa: BLE001
+                _suppressed.note()
 
     if not _is_trusted_release_host(asset_url):
         return False, "Refused to download update: asset URL is not a recognized GitHub release host."
@@ -563,6 +576,7 @@ def download_and_apply_app_update(
                         )
                     hasher.update(chunk)
                     out.write(chunk)
+                    report(total, declared_size if isinstance(declared_size, int) else None)
     except Exception as e:  # noqa: BLE001
         if tmp_path is not None:
             try:

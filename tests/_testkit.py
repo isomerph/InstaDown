@@ -21,6 +21,9 @@ import sys
 # Tests never open real windows: without this a Windows run flashes every window it builds.
 # (The application itself never sets this; a test checks that.)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# macOS CI machines print "Populating font family aliases took N ms" (a font-database timing note, category qt.qpa.fonts) in
+# every test file; it says nothing about the code under test, and the zero-warning budget would fail the whole job.
+os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.fonts=false")
 
 _INSTALLED = False
 
@@ -35,14 +38,22 @@ _SUPPRESSED_FRAGMENTS = (
     "This plugin does not support propagateSizeHints()",
     "This plugin does not support setting window opacity",
     "This plugin does not support raise()",
+    "This plugin does not support grabbing the keyboard",
 )
+
+
+# tests/run_suite.py fails a test file whose output contains one of these markers (E15): a Qt message nobody
+# silenced above, or an exception that escaped a Qt slot or a thread (the usual sign of a widget used after it
+# was deleted). Silence a message on purpose by adding its text to _SUPPRESSED_FRAGMENTS, with a reason.
+QT_MARKER = "QT-MESSAGE: "
+SLOT_MARKER = "UNHANDLED-EXCEPTION: "
 
 
 def _quiet_handler(mode, context, message):
     if any(fragment in message for fragment in _SUPPRESSED_FRAGMENTS):
         return
     try:
-        sys.stderr.write(message + "\n")
+        sys.stderr.write(QT_MARKER + message + "\n")
         sys.stderr.flush()
     except Exception:  # noqa: BLE001 - never let the handler crash a test
         pass
@@ -66,6 +77,32 @@ def install_quiet_qt_handler():
 
 
 install_quiet_qt_handler()
+
+
+def _install_exception_markers():
+    """Mark exceptions that nothing handled, so the suite runner can fail the file even if the test itself passed."""
+    import threading
+    import traceback
+
+    previous = sys.excepthook
+
+    def hook(kind, value, tb):
+        sys.stderr.write(SLOT_MARKER + "".join(traceback.format_exception_only(kind, value)))
+        previous(kind, value, tb)
+
+    sys.excepthook = hook
+    previous_thread = threading.excepthook
+
+    def thread_hook(args):
+        sys.stderr.write(
+            SLOT_MARKER + f"in thread {getattr(args.thread, 'name', '?')}: {args.exc_type.__name__}: {args.exc_value}\n"
+        )
+        previous_thread(args)
+
+    threading.excepthook = thread_hook
+
+
+_install_exception_markers()
 
 # ---------------------------------------------------------------------------
 # Import paths (shared by every test)

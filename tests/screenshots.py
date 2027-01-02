@@ -20,7 +20,7 @@ os.environ["MD_REDUCED_MOTION"] = "1"  # no fades: every image is the settled st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 
-PAGES = ("download", "queue", "torrents", "history", "tools", "settings")
+PAGES = ("download", "queue", "torrents", "feeds", "history", "tools", "settings")
 SIZES = ((1100, 720), (700, 520))
 TOLERANCE = 0.01  # mean difference per channel, as a fraction of 255 (1%)
 
@@ -31,22 +31,19 @@ def render(out: Path) -> list[Path]:
     from PySide6.QtWidgets import QApplication
 
     import _testkit  # noqa: F401
-    from main_patch import main_patch
+    from ui.window.services import WindowServices
 
     app = QApplication.instance() or QApplication([])
     from ui import main
 
     patchers = [
         patch("ui.queue_view.lists_history.save_history", return_value=True),
-        main_patch("load_settings", return_value={"reduced_motion": True}),
-        main_patch("save_settings", return_value=True),
-        main_patch("backup_config", return_value=None),
         patch("core.downloads.state_store.save_queue_state", return_value=True),
     ]
     for p in patchers:
         p.start()
     try:
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet({"reduced_motion": True}))
         win.show()
         files = []
         for dark in (False, True):
@@ -55,7 +52,6 @@ def render(out: Path) -> list[Path]:
                 win.resize(width, height)
                 for name in PAGES:
                     win._show_page(name)
-                    win.pages.setCurrentIndex(PAGES.index(name))
                     app.processEvents()
                     path = out / f"{name}-{'dark' if dark else 'light'}-{width}x{height}.png"
                     win.grab().save(str(path))

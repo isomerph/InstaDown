@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication
 import _testkit  # noqa: F401
 from core import shortcuts
 from core.base import validate_settings
-from main_patch import main_patch
+from ui.window.services import WindowServices
 
 app = QApplication.instance() or QApplication([])
 
@@ -66,14 +66,11 @@ class ShortcutWindowTests(unittest.TestCase):
 
         for p in (
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ):
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         self.addCleanup(win.close)
         keys = lambda: {s.key().toString() for s in win._shortcut_objects}  # noqa: E731
         self.assertIn("Ctrl+K", keys())

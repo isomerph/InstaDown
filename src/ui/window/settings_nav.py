@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QHBoxLayout,
+    QBoxLayout,
+    QListView,
     QListWidget,
     QListWidgetItem,
     QStackedWidget,
@@ -18,11 +19,14 @@ from PySide6.QtWidgets import (
 )
 
 from core.base import tr
+from ui.toolkit.kit import NavRailDelegate, NavRailList
 
 # Which saved settings belong to which category (used for the "changed from the defaults" dot).
 # Window geometry, last page, version stamps and other state the person never edits are left out.
 CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
     "Downloads": (
+        "auto_clean_stale_partials",
+        "auto_clean_stale_days",
         "folder",
         "media_type",
         "preferred_quality",
@@ -32,6 +36,9 @@ CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
         "download_subs",
         "include_auto_captions",
         "download_thumb",
+        "download_scope",
+        "destination_rules",
+        "audio_language",
         "embed_subs",
         "embed_thumb_in_file",
         "embed_metadata",
@@ -70,6 +77,8 @@ CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
     ),
     "Network": (
         "proxy",
+        "proxy_policy",
+        "proxy_rules",
         "source_address",
         "force_ip_mode",
         "user_agent",
@@ -113,6 +122,8 @@ CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
         "fx_theme_fade",
         "fx_titlebar",
         "fx_window_fade",
+        "lively_motion",
+        "lively_bounce",
         "ui_level",
     ),
     "Automation": (
@@ -120,6 +131,9 @@ CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
         "completion_action_delay_seconds",
         "post_download_command",
         "post_download_rules",
+        "cloud_upload_enabled",
+        "cloud_remote",
+        "cloud_upload_mode",
         "watch_folder_enabled",
         "watch_folder_path",
         "clipboard_monitor",
@@ -139,7 +153,6 @@ CATEGORY_KEYS: dict[str, tuple[str, ...]] = {
     "Notifications": ("notify_on_complete", "notify_only_when_all_done"),
     "Privacy": ("virus_scan", "virus_scan_delete"),
     "General": (
-        "auto_check_ytdlp_updates",
         "auto_check_app_updates",
         "app_update_channel",
         "close_behavior",
@@ -184,6 +197,8 @@ _KEPT_ON_RESET = {
     "completion_action",
     "post_download_command",
     "post_download_rules",
+    "cloud_remote",
+    "cloud_upload_mode",
     "watch_folder_path",
     "scheduled_start_at",
     "webhook_url",
@@ -213,13 +228,17 @@ class SettingsCategories(QWidget):
         self._ids: list[str] = []
         self._labels: list[str] = []
         self._changed: set[str] = set()
-        row = QHBoxLayout(self)
+        row = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self._row = row
+        self._narrow = False
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(12)
 
         side = QVBoxLayout()
         side.setSpacing(8)
-        self.list = QListWidget()
+        self.list = NavRailList()  # the same translucent, springy highlight as the main navigation
+        self.list.setItemDelegate(NavRailDelegate(self.list))
+        self.list.setFrameShape(QListWidget.NoFrame)
         self.list.setObjectName("settingsCategoryList")
         self.list.setAccessibleName(tr("Settings categories", "SettingsNavigation"))
         self.list.setFixedWidth(190)
@@ -230,6 +249,27 @@ class SettingsCategories(QWidget):
         self.stack = QStackedWidget()
         row.addWidget(self.stack, 1)
         self.list.currentRowChanged.connect(self._row_changed)
+
+    NARROW_BELOW = 760  # px: under this the categories sit in rows above the page instead of beside it
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(event)
+        narrow = self.width() < self.NARROW_BELOW
+        if narrow != self._narrow:
+            self._narrow = narrow
+            self._row.setDirection(QBoxLayout.TopToBottom if narrow else QBoxLayout.LeftToRight)
+            if narrow:
+                self.list.setMinimumWidth(0)
+                self.list.setMaximumWidth(16777215)
+                self.list.setFlow(QListView.LeftToRight)
+                self.list.setWrapping(True)
+                self.list.setFixedHeight(84)
+            else:
+                self.list.setFlow(QListView.TopToBottom)
+                self.list.setWrapping(False)
+                self.list.setMinimumHeight(0)
+                self.list.setMaximumHeight(16777215)
+                self.list.setFixedWidth(190)
 
     # -- the QTabWidget subset the window uses ---------------------------------
     def addTab(self, page: QWidget, label: str, stable_id: str | None = None) -> int:

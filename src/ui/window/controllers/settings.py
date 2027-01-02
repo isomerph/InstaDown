@@ -285,6 +285,10 @@ class SettingsController:
         self._w.api_token_btn = QPushButton(tr("Copy API token", "MainWindow"))
         self._w.api_token_btn.clicked.connect(self._w._copy_api_token)
         api_row.addWidget(self._w.api_token_btn)
+        self._w.api_token_new_btn = QPushButton(tr("New API token…", "MainWindow"))
+        self._w.api_token_new_btn.setToolTip(tr("Replaces the token. The old one stops working at once.", "MainWindow"))
+        self._w.api_token_new_btn.clicked.connect(self._w._rotate_api_token)
+        api_row.addWidget(self._w.api_token_new_btn)
         v.addLayout(api_row)
 
         self._w.start_for_browser_check = QCheckBox(
@@ -379,6 +383,10 @@ class SettingsController:
         command_hint.setWordWrap(True)
         command_hint.setProperty("role", "muted")
         v.addWidget(command_hint)
+        from ui.window.cloud_settings import CloudUploadSettings
+
+        self._w.cloud_settings = CloudUploadSettings(self._w)
+        v.addWidget(self._w.cloud_settings)
         self._w._refresh_rules_summary()
 
         # Item 43: metered-connection hold. The checkbox is disabled
@@ -507,7 +515,9 @@ class SettingsController:
         self._w.completion_action_combo = QComboBox()
         self._w.completion_action_combo.addItem(tr("Do nothing", "MainWindow"), "none")
         self._w.completion_action_combo.addItem(tr("Sleep", "MainWindow"), "sleep")
+        self._w.completion_action_combo.addItem(tr("Hibernate", "MainWindow"), "hibernate")
         self._w.completion_action_combo.addItem(tr("Shut down", "MainWindow"), "shutdown")
+        self._w.completion_action_combo.addItem(tr("Close the app", "MainWindow"), "quit")
         idx = self._w.completion_action_combo.findData(
             self._w.settings.get("completion_action", "none"),
         )
@@ -530,10 +540,75 @@ class SettingsController:
 
         return box
 
+    def _build_state_chips(self) -> None:
+        """A chip in the status bar for each quiet setting that changes where downloads go (a proxy), so it is
+        visible while it is on. It shows only while on."""
+        panel = getattr(self._w, "options_panel", None)
+        if panel is None or not hasattr(panel, "proxy_edit"):
+            return
+        chip = QLabel(tr("Proxy on", "MainWindow"))
+        chip.setProperty("stateChip", "on")
+        chip.setAccessibleName(tr("Proxy is on", "MainWindow"))
+        chip.setToolTip(tr("Downloads go through the proxy set in Settings > Network.", "MainWindow"))
+        self._w._proxy_chip = chip
+        self._w.statusBar().insertPermanentWidget(0, chip)
+
+        def refresh(*_args) -> None:
+            chip.setVisible(bool(panel.proxy()))
+
+        panel.proxy_edit.textChanged.connect(refresh)
+        refresh()
+        self._build_schedule_chip()
+
+    def _schedule_summary(self) -> list[str]:
+        """What is scheduled right now, one line each: a start time for the queue and bandwidth schedules."""
+        lines = []
+        start = str(getattr(self._w.queue_manager, "scheduled_start", "") or "").strip()
+        if start:
+            lines.append(tr("The queue starts at {time}.", "MainWindow").format(time=start))
+        count = len(self._w.settings.get("bandwidth_schedules", []) or [])
+        if count:
+            lines.append(
+                tr("{n} bandwidth schedule(s) set a speed limit at certain times.", "MainWindow").format(n=count)
+            )
+        return lines
+
+    def _build_schedule_chip(self) -> None:
+        chip = QLabel(tr("Scheduled", "MainWindow"))
+        chip.setObjectName("scheduleChip")
+        chip.setProperty("stateChip", "on")
+        self._w._schedule_chip = chip
+        self._w.statusBar().insertPermanentWidget(1, chip)
+        self._refresh_schedule_chip()
+        timer = QTimer(self._w)
+        timer.setInterval(30000)  # a scheduled start is cleared by the queue itself, so look again now and then
+        timer.timeout.connect(self._refresh_schedule_chip)
+        timer.start()
+        self._w._schedule_chip_timer = timer
+        edit = getattr(getattr(self._w, "queue_widget", None), "scheduled_start_edit", None)
+        if edit is not None:
+            edit.textChanged.connect(lambda *_a: self._refresh_schedule_chip())
+
+    def _refresh_schedule_chip(self) -> None:
+        chip = getattr(self._w, "_schedule_chip", None)
+        if chip is None:
+            return
+        lines = self._schedule_summary()
+        chip.setVisible(bool(lines))
+        chip.setToolTip("\n".join(lines))
+        chip.setAccessibleName(tr("Schedules are on", "MainWindow"))
+        chip.setAccessibleDescription("\n".join(lines))
+
     def _build_status_bar(self) -> None:
         self._w.statusBar().showMessage(tr("Ready", "MainWindow"))
         self._w._queue_status_label = QLabel("")
         self._w.statusBar().addPermanentWidget(self._w._queue_status_label)
+        if getattr(self._w, "queue_widget", None) is not None:  # U16: quick limits
+            from ui.queue_view.quick_limits import QuickLimitsButton
+
+            self._w._quick_limits_btn = QuickLimitsButton(self._w.queue_widget)
+            self._w.statusBar().addPermanentWidget(self._w._quick_limits_btn)
+        self._build_state_chips()
         self._w.queue_manager.summary_changed.connect(self._w._update_queue_status_label)
         self._w.queue_manager.summary_changed.connect(self._w._refresh_nav_badge)
         self._w._update_queue_status_label()

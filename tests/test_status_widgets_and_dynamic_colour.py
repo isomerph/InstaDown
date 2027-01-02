@@ -25,7 +25,6 @@ from PySide6.QtWidgets import QApplication
 
 from core.base import THEMES
 from core.theme import dynamic_color as dc
-from main_patch import main_patch
 from ui.toolkit import kit as motion
 from ui.toolkit import kit as theme
 from ui.toolkit import kit as ui_kit
@@ -38,6 +37,7 @@ from ui.toolkit.kit import (
     tone_colors,
     tone_for_status,
 )
+from ui.window.services import WindowServices
 
 app = None
 
@@ -310,7 +310,9 @@ class EffectTests(unittest.TestCase):
         self.fx.dwm_set = staticmethod(lambda hwnd, attr, value: self.calls.append((attr, value)) or True)
         self.fx.extend = staticmethod(lambda hwnd, on: self.calls.append(("extend", on)) or True)
         self.addCleanup(
-            lambda: [setattr(self.fx, n, v) for n, v in zip(("dwm_set", "extend", "build_getter"), self._saved)]
+            lambda: [
+                setattr(self.fx, n, v) for n, v in zip(("dwm_set", "extend", "build_getter"), self._saved, strict=False)
+            ]
         )
 
     def build(self, n):
@@ -430,15 +432,12 @@ class DynamicColourWindowTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
         cls.win.resize(1100, 760)
         cls.win.show()
         app.processEvents()
@@ -463,7 +462,7 @@ class DynamicColourWindowTests(unittest.TestCase):
         self.fx.build_getter = staticmethod(lambda: 22631)
 
     def tearDown(self):
-        for n, v in zip(("dwm_set", "extend", "build_getter"), self._saved):
+        for n, v in zip(("dwm_set", "extend", "build_getter"), self._saved, strict=False):
             setattr(self.fx, n, v)
         from ui.system import tools as appearance
 
@@ -541,12 +540,30 @@ class DynamicColourWindowTests(unittest.TestCase):
         self.assertEqual(w.appearance.material(), "mica")
         self.assertIn((a.DWMWA_SYSTEMBACKDROP_TYPE, 2), self.calls)
         self.assertIn("window material", app.styleSheet())
-        self.assertTrue(w.testAttribute(a.Qt.WA_TranslucentBackground))
         self.fx.build_getter = staticmethod(lambda: 19045)
         w._apply_theme(False)
         self.assertEqual(w.appearance.material(), "none")
         self.assertNotIn("window material", app.styleSheet())
-        self.assertFalse(w.testAttribute(a.Qt.WA_TranslucentBackground))
+
+    def test_translucency_follows_the_system_and_never_changes_on_a_shown_window(self):
+        from ui.toolkit import appearance as a
+
+        w = self.win
+        w.hide()
+        w.settings["window_material"] = "none"
+        w._apply_theme(False)
+        self.assertTrue(
+            w.testAttribute(a.Qt.WA_TranslucentBackground), "a Windows 11 window is translucent even with no material"
+        )
+        w.show()
+        self.addCleanup(w.hide)
+        for material in ("mica", "none", "mica_alt", "none"):
+            w.settings["window_material"] = material
+            w._apply_theme(False)
+            self.assertTrue(w.testAttribute(a.Qt.WA_TranslucentBackground), material)
+        self.fx.build_getter = staticmethod(lambda: 19045)
+        w._apply_theme(False)
+        self.assertTrue(w.testAttribute(a.Qt.WA_TranslucentBackground), "a shown window is never recreated")
 
     def test_titlebar_follows_theme_and_switch(self):
         from ui.system import tools as a
@@ -893,7 +910,7 @@ class GlassAddBoxStyleTests(unittest.TestCase):
         pal = presets.PRESETS["obsidian"]["palette"]
         try:
             glass.set_reduce_transparency(False)
-            self.assertIn("border-radius: 24px", glass.glass_qss(pal, True))
+            self.assertIn("border-radius: 28px", glass.glass_qss(pal, True))
             glass.set_reduce_transparency(True)
             solid = glass.glass_qss(pal, True)
             self.assertIn("QGroupBox#addBox", solid)

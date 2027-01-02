@@ -13,6 +13,7 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtGui import (
+    QColor,
     QFontMetrics,
     QPainter,
     QPainterPath,
@@ -26,10 +27,11 @@ from PySide6.QtWidgets import (
 )
 
 from core.safe import clamp_pct
+from ui.toolkit import motion
 
 # Former module names. Call sites such as `icons.pixmap(...)` read the same as before the merge.
 from ui.toolkit.icons import icons
-from ui.toolkit.kit_base import STATE, color, hover_lift, pal, rounded
+from ui.toolkit.kit_base import STATE, color, hover_lift, hue, pal, rounded
 from ui.toolkit.kit_input import (  # noqa: F401  (re-exported: other modules use these through kit)
     FlowLayout,
     NavItemDelegate,
@@ -308,7 +310,7 @@ class Segmented(QWidget):
 class FilterChip(QAbstractButton):
     """Toggle chip. `caption` adds a small second line (e.g. an estimated size)."""
 
-    CHECK_SLOT = 18  # width reserved for the check mark that slides in when selected
+    CHECK_SLOT = 20  # width of the check mark that slides in when chosen
 
     def __init__(self, text: str = "", caption: str = "", parent: QWidget | None = None):
         super().__init__(parent)
@@ -336,7 +338,7 @@ class FilterChip(QAbstractButton):
         widest = metrics.horizontalAdvance(self.text())
         if self._caption:
             widest = max(widest, int(metrics.horizontalAdvance(self._caption) * 0.85))
-        return QSize(widest + self.CHECK_SLOT + 28, 52 if self._caption else 34)
+        return QSize(widest + self.CHECK_SLOT + 36, 58 if self._caption else 46)
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         return self.sizeHint()
@@ -353,20 +355,28 @@ class FilterChip(QAbstractButton):
         palette = pal()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
-        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        rect = QRectF(self.rect()).adjusted(2.5, 2.5, -2.5, -2.5)
+        if motion.alive():  # rises under the pointer, squeezes when pressed
+            grow = 1.0 + 0.03 * max(0.0, self._hover.value) - (0.07 if self.isDown() else 0.0)
+            painter.translate(rect.center())
+            painter.scale(grow, grow)
+            painter.translate(-rect.center())
         radius = min(rect.height() / 2, 18.0)
+        if motion.alive():  # a chosen chip turns more rectangular; a pressed one squeezes
+            radius *= 1.0 - 0.45 * max(0.0, min(1.0, self._check.value))
+            if self.isDown():
+                radius *= 0.4
         checked = self.isChecked()
         enabled = self.isEnabled()
-        fill = palette["secondary_container"] if checked else None
-        content = palette["on_secondary_container"] if checked else palette["fg"]
+        # As in the prototype: a chosen chip is filled with the accent and gets a check mark in front of the label;
+        # the others are quiet tonal pills.
+        fill = (
+            palette["accent"] if checked else palette.get("surface_container_highest", palette["secondary_container"])
+        )
+        content = palette["accent_fg"] if checked else palette["fg"]
         alpha = 1.0 if enabled else STATE["disabled_content"]
         path = rounded(rect, radius)
-        if fill:
-            painter.fillPath(path, color(fill, alpha))
-        else:
-            painter.setPen(QPen(color(palette.get("outline", palette["border"]), alpha), 1))
-            painter.setBrush(Qt.NoBrush)
-            painter.drawPath(path)
+        painter.fillPath(path, color(fill, alpha))
         if enabled and self._hover.value > 0.001:
             painter.fillPath(path, color(content, STATE["hover"] * self._hover.value))
         if self.isDown() and enabled:
@@ -376,34 +386,108 @@ class FilterChip(QAbstractButton):
         font.setWeight(font.Weight.DemiBold)
         painter.setFont(font)
         painter.setPen(color(content, alpha))
-        t = max(0.0, min(1.0, self._check.value))
-        # Content is centred; when selected, a check slides in on the left and
-        # the text makes room for it.
+        # Content is centred, with the radio dot in front of the label.
         small = self.font()
         small.setPointSizeF(max(7.0, (small.pointSizeF() or 10.5) * 0.85))
         label_w = QFontMetrics(font).horizontalAdvance(self.text())
         caption_w = QFontMetrics(small).horizontalAdvance(self._caption) if self._caption else 0
         block_w = max(label_w, caption_w)
+        t = max(0.0, min(1.0, self._check.value))
         start = rect.center().x() - (block_w + self.CHECK_SLOT * t) / 2
         text_x = start + self.CHECK_SLOT * t
         if self._caption:
             top = QRectF(text_x, rect.y() + 6, block_w + 4, 22)
             painter.drawText(top, Qt.AlignVCenter | Qt.AlignLeft, self.text())
             painter.setFont(small)
-            painter.setPen(color(palette["on_secondary_container"] if checked else palette["muted"], alpha))
+            painter.setPen(color(content if checked else palette["muted"], alpha))
             bottom = QRectF(text_x, rect.y() + 26, block_w + 4, 18)
             painter.drawText(bottom, Qt.AlignVCenter | Qt.AlignLeft, self._caption)
         else:
             painter.drawText(
                 QRectF(text_x, rect.y(), block_w + 4, rect.height()), Qt.AlignVCenter | Qt.AlignLeft, self.text()
             )
-        if t > 0.01:
-            painter.setOpacity(min(1.0, t))
-            pm = icons.pixmap("check", content, 14, 3)
-            painter.drawPixmap(QPointF(start, rect.center().y() - 7), pm)
+        tick = max(0.0, min(1.0, self._check.value))
+        if tick > 0.01:
+            painter.setOpacity(min(1.0, tick))
+            painter.drawPixmap(QPointF(start + 1, rect.center().y() - 7), icons.pixmap("check", content, 14, 3))
             painter.setOpacity(1.0)
         if _keyboard_focus(self):
             _focus_ring(painter, rect, radius)
+        painter.end()
+
+
+class SwatchChip(QAbstractButton):
+    """A colour chip that is the colour itself, as on the prototype's Style page: a circle that turns into a
+    rounded square with a check mark when chosen, grows a little under the pointer and squeezes when pressed.
+    The name is the tooltip. `ring` paints a second colour around the middle one (a theme's background)."""
+
+    SIZE = 64
+
+    def __init__(self, colour: str, name: str, ring: str = "", parent: QWidget | None = None):
+        super().__init__(parent)
+        self._colour, self._ring = colour, ring
+        self.setText(name)
+        self.setToolTip(name)
+        self.setCheckable(True)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        self._hover = motion.Spring(self, 0.0, self.update, always=True)
+        self._press = motion.Spring(self, 0.0, self.update, always=True)
+        self._check = motion.Spring(self, 0.0, self.update, always=True)
+        self.toggled.connect(lambda on: self._check.to(1.0 if on else 0.0))
+        ui_kit.theme_changed().connect(self.update)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return QSize(self.SIZE, self.SIZE)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return self.sizeHint()
+
+    def enterEvent(self, event) -> None:  # noqa: N802
+        self._hover.to(1.0)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        self._hover.to(0.0)
+        self._press.to(0.0)
+        super().leaveEvent(event)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        self._press.to(1.0)
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        self._press.to(0.0)
+        super().mouseReleaseEvent(event)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        alpha = 1.0 if self.isEnabled() else STATE["disabled_content"]
+        chosen = self._check.value if motion.alive() else (1.0 if self.isChecked() else 0.0)
+        scale = 1.0 + 0.03 * self._hover.value - 0.07 * self._press.value if motion.alive() else 1.0
+        centre = QRectF(self.rect()).center()
+        painter.translate(centre)
+        painter.scale(scale, scale)
+        painter.translate(-centre)
+        face = QRectF(self.rect()).adjusted(2, 2, -2, -2)
+        half = face.width() / 2
+        radius = max(half * 0.3, min(half, half - chosen * half * 0.55))
+        painter.fillPath(rounded(face, radius), color(self._ring or self._colour, alpha))
+        if self._ring:
+            inner = face.adjusted(
+                face.width() * 0.26, face.height() * 0.26, -face.width() * 0.26, -face.height() * 0.26
+            )
+            painter.fillPath(rounded(inner, inner.width() / 2 * (1.0 - 0.5 * chosen)), color(self._colour, alpha))
+        if chosen > 0.05:
+            ink = Qt.GlobalColor.black if QColor(self._colour).lightnessF() > 0.7 else Qt.GlobalColor.white
+            painter.setPen(QPen(QColor(ink), 2.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            painter.setOpacity(min(1.0, chosen))
+            c = centre
+            painter.drawPolyline(
+                [QPointF(c.x() - 6, c.y()), QPointF(c.x() - 2, c.y() + 5), QPointF(c.x() + 6.5, c.y() - 5)]
+            )
         painter.end()
 
 
@@ -455,8 +539,11 @@ class ChipGroup(QWidget):
         self._reflow(self.width(), True)
         self.updateGeometry()
 
-    def addChip(self, value, text: str, caption: str = "", checked: bool = False) -> FilterChip:  # noqa: N802
-        chip = FilterChip(text, caption)
+    def addChip(  # noqa: N802
+        self, value, text: str, caption: str = "", checked: bool = False, swatch: str = "", ring: str = ""
+    ) -> FilterChip | SwatchChip:
+        """`swatch` (a hex colour) makes the chip the colour itself instead of a name; `ring` adds an outer colour."""
+        chip = SwatchChip(swatch, text, ring) if swatch else FilterChip(text, caption)
         chip.setParent(self)
         chip.setAccessibleName(text)
         self._chips[value] = chip
@@ -477,7 +564,7 @@ class ChipGroup(QWidget):
         self._order.clear()
         self._changed()
 
-    def chip(self, value) -> FilterChip | None:
+    def chip(self, value) -> FilterChip | SwatchChip | None:
         return self._chips.get(value)
 
     def values(self) -> list:
@@ -539,7 +626,10 @@ class ChipGroup(QWidget):
 
 
 class Switch(QAbstractButton):
-    """52x32 Material switch. Use like a checkbox: isChecked(), toggled(bool)."""
+    """62x34 switch as in the prototype. Use like a checkbox: isChecked(), toggled(bool)."""
+
+    WIDTH = 62
+    HEIGHT = 34
 
     def __init__(self, checked: bool = False, parent: QWidget | None = None):
         super().__init__(parent)
@@ -549,13 +639,15 @@ class Switch(QAbstractButton):
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self._pos = Tween(self, 1.0 if checked else 0.0, self.update, "spring")
         self._hover = Tween(self, 0.0, self.update, "fast")
+        self._spring = motion.Spring(self, 1.0 if checked else 0.0, self.update, always=True)
         if checked:
             self.setChecked(True)
         self.toggled.connect(lambda on: self._pos.to(1.0 if on else 0.0))
+        self.toggled.connect(lambda on: self._spring.to(1.0 if on else 0.0))
         ui_kit.theme_changed().connect(self.update)
 
     def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(52, 32)
+        return QSize(self.WIDTH, self.HEIGHT)
 
     def enterEvent(self, event) -> None:  # noqa: N802
         self._hover.to(1.0)
@@ -566,41 +658,49 @@ class Switch(QAbstractButton):
         super().leaveEvent(event)
 
     def paintEvent(self, _event) -> None:  # noqa: N802
+        """The prototype's switch: a 62 x 34 track that takes the switch's own colour, and a white thumb that
+        stretches while it travels and turns over to change between a cross and a tick."""
         palette = pal()
-        p = max(0.0, min(1.0, self._pos.value))
+        lively = motion.alive()
+        raw = self._spring.value if lively else self._pos.value
+        t = max(0.0, min(1.0, raw))
+        stretch = math.sin(t * math.pi) * 12 if lively else 0.0
         alpha = 1.0 if self.isEnabled() else STATE["disabled_content"]
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
-        track = QRectF(2, 4, 48, 24)
         on = self.isChecked()
-        track_on = palette["accent"]
-        track_off = (
-            palette["surface_container_highest"] if "surface_container_highest" in palette else palette["surface_high"]
+        key = self.accessibleName() or self.objectName()
+        track_on = QColor(hue(key) or palette["accent"])  # each switch takes its own colour from its name
+        track_off = QColor(palette.get("surface_container_highest", palette["surface_high"]))
+        fill = QColor(
+            round(track_off.red() + (track_on.red() - track_off.red()) * t),
+            round(track_off.green() + (track_on.green() - track_off.green()) * t),
+            round(track_off.blue() + (track_on.blue() - track_off.blue()) * t),
         )
-        painter.setBrush(color(track_on if on else track_off, alpha))
-        if on:
-            painter.setPen(Qt.NoPen)
-        else:
-            painter.setPen(QPen(color(palette.get("outline", palette["border"]), alpha), 2))
-        painter.drawRoundedRect(track, 12, 12)
-        # Thumb grows from 16 (off) to 24 (on) and slides.
-        diameter = 16 + 8 * p + (2 if self.isDown() else 0)
-        cx = track.left() + 12 + (track.width() - 24) * p
-        cy = track.center().y()
-        if self._hover.value > 0.01 and self.isEnabled():
-            halo = color(palette["accent"] if on else palette["fg"], STATE["hover"] * self._hover.value)
-            painter.setPen(Qt.NoPen)
-            painter.setBrush(halo)
-            painter.drawEllipse(QPointF(cx, cy), 20, 20)
+        fill.setAlphaF(alpha)
+        track = QRectF(0, 0, self.WIDTH, self.HEIGHT)
         painter.setPen(Qt.NoPen)
-        painter.setBrush(color(palette["accent_fg"] if on else palette.get("outline", palette["muted"]), alpha))
-        painter.drawEllipse(QPointF(cx, cy), diameter / 2, diameter / 2)
-        if p > 0.5:
-            painter.setOpacity((p - 0.5) * 2)
-            painter.drawPixmap(QPointF(cx - 7, cy - 7), icons.pixmap("check", palette["accent"], 14, 3))
-            painter.setOpacity(1.0)
+        painter.setBrush(fill)
+        painter.drawRoundedRect(track, self.HEIGHT / 2, self.HEIGHT / 2)
+        squeeze = 2 if self.isDown() else 0
+        left = 4 + raw * 28 - stretch * t
+        thumb = QRectF(left, 4 - squeeze / 2, 26 + stretch + squeeze, 26 + squeeze)
+        if self._hover.value > 0.01 and self.isEnabled():
+            halo = QColor(palette["fg"])
+            halo.setAlphaF(STATE["hover"] * self._hover.value)
+            painter.setBrush(halo)
+            painter.drawEllipse(thumb.center(), 21, 21)
+        painter.setBrush(QColor(255, 255, 255, round(255 * alpha)))
+        painter.drawRoundedRect(thumb, thumb.height() / 2, thumb.height() / 2)
+        painter.save()
+        painter.translate(thumb.center())
+        if lively:
+            painter.rotate(math.degrees(raw * 2 * math.pi))
+        icon = icons.pixmap("check" if on else "x", QColor(Qt.GlobalColor.black).name(), 16, 3)
+        painter.drawPixmap(QPointF(-8, -8), icon)
+        painter.restore()
         if _keyboard_focus(self):
-            _focus_ring(painter, QRectF(0, 1, 52, 30), 15)
+            _focus_ring(painter, QRectF(0, 0, self.WIDTH, self.HEIGHT).adjusted(1, 1, -1, -1), self.HEIGHT / 2)
         painter.end()
 
 
@@ -888,6 +988,11 @@ class WavyProgress(QWidget):
             path.lineTo(x, cy + amp * math.sin(x / 7.0 - self._phase))
         return path
 
+    def set_tint(self, tint: str | None) -> None:
+        """A second colour for the finished part of the bar (None for the plain accent)."""
+        self._tint = tint
+        self.update()
+
     def paintEvent(self, _event) -> None:  # noqa: N802
         palette = pal()
         painter = QPainter(self)
@@ -923,7 +1028,16 @@ class WavyProgress(QWidget):
             painter.setPen(pen)
             painter.drawLine(QPointF(min(w - pad, end + gap), cy), QPointF(w - pad, cy))
         if end > pad + 0.5:
-            pen.setColor(active)
+            tint = getattr(self, "_tint", None)
+            if tint:  # the bar fades from the accent into the card's own colour
+                from PySide6.QtGui import QLinearGradient
+
+                fade = QLinearGradient(pad, 0, max(pad + 1.0, end), 0)
+                fade.setColorAt(0.0, active)
+                fade.setColorAt(1.0, color(tint))
+                pen.setBrush(fade)
+            else:
+                pen.setColor(active)
             painter.setPen(pen)
             painter.drawPath(self._wave(pad, end, cy, amp))
         painter.end()

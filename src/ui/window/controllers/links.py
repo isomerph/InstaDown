@@ -7,13 +7,13 @@ import os
 import time
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
     QFrame,
     QGroupBox,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -30,40 +30,142 @@ from core.base import (
     save_subscriptions,
     tr,
 )
-from ui.queue_view.lists import _confirm_plain
+from core.system import suppressed
 from ui.system.tools import run_in_background
 from ui.toolkit import kit as icons
 from ui.toolkit import kit as ui_kit
+from ui.toolkit import motion
 from ui.window.main_support import _muted
 from ui.window.settings_nav import SettingsCategories
 
 
+def theme_gradient(accent: str, shade: int) -> tuple[QColor, QColor]:
+    """Two colours for a card, both close to the theme's accent: the hue drifts a little further for each `shade`, and
+    the lightness is held low and the colour muted enough for white text to stay readable on light and dark themes alike."""
+    base = QColor(accent)
+    hue_, sat, light, _ = base.getHslF()
+    hue_ = max(hue_, 0.0)  # greys report -1 for the hue
+    sat = min(sat * 0.55, 0.42)  # muted: well below the accent's own strength
+    light = min(max(light, 0.26), 0.34)
+    drift = (6 + 3 * (shade % 4)) / 360.0
+    start = QColor.fromHslF((hue_ - drift / 2) % 1.0, sat, min(light + 0.03, 0.36))
+    end = QColor.fromHslF((hue_ + drift) % 1.0, sat, max(light - 0.04, 0.2))
+    return start, end
+
+
 class ToolCard(QGroupBox):
-    """A whole-card button: click, Enter or Space opens the tool; Tab reaches it and shows a focus ring."""
+    """A whole-card button in the prototype's style: a gradient taken from the chosen theme that grows under the pointer, turns from a
+    rounded card into a rounder one, and squeezes when pressed. Click, Enter or Space opens the tool; Tab reaches it
+    and shows a focus ring. The icon, title and text are drawn by the card itself so they move with it."""
 
     CARD_WIDTH = 270
     CARD_HEIGHT = 120
+    INSET = 5.0  # room inside the fixed size for the card to grow
 
     def __init__(self, on_click, parent=None):
         super().__init__(parent)
         self._on_click = on_click
+        self._icon_name = ""
+        self._title = ""
+        self._description = ""
+        self._shade = 0
         self.setFixedSize(self.CARD_WIDTH, self.CARD_HEIGHT)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setCursor(Qt.PointingHandCursor)
+        self._hover = motion.Spring(self, 0.0, self.update, always=True)
+        self._press = motion.Spring(self, 0.0, self.update, always=True)
+
+    def set_content(self, icon_name: str, title: str, description: str, shade: int) -> None:
+        """What the card shows; `shade` nudges its pair of theme colours so neighbours differ a little."""
+        self._icon_name, self._title, self._description, self._shade = icon_name, title, description, shade
+        self.update()
 
     def activate(self) -> None:
         self._on_click()
 
-    def mouseReleaseEvent(self, event) -> None:
-        if event.button() == Qt.LeftButton and self.rect().contains(event.position().toPoint()):
-            self.activate()
+    def enterEvent(self, event) -> None:  # noqa: N802
+        self._hover.to(1.0)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        self._hover.to(0.0)
+        self._press.to(0.0)
+        super().leaveEvent(event)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.LeftButton:
+            self._press.to(1.0)
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.LeftButton:
+            QTimer.singleShot(110, self._release)  # a quick click still squeezes visibly
+            if self.rect().contains(event.position().toPoint()):
+                self.activate()
         super().mouseReleaseEvent(event)
 
-    def keyPressEvent(self, event) -> None:
+    def _release(self) -> None:
+        try:
+            self._press.to(0.0)
+        except RuntimeError:  # the card was deleted meanwhile
+            suppressed.note()
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
         if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
             self.activate()
         else:
             super().keyPressEvent(event)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        palette = ui_kit.palette()
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        hover = max(0.0, self._hover.value)
+        press = max(0.0, self._press.value)
+        scale = 1 + hover * 0.03 - press * 0.07 if motion.alive() else 1.0
+        centre = QPointF(self.width() / 2, self.height() / 2)
+        painter.translate(centre)
+        painter.scale(scale, scale)
+        painter.translate(-centre)
+        face = QRectF(self.rect()).adjusted(self.INSET, self.INSET, -self.INSET, -self.INSET)
+        radius = max(8.0, min(50.0, 28.0 + hover * 18.0)) if motion.alive() else 28.0
+        gradient = QLinearGradient(face.topLeft(), face.topRight())
+        start, end = theme_gradient(palette["accent"], self._shade)
+        gradient.setColorAt(0.0, start)
+        gradient.setColorAt(1.0, end)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(gradient)
+        painter.drawRoundedRect(face, radius, radius)
+        if self.hasFocus():
+            painter.setBrush(Qt.NoBrush)
+            painter.setPen(QPen(QColor(palette["fg"]), 2))
+            painter.drawRoundedRect(face.adjusted(-1, -1, 1, 1), radius, radius)
+        white = QColor(Qt.GlobalColor.white)
+        pad = 16.0
+        if self._icon_name:
+            painter.drawPixmap(
+                QPointF(face.left() + pad, face.top() + 14), icons.pixmap(self._icon_name, white.name(), 22, 2)
+            )
+        title_font = painter.font()
+        title_font.setBold(True)
+        title_font.setPointSizeF(title_font.pointSizeF() * 1.15)
+        painter.setFont(title_font)
+        painter.setPen(white)
+        title_rect = QRectF(face.left() + pad + 30, face.top() + 12, face.width() - 2 * pad - 30, 26)
+        painter.drawText(
+            title_rect,
+            int(Qt.AlignVCenter | Qt.AlignLeft),
+            painter.fontMetrics().elidedText(self._title, Qt.ElideRight, int(title_rect.width())),
+        )
+        body_font = painter.font()
+        body_font.setBold(False)
+        body_font.setPointSizeF(body_font.pointSizeF() / 1.15 * 0.95)
+        painter.setFont(body_font)
+        painter.setPen(QColor(255, 255, 255, 225))
+        body = QRectF(face.left() + pad, face.top() + 46, face.width() - 2 * pad, face.height() - 46 - 12)
+        painter.setClipRect(body)
+        painter.drawText(body, int(Qt.AlignTop | Qt.AlignLeft | Qt.TextWordWrap), self._description)
+        painter.end()
 
 
 class LinksController:
@@ -71,8 +173,10 @@ class LinksController:
 
     def __init__(self, window):
         self._w = window
+        self._tool_card_count = 0
 
     def _build_tools_page(self) -> QWidget:
+        self._tool_card_count = 0
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.NoFrame)
@@ -80,7 +184,7 @@ class LinksController:
         page = QWidget()
         scroll.setWidget(page)
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(16)
 
         layout.addWidget(
@@ -236,7 +340,7 @@ class LinksController:
         section.setFrameShape(QFrame.NoFrame)
         section_layout = QVBoxLayout(section)
         section_layout.setContentsMargins(0, 0, 0, 0)
-        section_layout.setSpacing(10)
+        section_layout.setSpacing(8)
 
         header = QLabel(title)
         header.setProperty("role", "title")
@@ -245,47 +349,27 @@ class LinksController:
         cards_row = ui_kit.FlowLayout(
             h_spacing=12, v_spacing=12
         )  # wraps, so a long row never forces a horizontal scrollbar
-        for icon_name, translated_title, translated_description, callback in items:
+        for number, (icon_name, translated_title, translated_description, callback) in enumerate(items):
             cards_row.addWidget(
                 self._w._build_tool_card(
                     icon_name,
                     translated_title,
                     translated_description,
                     callback,
+                    self._tool_card_count + number,
                 )
             )
+        self._tool_card_count += len(items)
         section_layout.addLayout(cards_row)
         return section
 
-    def _build_tool_card(self, icon_name: str, title: str, description: str, on_click) -> QGroupBox:
+    def _build_tool_card(self, icon_name: str, title: str, description: str, on_click, shade: int = 0) -> QGroupBox:
         box = ToolCard(on_click)
         box.setObjectName("toolCard")  # no title, so no title gap above the content
         box.setAccessibleName(title)
         box.setAccessibleDescription(description)
         box.setToolTip(description)
-        v = QVBoxLayout(box)
-
-        header = QHBoxLayout()
-        header.setContentsMargins(0, 0, 0, 0)
-        header.setSpacing(8)
-        icon_label = QLabel()
-        icon_label.setFixedSize(24, 24)
-        icon_label.setAlignment(Qt.AlignCenter)
-        icon_label.setPixmap(icons.pixmap(icon_name, ui_kit.palette()["accent"], 22, 2))
-        icon_label.setAttribute(Qt.WA_TransparentForMouseEvents)
-        header.addWidget(icon_label, 0, Qt.AlignVCenter)
-        title_label = QLabel(title)
-        title_label.setProperty("role", "title")
-        title_label.setAttribute(Qt.WA_TransparentForMouseEvents)
-        header.addWidget(title_label, 1)
-        v.addLayout(header)
-
-        desc = _muted(description)
-        desc.setAttribute(Qt.WA_TransparentForMouseEvents)
-        v.addWidget(desc)
-        v.addStretch(1)
-
-        self._w._tool_card_icons.append((icon_label, icon_name))
+        box.set_content(icon_name, title, description, shade)
         return box
 
     def _open_cookie_profiles_dialog(self) -> None:
@@ -311,7 +395,7 @@ class LinksController:
         try:
             webbrowser.open(url)
         except Exception:  # noqa: BLE001
-            pass
+            suppressed.note()
 
     def _on_card_fix(self, url: str, action_id: str) -> None:
         """One-click fix chosen on a link card whose check failed."""
@@ -342,8 +426,6 @@ class LinksController:
                 self._w._open_login_browser()
             else:
                 self._w._open_cookie_profiles_dialog()
-        elif action_id == "update_ytdlp":
-            self._w._check_ytdlp_update(silent=False)
         elif action_id == "diagnostics":
             self._w._manual_dependency_check()
         elif action_id == "open_folder":
@@ -444,7 +526,7 @@ class LinksController:
             self._w._current_settings_dict(),
             self._w.queue_manager.queue_items,
         )
-        if not _confirm_plain(
+        if not self._w.services.ask(
             self._w,
             tr("Export diagnostic bundle", "MainWindow"),
             preview + "\n\n" + tr("Write the bundle now?", "MainWindow"),
@@ -532,7 +614,7 @@ class LinksController:
             folder=folder,
             preview="\n".join(preview_lines),
         )
-        if not _confirm_plain(self._w, tr("Delete Orphaned Partial Files", "MainWindow"), message):
+        if not self._w.services.ask(self._w, tr("Delete Orphaned Partial Files", "MainWindow"), message):
             return
 
         deleted, errors = self._w.queue_manager.delete_orphaned_partials(orphans)
@@ -568,7 +650,7 @@ class LinksController:
         root = QWidget()
         root.setObjectName("pageRoot")
         outer = QVBoxLayout(root)
-        outer.setContentsMargins(18, 18, 18, 18)
+        outer.setContentsMargins(16, 16, 16, 16)
         outer.setSpacing(12)
 
         self._w.settings_search_edit = QLineEdit()
@@ -619,6 +701,7 @@ class LinksController:
         for stable_id, builder in categories:
             self._w._settings_category_rows[stable_id] = self._w.settings_tabs.count()
             page = builder()
+            self._add_scope_note(page, stable_id)
             self._w._add_reset_button(page, stable_id)
             self._w.settings_tabs.addTab(
                 page,
@@ -630,6 +713,28 @@ class LinksController:
 
         outer.addWidget(self._w.settings_tabs, 1)
         return root
+
+    def _add_scope_note(self, page, stable_id: str) -> None:
+        """U11: one muted line at the top of a Settings page saying where its settings take effect."""
+        from core.settings_scope import SCOPE_HELP, SCOPE_NAMES, category_scopes
+        from ui.window.settings_nav import CATEGORY_KEYS
+
+        keys = CATEGORY_KEYS.get(stable_id)
+        inner = page.widget() if hasattr(page, "widget") else None
+        layout = inner.layout() if inner is not None else None
+        if not keys or layout is None:
+            return
+        scopes = category_scopes(keys, stable_id)
+        label = QLabel(
+            tr("Applies to: ", "MainWindow") + "  \u00b7  ".join(tr(SCOPE_NAMES[s], "SettingsScope") for s in scopes)
+        )
+        label.setObjectName("settingsPageScope")
+        label.setProperty("role", "muted")
+        label.setWordWrap(True)
+        label.setToolTip(
+            "\n".join(f"{tr(SCOPE_NAMES[s], 'SettingsScope')}: {tr(SCOPE_HELP[s], 'SettingsScope')}" for s in scopes)
+        )
+        layout.insertWidget(0, label)
 
     def _refresh_settings_marks(self) -> None:
         from core.base import validate_settings

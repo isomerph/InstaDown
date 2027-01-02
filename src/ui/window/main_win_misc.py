@@ -9,11 +9,10 @@ from PySide6.QtWidgets import (
 
 from core.base import (
     LOG_PATH,
-    backup_config,
     logger,
-    save_settings,
     tr,
 )
+from core.system import suppressed
 from ui.window.controllers.misc import MiscController
 
 
@@ -40,6 +39,20 @@ class MiscMixin:
         the X button hides the app to the tray.
         """
         super().changeEvent(event)
+        self._sync_glow()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._sync_glow()
+
+    def hideEvent(self, event) -> None:  # noqa: N802
+        super().hideEvent(event)
+        self._sync_glow()
+
+    def _sync_glow(self) -> None:
+        glow = getattr(self, "glow", None)
+        if glow is not None:
+            glow.sync()
 
     def closeEvent(self, event) -> None:
         if self._should_hide_to_tray():
@@ -90,7 +103,7 @@ class MiscMixin:
             except Exception as error:  # noqa: BLE001
                 logger.error(f"Error flushing history on exit: {error}")
 
-            if not save_settings(self._current_settings_dict()):
+            if not self.services.save(self._current_settings_dict()):
                 QMessageBox.warning(
                     self,
                     tr("Settings Not Saved", "MainWindow"),
@@ -104,7 +117,7 @@ class MiscMixin:
             if not self.queue_manager.save_state():
                 logger.error("The queue state could not be saved on exit")
                 shutdown_saved = False
-            backup_config()
+            self.services.backup()
         except Exception as e:  # noqa: BLE001
             logger.error(f"Error during shutdown: {e}")
             shutdown_saved = False
@@ -122,7 +135,7 @@ class MiscMixin:
 
                 mark_session_clean()
             except Exception:  # noqa: BLE001
-                pass
+                suppressed.note()
         super().closeEvent(event)
 
         # With a tray icon present, _setup_tray calls

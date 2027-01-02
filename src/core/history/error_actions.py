@@ -10,15 +10,13 @@ from core.utils import (
 _FIX_ACTIONS: dict[str, list[tuple[str, str]]] = {
     "login": [("login", "Log in / add cookies")],
     "age_restricted": [("login", "Log in / add cookies")],
-    "extraction": [("update_ytdlp", "Update yt-dlp"), ("as_file", "Try as a file download")],
-    "http": [("update_ytdlp", "Update yt-dlp")],
-    "fragment": [("update_ytdlp", "Update yt-dlp")],
-    "unknown": [("update_ytdlp", "Update yt-dlp")],
+    "extraction": [("as_file", "Try as a file download")],
     "ffmpeg": [("diagnostics", "Open Diagnostics Center")],
     "postprocessing": [("diagnostics", "Open Diagnostics Center")],
     "disk": [("open_folder", "Open download folder")],
     "expired_url": [("open_url", "Open page in browser")],
     # Connection problems: the diagnostics screen tests the network, the proxy and the cookies in one go.
+    "host_not_found": [("diagnostics", "Test network and proxy")],
     "network": [("diagnostics", "Test network and proxy")],
     "timeout": [("diagnostics", "Test network and proxy")],
     "proxy": [("diagnostics", "Test network and proxy")],

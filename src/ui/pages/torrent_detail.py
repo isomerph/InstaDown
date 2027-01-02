@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 from core.base import tr
 from core.downloads import torrent as T
 from core.utils import format_size
+from ui.pages.swarm_view import SwarmView
 from ui.pages.torrent_dialogs import (  # noqa: F401
     MULTILINE_KEYS,
     PATH_KEYS,
@@ -59,6 +60,7 @@ from ui.pages.torrent_widgets import (  # noqa: F401
     rate_text,
     when_text,
 )
+from ui.toolkit import motion
 
 
 class TorrentDetailMixin:
@@ -115,7 +117,7 @@ class TorrentDetailMixin:
         )
         for title, rows in groups:
             column = QVBoxLayout()
-            column.setSpacing(6)
+            column.setSpacing(4)
             heading = QLabel(title)
             heading.setProperty("role", "section")
             heading.setStyleSheet("font-weight: 600;")
@@ -123,8 +125,8 @@ class TorrentDetailMixin:
             form = QFormLayout()
             form.setLabelAlignment(Qt.AlignRight | Qt.AlignTop)
             form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
-            form.setHorizontalSpacing(14)
-            form.setVerticalSpacing(6)
+            form.setHorizontalSpacing(12)
+            form.setVerticalSpacing(4)
             for key, label in rows:
                 value = QLabel("")
                 value.setTextFormat(Qt.PlainText)  # a torrent's name and comment come from strangers
@@ -181,6 +183,9 @@ class TorrentDetailMixin:
     def _build_peers(self) -> None:
         page = QWidget()
         v = QVBoxLayout(page)
+        self.swarm = SwarmView()
+        self.swarm.setVisible(motion.lively())
+        v.addWidget(self.swarm)
         self.peers_table = QTableWidget(0, 8)
         self.peers_table.setHorizontalHeaderLabels(
             [
@@ -201,6 +206,7 @@ class TorrentDetailMixin:
         row.addWidget(self.peer_ban)
         row.addStretch(1)
         v.addLayout(row)
+        self.swarm.peerClicked.connect(self.peers_table.selectRow)
         self.peer_add.clicked.connect(self._add_peer)
         self.peer_ban.clicked.connect(self._ban_peer)
         self.tabs.addTab(page, tr("Peers", "Torrents"))
@@ -380,6 +386,8 @@ class TorrentDetailMixin:
 
     def _fill_peers(self, peers: list[dict]) -> None:
         t = self.peers_table
+        self.swarm.setVisible(motion.lively())
+        self.swarm.set_peers(peers)
         t.setRowCount(len(peers))
         for r, p in enumerate(peers):
             values = (

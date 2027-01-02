@@ -46,12 +46,12 @@ def _muted(text: str = "") -> QLabel:
 _REPAIR_HINTS = {
     "yt-dlp": (
         "Update yt-dlp: in a source install run `pip install -U yt-dlp`; "
-        "in a packaged build use Help \u2192 Check for yt-dlp Update. "
+        "in a packaged build, update the app. "
         "This app targets yt-dlp 2024.01.01 or newer."
     ),
     "yt-dlp test": (
         "Update yt-dlp: in a source install run `pip install -U yt-dlp`; "
-        "in a packaged build use Help \u2192 Check for yt-dlp Update. "
+        "in a packaged build, update the app. "
         "This app targets yt-dlp 2024.01.01 or newer."
     ),
     "ffmpeg": (
@@ -90,6 +90,10 @@ _REPAIR_HINTS = {
         "Optional. Needed only for sites that require a JavaScript "
         "runtime to resolve media URLs. Download from "
         "https://deno.land/ and place `deno.exe` in `bin\\`."
+    ),
+    "Node.js": (
+        "Optional. Does the same job as Deno (version 20 or newer). Install it from https://nodejs.org/ "
+        "or with `winget install OpenJS.NodeJS.LTS`."
     ),
     "Deno test": ("Optional. Download from https://deno.land/ and place `deno.exe` in `bin\\`."),
     "Download folder": (

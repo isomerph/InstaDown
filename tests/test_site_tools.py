@@ -212,10 +212,10 @@ from unittest.mock import patch
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from main_patch import main_patch
 from ui.toolkit import kit as motion
 from ui.toolkit import kit as theme
 from ui.toolkit import kit as ui_kit
+from ui.window.services import WindowServices
 
 app = None
 
@@ -405,9 +405,6 @@ class WindowEntryTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
             patch("ui.window.controllers.update.run_in_background", lambda *a, **k: None),
@@ -416,7 +413,7 @@ class WindowEntryTests(unittest.TestCase):
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -1552,7 +1549,6 @@ class ArchiveBudgetTests(unittest.TestCase):
                         archives._precheck_unrar("unrar", first, self.out, "", None)
 
 
-@unittest.skipIf(os.name == "nt", "the fake extractor is a shell-script launcher")
 class ArchivePasswordNotOnCommandLineTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -1560,14 +1556,20 @@ class ArchivePasswordNotOnCommandLineTests(unittest.TestCase):
         self.out = self.tmp / "out"
         self.out.mkdir()
         self.log = self.tmp / "seen.txt"
-        fake = self.tmp / "fake7z"
-        fake.write_text(
-            f"#!{sys.executable}\nimport sys\n"
+        script = self.tmp / "fake7z.py"
+        script.write_text(
+            "import sys\n"
             f"open({str(self.log)!r}, 'a').write(repr(sys.argv[1:]) + '|' + sys.stdin.readline() + '\\n')\n"
             "print('Path = a.txt'); print('Size = 1')\n",
             encoding="utf-8",
         )
-        fake.chmod(0o755)
+        if os.name == "nt":  # a .cmd launcher: Windows has no #! lines
+            fake = self.tmp / "fake7z.cmd"
+            fake.write_text(f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8")
+        else:
+            fake = self.tmp / "fake7z"
+            fake.write_text(f"#!{sys.executable}\n" + script.read_text(encoding="utf-8"), encoding="utf-8")
+            fake.chmod(0o755)
         self.fake = str(fake)
 
     def test_seven_zip_gets_the_password_on_its_input_not_in_its_arguments(self):
@@ -1580,6 +1582,33 @@ class ArchivePasswordNotOnCommandLineTests(unittest.TestCase):
             args, _, typed = line.partition("|")
             self.assertNotIn("s3cret", args)
         self.assertIn("|s3cret", seen)
+
+    def test_unrar_gets_the_password_on_its_input_not_in_its_arguments(self):
+        from core.processing import archives
+
+        archives._extract_tool(self.tmp / "a.rar", self.out, "s3cret", None, None, self.fake)
+        lines = [x for x in self.log.read_text(encoding="utf-8").splitlines() if x]
+        self.assertEqual(len(lines), 2)  # the listing check and the extraction
+        for line in lines:
+            args, _, typed = line.partition("|")
+            self.assertNotIn("s3cret", args)
+            self.assertIn("'-p'", args)  # -p alone: unrar asks, and reads the answer from its input
+            self.assertEqual(typed, "s3cret")
+
+    def test_unrar_without_a_password_never_asks(self):
+        from core.processing import archives
+
+        archives._extract_tool(self.tmp / "a.rar", self.out, "", None, None, self.fake)
+        for line in [x for x in self.log.read_text(encoding="utf-8").splitlines() if x]:
+            args, _, typed = line.partition("|")
+            self.assertIn("'-p-'", args)
+            self.assertEqual(typed, "")
+
+    def test_a_password_with_a_line_break_cannot_type_a_second_answer(self):
+        from core.processing import archives
+
+        self.assertEqual(archives._unrar_password("ab\ncd"), ("-p", "abcd\n"))
+        self.assertEqual(archives._unrar_password(""), ("-p-", None))
 
     def test_an_archive_without_a_password_is_run_without_input(self):
         from core.processing import archives

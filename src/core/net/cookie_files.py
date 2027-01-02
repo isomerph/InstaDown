@@ -9,6 +9,7 @@ from pathlib import Path
 from core.base import (
     PRIVATE_DOWNLOAD_DIR_NAME,
 )
+from core.system import suppressed
 
 # ============================================================================
 # utils - Pure utility functions - formatting, validation, yt-dlp helpers.
@@ -39,9 +40,9 @@ def _set_windows_hidden_attribute(path: Path) -> None:
         import ctypes
 
         FILE_ATTRIBUTE_HIDDEN = 0x02
-        ctypes.windll.kernel32.SetFileAttributesW(str(path), FILE_ATTRIBUTE_HIDDEN)
+        ctypes.windll.kernel32.SetFileAttributesW(str(path), FILE_ATTRIBUTE_HIDDEN)  # type: ignore[attr-defined,unused-ignore]
     except Exception:  # noqa: BLE001 - best-effort only, never blocks a download
-        pass
+        suppressed.note()
 
 
 def write_netscape_cookiefile(cookies: list, path: str) -> None:

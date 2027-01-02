@@ -50,6 +50,43 @@ class QuickDownload(unittest.TestCase):
         self.assertEqual(seen, [["a"]])
         self.assertIsNone(window._only_urls)
 
+    def _batch(self):
+        def tab(valid):
+            return SimpleNamespace(check_result={"valid": valid})
+
+        cards = {u: LinkCard(u) for u in ("a", "b", "c")}
+        cards["b"].select_box.setChecked(False)
+        window = SimpleNamespace(
+            video_tabs={"a": tab(True), "b": tab(True), "c": tab(False)}, _link_cards=cards, _only_urls=None
+        )
+        window._refresh_selection_button = mock.Mock()
+        controller = EnqueueController(window)
+        controller._refresh_selection_button = window._refresh_selection_button
+        return controller, cards, window
+
+    def test_select_all_none_invert_and_only_valid(self):
+        controller, cards, window = self._batch()
+        ticked = lambda: [u for u, c in cards.items() if c.select_box.isChecked()]  # noqa: E731
+        controller._select_links("all")
+        self.assertEqual(ticked(), ["a", "b", "c"])
+        controller._select_links("none")
+        self.assertEqual(ticked(), [])
+        controller._select_links("valid")
+        self.assertEqual(ticked(), ["a", "b"])
+        controller._select_links("invert")
+        self.assertEqual(ticked(), ["c"])
+        controller._select_links("nonsense")
+        self.assertEqual(ticked(), ["c"])
+        self.assertTrue(window._refresh_selection_button.called)
+
+    def test_a_link_that_failed_is_never_queued_even_if_ticked(self):
+        controller, cards, window = self._batch()
+        controller._select_links("all")
+        seen = []
+        window._add_all_to_queue = lambda: seen.append(sorted(u for u, _ in controller._batch_tabs()))
+        controller._download_selected()
+        self.assertEqual(seen, [["a", "b"]])
+
     def test_unknown_link_does_nothing(self):
         window = SimpleNamespace(video_tabs={}, _only_urls=None, _add_all_to_queue=mock.Mock())
         EnqueueController(window)._quick_download("zzz")

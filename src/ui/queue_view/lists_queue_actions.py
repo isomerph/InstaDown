@@ -33,6 +33,8 @@ from ui.queue_view.lists_queue_cards import (
     _status_display,
 )
 from ui.toolkit import kit as theme
+from ui.toolkit import motion
+from ui.toolkit.lively import play_entrance
 
 
 class QueueActionsMixin:
@@ -292,6 +294,14 @@ class QueueActionsMixin:
         self._reposition_cards()
         self._apply_filter_to_row(item_id)
         self._apply_filter_to_card(item_id)
+        self._stagger_in(card)
+
+    def _stagger_in(self, card) -> None:
+        """With Lively motion on, new cards enter one after another (at most about a third of a second apart in total)."""
+        if not motion.lively():
+            return
+        self._enter_count = (getattr(self, "_enter_count", 0) + 1) % 9
+        play_entrance(card, delay_ms=self._enter_count * 40)
 
     def _on_item_changed(self, item_id: str) -> None:
         item = self.manager.get_item(item_id)
@@ -460,6 +470,7 @@ class QueueActionsMixin:
 
     def _tick_total_speed(self) -> None:
         history = self.manager.sample_total_speed()
+        self._refresh_tiles(history=history)
         if self.speed_btn.isChecked():
             self.total_graph.set_data(history)
 
@@ -488,6 +499,18 @@ class QueueActionsMixin:
         if self.manager.queue_paused:
             text = tr("\u23f8 Queue paused \u2014 {summary}", "QueueWidget").format(summary=text)
         self.summary_label.setText(text)
+        self._refresh_tiles(counts)
+
+    def _refresh_tiles(self, counts: dict | None = None, history: list[float] | None = None) -> None:
+        counts = counts or self.manager.summary_counts()
+        speed = history[-1] if history else getattr(self, "_last_speed", 0.0)
+        self._last_speed = speed
+        notes = (
+            tr("{n} queued", "QueueWidget").format(n=counts["queued"]) if counts["queued"] else "",
+            tr("{n} paused", "QueueWidget").format(n=counts["paused"]) if counts["paused"] else "",
+            tr("{n} failed", "QueueWidget").format(n=counts["failed"]) if counts["failed"] else "",
+        )
+        self.stat_tiles.set_values(counts["active"], speed, counts["done"], notes)
 
     def _refresh_overall_progress(self) -> None:
         p = self.manager.overall_progress()
@@ -683,7 +706,7 @@ class QueueActionsMixin:
         self._show_detail(True)
 
     def _refresh_detail_tabs(self) -> None:
-        """Fill the tab that is showing (Activity and Files are only built when someone looks at them)."""
+        """Fill the tab that is showing (Activity, Files, Settings and Advanced are only built when someone looks at them)."""
         key = self._selected_item_id
         item = self.manager.get_item(key) if key else None
         if not item:
@@ -698,6 +721,17 @@ class QueueActionsMixin:
             )
         elif tab == 2:
             self.detail_files.setPlainText(self._item_files_text(item))
+        elif tab in (3, 4):
+            from core.downloads.item_properties import advanced_lines, as_text, settings_lines
+
+            if tab == 3:
+                self.detail_settings.setPlainText(
+                    as_text(settings_lines(item), tr("No settings were recorded for this download.", "QueueWidget"))
+                )
+            else:
+                self.detail_advanced.setPlainText(
+                    as_text(advanced_lines(item), tr("No technical details yet.", "QueueWidget"))
+                )
 
     @staticmethod
     def _item_files_text(item: QueueItem) -> str:

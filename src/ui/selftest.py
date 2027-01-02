@@ -48,6 +48,14 @@ def run() -> int:
 
     check("required packages", modules)
 
+    def login_storage():
+        from core.net.logins import storage_status
+
+        kind, text = storage_status()
+        return f"{kind}: {text}"  # opens the keychain backend: a packaged build that lost it shows up as "file"
+
+    check("login storage", login_storage)
+
     def resources():
         from core.constants import APP_ICON_PATH
         from core.system.integration import extension_dir
@@ -87,9 +95,6 @@ def run() -> int:
         from ui import main
 
         patches = [
-            patch.object(main, "load_settings", return_value={}),
-            patch.object(main, "save_settings", return_value=True),
-            patch.object(main, "backup_config", return_value=None),
             patch("ui.queue_view.lists_history.save_history", return_value=True),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ]
@@ -97,7 +102,9 @@ def run() -> int:
             p.start()
         try:
             app = main.QApplication.instance() or main.QApplication(sys.argv[:1])
-            win = main.DownloaderWindow()
+            from ui.window.services import WindowServices
+
+            win = main.DownloaderWindow(services=WindowServices.quiet())
             shown = []
             for name in PAGES:
                 win._show_page(name)

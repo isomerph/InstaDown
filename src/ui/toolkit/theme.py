@@ -46,7 +46,7 @@ def _mix(foreground: str, background: str, amount: float) -> str:
     """Blend two #RRGGBB colours; amount is the share of `foreground`."""
     f = [int(foreground[i : i + 2], 16) for i in (1, 3, 5)]
     b = [int(background[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(fc * amount + bc * (1 - amount)):02X}" for fc, bc in zip(f, b))
+    return "#" + "".join(f"{round(fc * amount + bc * (1 - amount)):02X}" for fc, bc in zip(f, b, strict=False))
 
 
 def level_colors(theme_name: str) -> dict:
@@ -156,7 +156,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     font = _font_family()
     a = _write_assets(theme_name)
     lv = level_colors(theme_name)
-    rs, rm, rl = RADIUS["sm"], RADIUS["md"], RADIUS["lg"]
+    rs, rm, rl, rx = RADIUS["sm"], RADIUS["md"], RADIUS["lg"], RADIUS["xl"]
     rb, ric, rc, rt, rn = (
         QSS_PILL[k] for k in ("button", "icon", "chip", "tab", "nav")
     )  # pill radii (Qt won't clamp 999px)
@@ -224,7 +224,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     }}
 
     QFrame[banner="true"] {{
-        border-radius: {rm}px;
+        border-radius: {rl}px;
     }}
     {level_rules("banner")}
     QFrame[toast="true"] {{
@@ -305,8 +305,8 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
 
     /* ---- Group boxes ------------------------------------------------- */
     QGroupBox {{
-        background: {t["surface_container_low"]};
-        border: 1px solid {soft};
+        background: {t["surface_container"]};
+        border: none;
         border-radius: {rl}px;
         margin-top: 30px;
         padding: 16px 14px 14px 14px;
@@ -325,13 +325,18 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
 
     /* ---- Buttons ----------------------------------------------------- */
     QPushButton, QToolButton {{
-        background: {t["surface_container_high"]};
+        background: {t["surface_container_highest"]};
         color: {t["fg"]};
-        border: 1px solid {soft};
+        border: 1px solid {t["surface_container_highest"]};
         border-radius: {rb}px;
-        padding: 8px 16px;
-        min-height: 18px;       /* Qt draws square corners when the radius exceeds half the height */
+        padding: 11px 22px;
+        min-height: 26px;       /* Qt draws square corners when the radius exceeds half the height */
         font-weight: 600;
+    }}
+    QToolButton {{
+        padding-top: 10px;      /* a tool button's frame adds a few pixels: this makes both kinds the same height */
+        padding-bottom: 10px;
+        min-height: 25px;
     }}
     QPushButton:hover, QToolButton:hover {{
         background: {t["secondary_container"]};
@@ -340,9 +345,9 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["container"]};
     }}
     QPushButton:disabled, QToolButton:disabled {{
-        background: {t["surface"]};
+        background: {t["surface_container"]};
         color: {t["muted"]};
-        border: 1px solid {t["border"]};
+        border: 1px solid {t["surface_container"]};
     }}
     QPushButton:focus, QToolButton:focus {{
         outline: none;
@@ -364,7 +369,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: {t["accent"]};
         color: {t["accent_fg"]};
         border: 1px solid {t["accent"]};
-        padding: 10px 22px;
+        padding: 11px 26px;
         font-size: {pt["body"]}pt;
         font-weight: 700;
     }}
@@ -381,11 +386,24 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         border: 1px solid {t["surface_high"]};
     }}
 
+    /* State chips: a control that is "on" takes a colour (a speed limit is amber, a proxy is the accent). */
+    QToolButton[limitActive="true"] {{
+        color: {t["fg"]};
+        background: {_mix(t["warning"], t["bg"], 0.28)};
+        border-radius: {rm}px;
+        padding: 2px 22px 2px 10px;  /* room for the menu arrow */
+    }}
+    QLabel[stateChip="on"] {{
+        color: {t["on_primary_container"]};
+        background: {t["primary_container"]};
+        border-radius: {rm}px;
+        padding: 2px 10px;
+    }}
     QPushButton[variant="tonal"], QToolButton[variant="tonal"] {{
-        background: {t["secondary_container"]};
-        color: {t["on_secondary_container"]};
-        border: 1px solid {t["secondary_container"]};
-        padding: 9px 18px;
+        background: {t["surface_container_highest"]};
+        color: {t["fg"]};
+        border: 1px solid {t["surface_container_highest"]};
+        padding: 11px 22px;
     }}
     QPushButton[variant="tonal"]:hover, QToolButton[variant="tonal"]:hover {{
         background: {t["container"]};
@@ -406,7 +424,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: transparent;
         color: {t["accent"]};
         border: 1px solid transparent;
-        padding: 7px 12px;
+        padding: 11px 18px;
     }}
     QPushButton[variant="text"]:hover, QToolButton[variant="text"]:hover {{
         background: {t["secondary_container"]};
@@ -588,7 +606,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         alternate-background-color: {t["surface"]};
         color: {t["fg"]};
         border: 1px solid {soft};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
         outline: none;
     }}
     QTreeWidget:focus, QTreeView:focus, QListWidget:focus, QListView:focus {{
@@ -741,7 +759,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     #logBox {{
         background: {t["surface_container_low"]};
         border: 1px solid {soft};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
         font-family: {mono};
     }}
 
@@ -755,7 +773,8 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
 
     #sidebar {{
         background: {t["surface_container_low"]};
-        border-right: 1px solid {soft};
+        border: none;
+        border-radius: {rx}px;   /* a rounded card beside the page, no straight dividing line */
     }}
     #sidebar QLabel[role="title"] {{
         padding: 4px 6px;
@@ -804,7 +823,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     #settingsNavigation {{
         background: {t["surface"]};
         border: 1px solid {t["border"]};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
         outline: none;
     }}
     #settingsNavigation::item {{
@@ -824,8 +843,8 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
 
     /* ---- Phase 2: top bar + tighter nav rows -------------------------- */
     #topBar {{
-        background: {t["surface"]};
-        border-bottom: 1px solid {t["border"]};
+        background: transparent;
+        border: none;
     }}
     #topBar QLabel[role="subtitle"] {{
         color: {t["muted"]};
@@ -835,8 +854,10 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         background: transparent;
         border-radius: 18px;
         padding: 0;
-        min-width: 0;
-        min-height: 0;
+        min-width: 36px;
+        max-width: 36px;
+        min-height: 36px;
+        max-height: 36px;
     }}
     QToolButton#navToggle:hover {{
         background: rgba(127, 127, 127, 40);
@@ -917,31 +938,11 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     QFrame[groupHeader="true"] {{
         background: {t["secondary_container"]};
         border: 1px solid {t["border"]};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
     }}
     QFrame[groupHeader="true"] QLabel {{
         color: {t["on_secondary_container"]};
         background: transparent;
-    }}
-    #queueViewToggle {{
-        background: {t["surface"]};
-        border: 1px solid {t["border"]};
-        border-radius: {rm}px;
-    }}
-    #queueViewToggle QToolButton {{
-        background: transparent;
-        border: 1px solid transparent;
-        border-radius: {rm - 2}px;
-        padding: 5px 12px;
-        color: {t["muted"]};
-        font-weight: 600;
-    }}
-    #queueViewToggle QToolButton:hover {{
-        background: {t["surface_high"]};
-    }}
-    #queueViewToggle QToolButton:checked {{
-        background: {t["container"]};
-        color: {t["on_container"]};
     }}
     /* ---- Phase 5: History, Tools, Settings --------------------------- */
     #historyCardsScroll {{
@@ -973,26 +974,6 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         border: none;
     }}
 
-    #historyViewToggle {{
-        background: {t["surface"]};
-        border: 1px solid {t["border"]};
-        border-radius: {rm}px;
-    }}
-    #historyViewToggle QToolButton {{
-        background: transparent;
-        border: 1px solid transparent;
-        border-radius: {rm - 2}px;
-        padding: 5px 12px;
-        color: {t["muted"]};
-        font-weight: 600;
-    }}
-    #historyViewToggle QToolButton:hover {{
-        background: {t["surface_high"]};
-    }}
-    #historyViewToggle QToolButton:checked {{
-        background: {t["container"]};
-        color: {t["on_container"]};
-    }}
     /* ---- Phase 7: focus rings -----------------------------------------
        Every interactive element carries a visible focus indicator.
        Buttons already swap border colour at 1px width with no layout
@@ -1040,7 +1021,7 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
     QFrame[kpiCard="true"] {{
         background: {t["surface"]};
         border: 1px solid {t["border"]};
-        border-radius: {rm}px;
+        border-radius: {rl}px;
     }}
     QFrame[kpiCard="true"] QLabel[role="header"] {{
         font-size: 22pt;
@@ -1060,6 +1041,19 @@ def build_stylesheet(theme_name: str, font_scale: float = 1.0) -> str:
         font-weight: 700;
     }}
     QPushButton[variant="tonal"]:checked:hover {{
+        background: {t["accent_hover"]};
+        border: 1px solid {t["accent_hover"]};
+    }}
+    /* Any other switch-like button (Speed graph, Details...) that is on: filled with the accent and a little
+       more rectangular than the plain pills beside it, so "on" reads at a glance. */
+    QToolButton:checked:enabled, QPushButton:checked:enabled {{
+        background: {t["accent"]};
+        color: {t["accent_fg"]};
+        border: 1px solid {t["accent"]};
+        border-radius: 14px;
+        font-weight: 700;
+    }}
+    QToolButton:checked:enabled:hover, QPushButton:checked:enabled:hover {{
         background: {t["accent_hover"]};
         border: 1px solid {t["accent_hover"]};
     }}

@@ -7,7 +7,6 @@ from collections.abc import Callable
 
 from PySide6.QtCore import (
     QAbstractListModel,
-    QModelIndex,
     QObject,
     QRectF,
     QSize,
@@ -35,6 +34,7 @@ from core.base import (
 )
 from core.processing import media as ps
 from core.system.atomic_file import atomic_open
+from core.theme.design_tokens import RADIUS
 from ui.toolkit import kit as ui_kit
 from ui.toolkit.kit import ExpressiveDialog, FadeStack, Segmented, Switch, TextField, color, pal
 
@@ -201,8 +201,8 @@ class EntryModel(QAbstractListModel):
     def entries(self) -> list:
         return self._entries
 
-    def rowCount(self, parent=QModelIndex()) -> int:  # noqa: N802
-        return 0 if parent.isValid() else len(self._entries)
+    def rowCount(self, parent=None) -> int:  # noqa: N802
+        return 0 if parent is not None and parent.isValid() else len(self._entries)
 
     def data(self, index, role=Qt.DisplayRole):
         if not index.isValid() or not (0 <= index.row() < len(self._entries)):
@@ -355,7 +355,7 @@ class EntryDelegate(QStyledItemDelegate):
         painter.setPen(Qt.NoPen)
         if checked:
             painter.setBrush(QColor(palette["accent"]))
-            painter.drawRoundedRect(box, 6, 6)
+            painter.drawRoundedRect(box, RADIUS["xs"], RADIUS["xs"])
             tick = QPainterPath()
             tick.moveTo(box.left() + 5, box.center().y() + 0.5)
             tick.lineTo(box.left() + 8.6, box.bottom() - 5.5)
@@ -366,7 +366,7 @@ class EntryDelegate(QStyledItemDelegate):
         else:
             painter.setPen(QPen(QColor(palette["outline"]), 2))
             painter.setBrush(Qt.NoBrush)
-            painter.drawRoundedRect(box.adjusted(1, 1, -1, -1), 5, 5)
+            painter.drawRoundedRect(box.adjusted(1, 1, -1, -1), RADIUS["xs"], RADIUS["xs"])
 
         # thumbnail
         thumb = QRectF(box.right() + 12, row.center().y() - self.THUMB_H / 2, self.THUMB_W, self.THUMB_H)
@@ -395,7 +395,7 @@ class EntryDelegate(QStyledItemDelegate):
             chip = QRectF(thumb.right() - width - 4, thumb.bottom() - 20, width, 16)
             painter.setPen(Qt.NoPen)
             painter.setBrush(QColor(0, 0, 0, 170))
-            painter.drawRoundedRect(chip, 5, 5)
+            painter.drawRoundedRect(chip, RADIUS["xs"], RADIUS["xs"])
             painter.setPen(QColor("#FFFFFF"))
             painter.drawText(chip, Qt.AlignCenter, text)
 
@@ -667,7 +667,7 @@ class PlaylistPicker(ExpressiveDialog):
         lay.addWidget(self.filters_panel)
 
         actions = QHBoxLayout()
-        actions.setSpacing(6)
+        actions.setSpacing(4)
         self.select_visible_button = QPushButton(_tr_dialogs("Select shown"))
         self.select_visible_button.setProperty("variant", "tonal")
         self.select_visible_button.clicked.connect(lambda: self.model.set_checked(self.proxy.source_rows(), True))

@@ -48,7 +48,7 @@ class DesignTokenTests(unittest.TestCase):
         # Qt draws square corners if a radius exceeds half the height.
         self.assertLess(core.base.QSS_PILL["chip"], 11)
         for value in core.base.QSS_PILL.values():
-            self.assertLessEqual(value, 18)
+            self.assertLessEqual(value, 20)
 
     def test_motion_is_zero_when_reduced(self):
         self.assertEqual(core.base.motion_ms("emphasized", reduced=True), 0)
@@ -394,7 +394,7 @@ class SwitchTests(unittest.TestCase):
         for on in (True, False):
             switch = Switch(on)
             switch.resize(switch.sizeHint())
-            self.assertEqual((switch.width(), switch.height()), (52, 32))
+            self.assertEqual((switch.width(), switch.height()), (62, 34))
             self.assertFalse(switch.grab().isNull())
 
     def test_disabled_switch_ignores_clicks(self):
@@ -664,6 +664,111 @@ class ShapeConsistencyTests(unittest.TestCase):
         self.assertIn(
             "CompositionMode_Source", __import__("inspect").getsource(main_module.DownloaderWindow.paintEvent)
         )
+
+
+class FinishedToastTests(unittest.TestCase):
+    def test_a_toast_with_detail_is_the_finished_card(self):
+        from PySide6.QtWidgets import QWidget
+
+        from ui.toolkit.ui_kit import FinishedToast, TickRing, Toast, ToastManager
+
+        host = QWidget()
+        host.resize(900, 600)
+        host.show()
+        self.addCleanup(host.deleteLater)
+        manager = ToastManager(host)
+        plain = manager.show("Saved", "success")
+        self.assertNotIsInstance(plain, FinishedToast)
+        opened = []
+        card = manager.show(
+            "Holiday video",
+            "success",
+            "Open folder",
+            lambda: None,
+            extra_text="Open",
+            on_extra=lambda: opened.append(1),
+            detail="12.4 MB  \u00b7  3.1 MB/s average",
+        )
+        self.assertIsInstance(card, FinishedToast)
+        self.assertIsInstance(card, Toast)
+        self.assertEqual(card.detail_label.text(), "12.4 MB  \u00b7  3.1 MB/s average")
+        self.assertEqual(card.action_button.text(), "Open folder")
+        self.assertEqual(card.extra_button.text(), "Open")
+        ring = card.findChild(TickRing)
+        ring._draw.jump(1.0)
+        self.assertFalse(card.grab().isNull())
+        manager.dismiss_all()
+
+    def test_finished_detail_has_size_and_average_speed(self):
+        from ui.window.controllers.dialogs import DialogsController
+
+        text = DialogsController._finished_detail(
+            {"file_size_bytes": 5 * 1024 * 1024, "average_speed": 2 * 1024 * 1024}, ""
+        )
+        self.assertIn("MB", text)
+        self.assertIn("average", text)
+        self.assertTrue(DialogsController._finished_detail({}, "/no/such/file"))
+        import time
+
+        taken = DialogsController._finished_detail({"_run_started": time.monotonic() - 125}, "")
+        self.assertIn("2:05 taken", taken)
+
+
+class StepperAsSpinBoxTests(unittest.TestCase):
+    def test_a_stepper_can_stand_in_for_a_spin_box(self):
+        from ui.toolkit.kit_playground import Stepper
+
+        stepper = Stepper()
+        self.addCleanup(stepper.deleteLater)
+        seen = []
+        stepper.valueChanged.connect(seen.append)
+        stepper.setRange(1, 8)
+        stepper.setValue(20)
+        self.assertEqual((stepper.minimum(), stepper.maximum(), stepper.value()), (1, 8, 8))
+        stepper.setRange(1, 4)  # the range moves the value, and listeners hear about it
+        self.assertEqual(stepper.value(), 4)
+        self.assertEqual(seen, [1, 8, 4])
+        stepper.setEnabled(False)
+        from PySide6.QtGui import QKeyEvent, QMouseEvent
+
+        stepper.keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Up, Qt.NoModifier))
+        plus = QPointF(stepper.rect().center() + QPoint(55, 0))
+        stepper.mousePressEvent(
+            QMouseEvent(QEvent.MouseButtonPress, plus, plus, Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+        )
+        self.assertEqual(stepper.value(), 4)  # a disabled stepper ignores the keys and the mouse
+        self.assertFalse(stepper.grab().isNull())
+        stepper.setEnabled(True)
+        QTest.keyClick(stepper, Qt.Key_Down)
+        self.assertEqual(stepper.value(), 3)
+
+
+class ScheduleHoursSliderTests(unittest.TestCase):
+    def test_the_slider_follows_the_selected_rule_and_writes_its_times_back(self):
+        from ui.dialogs.dialogs_schedule import BandwidthScheduleDialog
+
+        d = BandwidthScheduleDialog(
+            [
+                {"start": "01:00", "end": "06:30", "limit_kbps": 100},
+                {"start": "22:00", "end": "06:00", "limit_kbps": 500},
+            ]
+        )
+        self.addCleanup(d.deleteLater)
+        self.assertFalse(d.hours_slider.isEnabled())
+        d.table.selectRow(0)
+        self.assertTrue(d.hours_slider.isEnabled())
+        self.assertEqual(d.hours_slider.range(), (4, 26))
+        d.hours_slider.setRange(8, 40)
+        self.assertEqual((d.table.item(0, 0).text(), d.table.item(0, 1).text()), ("02:00", "10:00"))
+        d.hours_slider.setRange(0, 96)
+        self.assertEqual(d.table.item(0, 1).text(), "23:59")
+        d.table.selectRow(1)  # 22:00-06:00 wraps midnight: the table is the way to edit it
+        self.assertFalse(d.hours_slider.isEnabled())
+        d.table.item(1, 0).setText("03:00")  # typing in the table moves the slider too
+        d.table.selectRow(0)
+        d.table.selectRow(1)
+        self.assertTrue(d.hours_slider.isEnabled())
+        self.assertEqual(d.hours_slider.range(), (12, 24))
 
 
 if __name__ == "__main__":

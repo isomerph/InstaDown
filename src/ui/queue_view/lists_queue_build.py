@@ -3,6 +3,7 @@
 Split out of lists_queue_widget.py so no single file holds the whole window."""
 
 from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtGui import QActionGroup
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -16,7 +17,6 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QSplitter,
     QStackedWidget,
     QTabWidget,
@@ -43,7 +43,10 @@ from core.utils import (
 )
 from ui.queue_view.lists_queue_cards import QUEUE_DRAG_MIME, QueueGroupHeader, QueueItemCard, _muted
 from ui.queue_view.progress_graphs import SegmentMap, SpeedGraph
+from ui.queue_view.stat_tiles import StatTiles
 from ui.toolkit import kit as ui_kit
+from ui.toolkit.kit_playground import Stepper
+from ui.toolkit.lively import SearchPill
 
 
 class QueueBuildMixin:
@@ -83,16 +86,15 @@ class QueueBuildMixin:
         self.settings_popover = QFrame(self, Qt.Popup)
         self.settings_popover.setObjectName("queueSettingsPopover")
         pop = QVBoxLayout(self.settings_popover)
-        pop.setContentsMargins(14, 12, 14, 12)
-        pop.setSpacing(10)
+        pop.setContentsMargins(12, 12, 12, 12)
+        pop.setSpacing(8)
         grid = QGridLayout()
-        grid.setHorizontalSpacing(10)
+        grid.setHorizontalSpacing(8)
         grid.setVerticalSpacing(8)
 
-        self.concurrency_spin = QSpinBox()
+        self.concurrency_spin = Stepper()
         self.concurrency_spin.setRange(MIN_CONCURRENT_DOWNLOADS, MAX_CONCURRENT_DOWNLOADS_CAP)
         self.concurrency_spin.setValue(2)
-        self.concurrency_spin.setFixedWidth(64)
         self.concurrency_spin.setToolTip(tr("How many downloads may run at once", "QueueWidget"))
         self.concurrency_spin.setAccessibleName(tr("Parallel downloads limit", "QueueWidget"))
         self.concurrency_spin.valueChanged.connect(self.manager.set_max_concurrent)
@@ -100,10 +102,9 @@ class QueueBuildMixin:
         grid.addWidget(self.concurrency_spin, 0, 1)
         grid.addWidget(ui_kit.help_button("parallel"), 0, 2)
 
-        self.per_domain_spin = QSpinBox()
+        self.per_domain_spin = Stepper()
         self.per_domain_spin.setRange(1, MAX_CONCURRENT_DOWNLOADS_CAP)
         self.per_domain_spin.setValue(2)
-        self.per_domain_spin.setFixedWidth(64)
         self.per_domain_spin.setToolTip(tr("Maximum simultaneous downloads from the same website", "QueueWidget"))
         self.per_domain_spin.setAccessibleName(tr("Site concurrency limit", "QueueWidget"))
         self.per_domain_spin.valueChanged.connect(self.manager.set_max_concurrent_per_domain)
@@ -215,6 +216,23 @@ class QueueBuildMixin:
         more_menu.addAction(tr("Open download folder", "QueueWidget"), lambda: self.open_folder_requested.emit(""))
         more_menu.addAction(tr("Clear completed / failed", "QueueWidget"), self._clear_completed)
         more_menu.addSeparator()
+        self.completion_menu = more_menu.addMenu(tr("When the queue finishes", "QueueWidget"))
+        self._completion_group = QActionGroup(self.completion_menu)
+        self._completion_actions = {}
+        for action_id, label in (
+            ("none", tr("Do nothing", "QueueWidget")),
+            ("quit", tr("Close the app", "QueueWidget")),
+            ("sleep", tr("Sleep", "QueueWidget")),
+            ("hibernate", tr("Hibernate", "QueueWidget")),
+            ("shutdown", tr("Shut down", "QueueWidget")),
+        ):
+            act = self.completion_menu.addAction(label)
+            act.setCheckable(True)
+            act.setChecked(action_id == "none")
+            self._completion_group.addAction(act)
+            self._completion_actions[action_id] = act
+            act.triggered.connect(lambda _=False, a=action_id: self.completion_action_requested.emit(a))
+        more_menu.addSeparator()
         more_menu.addAction(tr("Retry Failed", "QueueWidget"), self._retry_all_failed)
         self.retry_reason_menu = more_menu.addMenu(tr("Retry failed by reason", "QueueWidget"))
         self.retry_reason_menu.aboutToShow.connect(self._fill_retry_reason_menu)
@@ -241,6 +259,8 @@ class QueueBuildMixin:
         self.filter_edit.setPlaceholderText(tr("Filter by title, URL or folder", "QueueWidget"))
         self.filter_edit.setToolTip(tr("Filter by title, URL or folder", "QueueWidget"))
         self.filter_edit.setAccessibleName(tr("Filter queue by title, URL or folder", "QueueWidget"))
+        self.filter_edit.setMinimumHeight(50)
+        SearchPill(self.filter_edit)  # a round search button while lively motion is on and the box is idle
         self._filter_timer = QTimer(self)
         self._filter_timer.setSingleShot(True)
         self._filter_timer.timeout.connect(self._apply_filter)
@@ -251,8 +271,8 @@ class QueueBuildMixin:
         self.view_toggle = QWidget()
         self.view_toggle.setObjectName("queueViewToggle")
         toggle_layout = QHBoxLayout(self.view_toggle)
-        toggle_layout.setContentsMargins(2, 2, 2, 2)
-        toggle_layout.setSpacing(2)
+        toggle_layout.setContentsMargins(0, 0, 0, 0)
+        toggle_layout.setSpacing(8)
 
         self.cards_view_btn = QToolButton()
         self.cards_view_btn.setText(tr("Cards", "QueueWidget"))
@@ -281,9 +301,13 @@ class QueueBuildMixin:
         bulk.addWidget(self.speed_btn)
         layout.addLayout(bulk)
 
+        self.stat_tiles = StatTiles()
+        layout.addWidget(self.stat_tiles)
+
         # -- Summary and overall progress (one compact row) ------------------
         progress_row = QHBoxLayout()
         self.summary_label = _muted(tr("Nothing queued yet", "QueueWidget"))
+        self.summary_label.setVisible(False)  # the tiles above say the same, in big numbers
         progress_row.addWidget(self.summary_label)
         self.overall_progress_label = _muted("")
         progress_row.addWidget(self.overall_progress_label, 1)
@@ -356,6 +380,7 @@ class QueueBuildMixin:
         # value is something like "1.2 GB / 3.4 GB", so 130px keeps
         # the numbers readable without truncation on any platform.
         self.tree.setColumnWidth(4, 130)
+        self._setup_column_chooser()
         self.tree.setAlternatingRowColors(True)
         self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._show_context_menu)
@@ -381,7 +406,7 @@ class QueueBuildMixin:
         self.detail_tabs.setDocumentMode(True)
         overview = QWidget()
         overview_layout = QVBoxLayout(overview)
-        overview_layout.setContentsMargins(0, 6, 0, 0)
+        overview_layout.setContentsMargins(0, 4, 0, 0)
         overview_layout.setSpacing(4)
         self.detail_label = _muted("")
         overview_layout.addWidget(self.detail_label)
@@ -404,6 +429,14 @@ class QueueBuildMixin:
         self.detail_files.setReadOnly(True)
         self.detail_files.setAccessibleName(tr("Files of the selected download", "QueueWidget"))
         self.detail_tabs.addTab(self.detail_files, tr("Files", "QueueWidget"))
+        self.detail_settings = QPlainTextEdit()
+        self.detail_settings.setReadOnly(True)
+        self.detail_settings.setAccessibleName(tr("Settings of the selected download", "QueueWidget"))
+        self.detail_tabs.addTab(self.detail_settings, tr("Settings", "QueueWidget"))
+        self.detail_advanced = QPlainTextEdit()
+        self.detail_advanced.setReadOnly(True)
+        self.detail_advanced.setAccessibleName(tr("Technical details of the selected download", "QueueWidget"))
+        self.detail_tabs.addTab(self.detail_advanced, tr("Advanced", "QueueWidget"))
         self.detail_tabs.currentChanged.connect(lambda _i: self._refresh_detail_tabs())
         detail_layout.addWidget(self.detail_tabs)
         self.detail_container.setVisible(False)

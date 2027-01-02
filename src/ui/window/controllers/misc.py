@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
 
 from core.base import (
     SPEED_LIMIT_OPTIONS,
-    load_settings,
     logger,
     settings_diff,
     tr,
@@ -19,7 +18,6 @@ from core.base import (
 from core.utils import (
     parse_custom_headers,
 )
-from ui.queue_view.lists import _confirm_plain
 
 
 class MiscController:
@@ -53,7 +51,7 @@ class MiscController:
             # means "keep the restored file but don't persist a UI
             # snapshot that doesn't match it".
             try:
-                self._w.settings = load_settings()
+                self._w.settings = self._w.services.load()
                 self._w._apply_window_level_settings(self._w.settings)
             except Exception as error:  # noqa: BLE001
                 logger.error(f"Failed to apply restored settings: {error}")
@@ -184,7 +182,6 @@ class MiscController:
         d["max_concurrent_per_domain"] = self._w.queue_widget.per_domain_spin.value()
         d["scheduled_start"] = self._w.queue_widget.scheduled_start_edit.text()
         d["scheduled_start_at"] = self._w.queue_manager.get_schedule_target_iso()
-        d["auto_check_ytdlp_updates"] = self._w._auto_update_action.isChecked()
         d["auto_check_app_updates"] = self._w._auto_app_update_action.isChecked()
         d["app_update_channel"] = self._w.settings.get("app_update_channel", "Stable")
         d["last_app_update_check"] = self._w.settings.get("last_app_update_check", "")
@@ -317,10 +314,13 @@ class MiscController:
         current = self._w._current_settings_dict()
         merged = validate_settings(raw, base=current)
 
+        for key in ("cloud_upload_enabled", "cloud_remote", "cloud_upload_mode"):
+            if key in current:
+                merged[key] = current[key]  # where files are sent is never taken from a file
         risky_command = (merged.get("post_download_command") or "").strip()
         current_command = (current.get("post_download_command") or "").strip()
         if risky_command and risky_command != current_command:
-            keep = _confirm_plain(
+            keep = self._w.services.ask(
                 self._w,
                 tr("Import Settings - Command Found", "MainWindow"),
                 tr(
@@ -350,7 +350,7 @@ class MiscController:
         risky_webhook = (merged.get("webhook_url") or "").strip()
         current_webhook = (current.get("webhook_url") or "").strip()
         if risky_webhook and risky_webhook != current_webhook:
-            keep = _confirm_plain(
+            keep = self._w.services.ask(
                 self._w,
                 tr("Import Settings - Webhook URL Found", "MainWindow"),
                 tr(
@@ -388,7 +388,7 @@ class MiscController:
             shown = "\n".join(f"    {c}" for c in sorted(new_commands))
             if raw_changed:
                 shown += ("\n" if shown else "") + f"    yt-dlp options: {new_raw[:300]}"
-            keep = _confirm_plain(
+            keep = self._w.services.ask(
                 self._w,
                 tr("Import Settings - Commands Found", "MainWindow"),
                 tr(
@@ -428,7 +428,7 @@ class MiscController:
             "The imported file would change {count} setting(s):\n\n{rows}",
             "MainWindow",
         ).format(count=len(diff), rows="\n".join(rows))
-        if not _confirm_plain(
+        if not self._w.services.ask(
             self._w,
             tr("Confirm Settings Import", "MainWindow"),
             message + "\n\n" + tr("Apply these changes?", "MainWindow"),

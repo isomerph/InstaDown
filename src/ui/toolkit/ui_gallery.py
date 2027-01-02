@@ -34,7 +34,7 @@ from ui.toolkit import kit as ui_kit
 def _section(title: str, *widgets) -> QGroupBox:
     box = QGroupBox(title)
     layout = QHBoxLayout(box)
-    layout.setSpacing(10)
+    layout.setSpacing(8)
     for widget in widgets:
         layout.addWidget(widget)
     layout.addStretch(1)
@@ -58,7 +58,7 @@ class Gallery(QMainWindow):
         scroll.setWidget(page)
         root = QVBoxLayout(page)
         root.setContentsMargins(24, 24, 24, 24)
-        root.setSpacing(14)
+        root.setSpacing(12)
 
         root.addWidget(ui_kit.page_header("Design system", "Tokens, controls and components"))
 
@@ -173,6 +173,11 @@ class Gallery(QMainWindow):
         extras.addChip("chapters", "Chapters")
         extras.setFixedWidth(330)
         root.addWidget(_section("Chips", resolution, extras))
+        root.addWidget(
+            _section(
+                "Playful controls", ui_kit.Stepper(0, 10, 3), ui_kit.StarRating(3), ui_kit.RangeSlider(0, 24, 6, 18)
+            )
+        )
         root.addWidget(_section("Switches", Switch(True), Switch(False), QLabel("Auto-check for updates")))
         folder = TextField("Download folder", text="C:/Users/you/Downloads", icon="folder", clearable=True)
         bad = TextField("Link", text="htp://oops")

@@ -27,12 +27,12 @@ from core.base import (
     MIN_CONCURRENT_DOWNLOADS,
     __version__,
     logger,
-    save_settings,
     tr,
 )
 from ui.dialogs.dialogs import (
     show_about_dialog,
 )
+from ui.toolkit.kit_playground import Stepper
 from ui.window.main_support import _muted
 
 
@@ -65,7 +65,7 @@ class QueueController:
         """Write settings immediately (they are otherwise saved on exit), so
         a rule or command you just set isn't lost if the app crashes."""
         try:
-            save_settings(self._w._current_settings_dict())
+            self._w.services.save(self._w._current_settings_dict())
         except Exception as error:  # noqa: BLE001
             logger.warning(f"Could not save settings: {error}")
 
@@ -110,6 +110,16 @@ class QueueController:
         if row is not None and hasattr(self._w, "settings_tabs"):
             self._w.settings_tabs.setCurrentIndex(row)
 
+    def _open_setting_by_key(self, key: str) -> None:
+        """Go to the Settings page and the category that holds a saved setting (a "What's new" link uses this)."""
+        from ui.dialogs.onboarding import setting_category
+
+        name = setting_category(key)
+        if not name:
+            return
+        self._w._show_page("settings")
+        self._w._show_settings_category(name)
+
     def _settings_page(self, title: str) -> tuple:
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -118,7 +128,7 @@ class QueueController:
         page.setObjectName("pageRoot")
         scroll.setWidget(page)
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
         layout.addWidget(self._w._page_header(title))
         return scroll, layout
@@ -157,16 +167,6 @@ class QueueController:
         update_box = QGroupBox(tr("Updates", "MainWindow"))
         update_content = QVBoxLayout(update_box)
 
-        # Two-way binding with the QActions that drive the Help menu, so
-        # toggling either control updates the other.
-        self._w._general_auto_ytdlp_check = QCheckBox(
-            tr("Auto-check for yt-dlp updates daily", "MainWindow"),
-        )
-        self._w._general_auto_ytdlp_check.setChecked(self._w._auto_update_action.isChecked())
-        self._w._general_auto_ytdlp_check.toggled.connect(self._w._auto_update_action.setChecked)
-        self._w._auto_update_action.toggled.connect(self._w._general_auto_ytdlp_check.setChecked)
-        update_content.addWidget(self._w._general_auto_ytdlp_check)
-
         self._w._general_auto_app_check = QCheckBox(
             tr("Auto-check for app updates daily", "MainWindow"),
         )
@@ -187,9 +187,6 @@ class QueueController:
         update_content.addLayout(channel_row)
 
         check_row = QHBoxLayout()
-        check_ytdlp_btn = QPushButton(tr("Check for yt-dlp updates now", "MainWindow"))
-        check_ytdlp_btn.clicked.connect(lambda: self._w._check_ytdlp_update(silent=False))
-        check_row.addWidget(check_ytdlp_btn)
         check_app_btn = QPushButton(tr("Check for app updates now", "MainWindow"))
         check_app_btn.clicked.connect(lambda: self._w._check_app_update(silent=False))
         check_row.addWidget(check_app_btn)
@@ -324,13 +321,36 @@ class QueueController:
                 "auto_clean_stale_days", int(self._w.settings_auto_clean_days.currentData() or 30)
             )
         )
+        self._w.settings_auto_clean_action = QComboBox()
+        self._w.settings_auto_clean_action.addItem(tr("Move to a _stale folder", "MainWindow"), "stale")
+        self._w.settings_auto_clean_action.addItem(tr("Move to the Recycle Bin / Trash", "MainWindow"), "trash")
+        self._w.settings_auto_clean_action.setCurrentIndex(
+            max(
+                0, self._w.settings_auto_clean_action.findData(self._w.settings.get("auto_clean_stale_action", "stale"))
+            )
+        )
+        self._w.settings_auto_clean_action.setAccessibleName(tr("Where stale partial files go", "MainWindow"))
+        self._w.settings_auto_clean_action.currentIndexChanged.connect(
+            lambda _i: self._w.settings.__setitem__(
+                "auto_clean_stale_action", str(self._w.settings_auto_clean_action.currentData() or "stale")
+            )
+        )
+        self._w.settings_auto_clean_daily = QCheckBox(
+            tr("Also check once a day while the app stays open", "MainWindow")
+        )
+        self._w.settings_auto_clean_daily.setChecked(bool(self._w.settings.get("auto_clean_stale_daily", False)))
+        self._w.settings_auto_clean_daily.toggled.connect(
+            lambda on: self._w.settings.__setitem__("auto_clean_stale_daily", bool(on))
+        )
         stale_layout.addWidget(self._w.settings_auto_clean_check)
         stale_layout.addWidget(self._w.settings_auto_clean_days)
+        stale_layout.addWidget(self._w.settings_auto_clean_action)
+        stale_layout.addWidget(self._w.settings_auto_clean_daily)
         stale_layout.addWidget(
             _muted(
                 tr(
                     "Off by default. Files nothing in the queue owns are moved to a _stale folder inside the download "
-                    "folder, not deleted. You can also clean up by hand from Tools → Storage.",
+                    "folder or to the Recycle Bin, never deleted for good. You can also clean up by hand from Tools → Storage.",
                     "MainWindow",
                 )
             )
@@ -349,7 +369,8 @@ class QueueController:
         concurrency = QGroupBox(tr("Queue behavior", "MainWindow"))
         concurrency_row = QHBoxLayout(concurrency)
         concurrency_row.addWidget(QLabel(tr("Parallel downloads:", "MainWindow")))
-        self._w.settings_concurrency_spin = QSpinBox()
+        self._w.settings_concurrency_spin = Stepper()
+        self._w.settings_concurrency_spin.setAccessibleName(tr("Parallel downloads limit", "MainWindow"))
         self._w.settings_concurrency_spin.setRange(
             MIN_CONCURRENT_DOWNLOADS,
             MAX_CONCURRENT_DOWNLOADS_CAP,

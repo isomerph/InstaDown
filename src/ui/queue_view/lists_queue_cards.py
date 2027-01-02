@@ -2,7 +2,7 @@
 
 Split out of lists_queue.py; everything here is still importable from lists_queue."""
 
-from PySide6.QtCore import QMimeData, QPoint, Qt, Signal
+from PySide6.QtCore import QMimeData, QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QDrag, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -28,7 +28,11 @@ from core.utils import (
 )
 from ui.queue_view.facade import FacadeProxy
 from ui.toolkit import kit as ui_kit
+from ui.toolkit import motion
+from ui.toolkit.kind_blob import KindBlob
 from ui.toolkit.kit import CardProgress, StatusChip, focus_sibling_card, tone_for_status
+from ui.toolkit.kit_base import hue, pal
+from ui.toolkit.lively import STATUS_TINT, card_fill, card_shape
 
 # Former module names resolve through the facade at call time.
 library_dialogs = FacadeProxy()
@@ -127,6 +131,11 @@ def _status_display(item: QueueItem) -> str:
     # (circle, chevron, half-moon, pause bars, check, cross, X) so they
     # remain distinguishable at a glance even in greyscale. Colour +
     # glyph + text - three redundant signals.
+    cloud = {"uploading": tr("Uploading to cloud...", "QueueWidget"), "uploaded": tr("Uploaded", "QueueWidget")}
+    cloud["failed"] = tr("Upload failed", "QueueWidget")
+    if item.get("status") == "Done" and item.get("cloud_state") in cloud:
+        glyph = "\u2713 " if item.get("cloud_state") != "failed" else "\u26a0 "
+        return glyph + tr("Done", "QueueWidget") + " \u00b7 " + cloud[item["cloud_state"]]
     return {
         "Queued": "\u25cb " + tr("Queued", "QueueWidget"),
         "Downloading": "\u25bc " + tr("Downloading", "QueueWidget"),
@@ -192,6 +201,7 @@ class QueueItemCard(QFrame):
         self.item_id = item_id
         self._status = "Queued"
         self._has_thumbnail = False
+        self._kind = ""
         self.setProperty("queueCard", True)
         self.setProperty("selected", False)
         self.setProperty("status", "queued")
@@ -205,15 +215,21 @@ class QueueItemCard(QFrame):
         # and the focus ring never drew.
         self.setFocusPolicy(Qt.StrongFocus)
 
+        # Lively motion: the card paints its own background, and its shape follows these springs.
+        self._hover_spring = motion.Spring(self, 0.0, self.update)
+        self._open_spring = motion.Spring(self, 0.0, self.update)
+
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 8, 8, 8)
+        layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(12)
 
         # -- Thumbnail ------------------------------------------------
         self.thumbnail = QLabel()
         self.thumbnail.setObjectName("queueCardThumb")
+        self.thumbnail.setStyleSheet("QLabel#queueCardThumb { background: transparent; border: none; }")
         self.thumbnail.setFixedSize(self.THUMB_W, self.THUMB_H)
         self.thumbnail.setAlignment(Qt.AlignCenter)
+        self._blob = KindBlob(self.thumbnail)
         self._render_placeholder()
         layout.addWidget(self.thumbnail, 0, Qt.AlignTop)
 
@@ -247,7 +263,13 @@ class QueueItemCard(QFrame):
 
         layout.addLayout(middle, 1)
 
-        # -- Right column: quick action + menu ------------------------
+        # -- Right column: big percent, quick action + menu -----------
+        self.pct_label = QLabel("")
+        self.pct_label.setObjectName("queueCardPercent")
+        self.pct_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.pct_label.setMinimumWidth(58)
+        self.pct_label.setVisible(False)
+        layout.addWidget(self.pct_label, 0, Qt.AlignVCenter)
         self.quick_btn = ui_kit.icon_button("pause", tr("Pause", "QueueWidget"))
         self.quick_btn.clicked.connect(self._on_quick_clicked)
         self.quick_btn.setVisible(False)
@@ -271,10 +293,14 @@ class QueueItemCard(QFrame):
         self.setProperty("status", self._status_tag(status))
         self.style().unpolish(self)
         self.style().polish(self)
+        if not self._has_thumbnail or self._kind:
+            self._render_placeholder()
 
         raw_title = item.get("title") or item.get("url") or "Untitled"
         display_title = raw_title if len(raw_title) <= 90 else raw_title[:87] + "\u2026"
         self.title_label.setText(display_title)
+        if not self._has_thumbnail or self._kind:
+            self._render_placeholder()
         self.title_label.setToolTip(raw_title)
 
         self.status_chip.setText(_status_display(item))
@@ -345,6 +371,10 @@ class QueueItemCard(QFrame):
         self.progress_bar.set_waving(status == "Downloading")
         self.progress_bar.setValue(pct)
         self.progress_bar.setVisible(status in ("Downloading", "Verifying", "Paused") or pct > 0)
+        self.pct_label.setText(f"{pct}%")
+        self.pct_label.setVisible(status in ("Downloading", "Verifying", "Paused"))
+        self.progress_bar.set_tint(self._card_tint().name())
+        self.pct_label.setStyleSheet(f"color: {self._card_tint().name()}; font-weight: 800; font-size: 15pt;")
 
         action = self._primary_action_for_status(status)
         if action:
@@ -361,7 +391,38 @@ class QueueItemCard(QFrame):
         else:
             self.quick_btn.setVisible(False)
 
+    def enterEvent(self, event) -> None:
+        self._hover_spring.to(1.0)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        self._hover_spring.to(0.0)
+        super().leaveEvent(event)
+
+    def paintEvent(self, event) -> None:
+        if motion.lively():
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.Antialiasing)
+            hover = max(0.0, self._hover_spring.value)
+            opened = max(0.0, self._open_spring.value)
+            rect = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+            radius = card_shape(hover, opened, rect.height())
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(
+                card_fill(
+                    str(self.property("status") or ""),
+                    min(hover, 1.0),
+                    min(opened, 1.0),
+                    ui_kit.pal(),
+                    self._card_tint(),
+                )
+            )
+            painter.drawRoundedRect(rect, radius, radius)
+            painter.end()
+        super().paintEvent(event)
+
     def set_selected(self, selected: bool) -> None:
+        self._open_spring.to(1.0 if selected else 0.0)
         self.setProperty("selected", bool(selected))
         self.style().unpolish(self)
         self.style().polish(self)
@@ -401,12 +462,23 @@ class QueueItemCard(QFrame):
         y = int(round((self.THUMB_H - scaled_logical_h) / 2))
         painter.drawPixmap(x, y, scaled)
         painter.end()
+        self._blob.hide()
+        self._kind = ""
         self.thumbnail.setPixmap(canvas)
         self._has_thumbnail = True
 
     # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------
+
+    def _card_tint(self) -> QColor:
+        """Each card has its own colour from the rainbow, picked by its title; a failed one is always the error red."""
+        palette = pal()
+        status = self._status
+        if status in ("Failed", "Canceled"):
+            return QColor(palette[STATUS_TINT.get(self._status_tag(status), "danger")])
+        label = getattr(self, "title_label", None)
+        return QColor(hue(label.text() if label is not None else "") or palette["accent"])
 
     @staticmethod
     def _status_tag(status: str) -> str:
@@ -442,17 +514,31 @@ class QueueItemCard(QFrame):
 
     def set_kind_icon(self, kind: str) -> None:
         """A file-type icon in the thumbnail slot, for downloads that are plain files."""
-        self.thumbnail.setPixmap(ui_kit.file_kind_pixmap(kind, self.THUMB_W, self.THUMB_H, self._device_pixel_ratio()))
+        self._kind = kind
         self._has_thumbnail = True
+        self._render_placeholder()
+
+    PLACEHOLDER_ICONS = {
+        "Downloading": "download",
+        "Verifying": "badge-check",
+        "Done": "circle-check",
+        "Paused": "clock",
+        "Queued": "clock",
+        "Failed": "circle-alert",
+        "Canceled": "circle-x",
+    }
 
     def _render_placeholder(self) -> None:
-        dpr = self._device_pixel_ratio()
-        physical_w = int(round(self.THUMB_W * dpr))
-        physical_h = int(round(self.THUMB_H * dpr))
-        pm = QPixmap(physical_w, physical_h)
-        pm.setDevicePixelRatio(dpr)
-        pm.fill(QColor(0, 0, 0, 20))
-        self.thumbnail.setPixmap(pm)
+        """A blob in the card's colour with the status icon (or the file kind's glyph) until a real thumbnail arrives."""
+        self.thumbnail.clear()
+        self._blob.setGeometry(0, 0, self.THUMB_W, self.THUMB_H)
+        self._blob.set_look(
+            self._card_tint(),
+            self._kind,
+            self.PLACEHOLDER_ICONS.get(self._status, "download"),
+            self._status == "Downloading" or self._status == "Verifying",
+        )
+        self._blob.show()
 
     def _on_quick_clicked(self) -> None:
         action = self._primary_action_for_status(self._status)
@@ -539,7 +625,7 @@ class QueueGroupHeader(QFrame):
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 8, 8, 8)
-        layout.setSpacing(10)
+        layout.setSpacing(8)
 
         # Store the icon label and name so a theme change can re-render
         # it. The pixmap is a rendered PNG-like raster - switching to a

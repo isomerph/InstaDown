@@ -34,23 +34,21 @@ from core.base import (
     save_ignored_urls,
     tr,
 )
+from core.theme.design_tokens import QSS_PILL
 from core.utils import (
     format_size,
-    free_disk_bytes,
     normalize_url,
     space_shortfall,
 )
 from ui.dialogs.dialogs import (
-    AdvancedOptionsDialog,
     IgnoredLinksDialog,
     URLPreviewDialog,
     URLRulesDialog,
 )
-from ui.pages.panels import run_palette
-from ui.queue_view.lists import _confirm_plain, _safe_pct
+from ui.queue_view.lists import _safe_pct
 from ui.toolkit import kit as ui_kit
 from ui.toolkit.notify_throttle import NotifyThrottle
-from ui.window.main_support import _MAX_URL_FILE_BYTES, _find_app_icon_path
+from ui.window.main_support import _find_app_icon_path
 
 try:
     from plyer import notification as plyer_notification
@@ -301,7 +299,7 @@ class DialogsController:
             return
         try:
             with open(path, "rb") as handle:
-                text = handle.read(_MAX_URL_FILE_BYTES).decode("utf-8-sig", errors="ignore")
+                text = handle.read(self._w.services.url_file_limit()).decode("utf-8-sig", errors="ignore")
         except OSError as e:
             self._w.log(f"Import failed: {e}")
             return
@@ -312,7 +310,7 @@ class DialogsController:
         self._w.log(f"Imported {len(accepted)} URL(s) from {path}; filtered {len(urls) - len(accepted)} by host rules.")
 
     def _open_advanced_options(self, initial_category: str = "") -> None:
-        dialog = AdvancedOptionsDialog(
+        dialog = self._w.services.advanced_options_dialog(
             self._w.options_panel.current_settings_dict(),
             self._w.options_panel.quality_preset_combo.currentText(),
             initial_category,
@@ -336,7 +334,7 @@ class DialogsController:
         self._w._refresh_all_quality_options()
 
     def _open_command_palette(self) -> None:
-        run_palette(self._w, self._w._build_commands(), self._w._recent_commands, self._search_commands)
+        self._w.services.palette(self._w, self._w._build_commands(), self._w._recent_commands, self._search_commands)
 
     def _search_commands(self, query: str) -> list:
         """Matches in the queue and History, shown under the commands in the palette."""
@@ -375,11 +373,11 @@ class DialogsController:
         if getattr(self._w, "_dry_run_dialog_shown", False):
             return True
         total, _complete = self._w._estimate_batch_bytes()
-        free = free_disk_bytes(str(base_folder))
+        free = self._w.services.free_bytes(str(base_folder))
         shortfall = space_shortfall(total, free)
         if shortfall is None:
             return True
-        return _confirm_plain(
+        return self._w.services.ask(
             self._w,
             tr("Not enough free space", "MainWindow"),
             tr(
@@ -414,7 +412,7 @@ class DialogsController:
             if size_is_partial:
                 message += " (some videos couldn't be estimated, so the real total may be higher)"
 
-        free = free_disk_bytes(str(base_folder))
+        free = self._w.services.free_bytes(str(base_folder))
         if free is not None:
             message += f"\nFree disk space: {format_size(free)}"
             if total_bytes and total_bytes > free:
@@ -422,7 +420,7 @@ class DialogsController:
 
         message += "\n\nContinue?"
 
-        return _confirm_plain(
+        return self._w.services.ask(
             self._w,
             tr("Confirm large playlist download", "MainWindow"),
             message,
@@ -552,7 +550,7 @@ class DialogsController:
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor("#202124"))
         badge = QRect(38, 0, 26, 22)
-        painter.drawRoundedRect(badge, 10, 10)
+        painter.drawRoundedRect(badge, QSS_PILL["label"], QSS_PILL["label"])
         painter.setPen(QColor("white"))
         painter.setFont(QFont("Segoe UI", 9, QFont.Bold))
         painter.drawText(badge, Qt.AlignCenter, str(min(tracked, 99)))
@@ -616,6 +614,9 @@ class DialogsController:
 
         if not (self._w.isVisible() and not self._w.isMinimized() and hasattr(self._w, "_toasts")):
             return
+        confetti = getattr(self._w, "confetti", None)
+        if confetti is not None:
+            confetti.burst()  # only with Lively motion on
         item = self._w.queue_manager.get_item(item_id) or {}
         path = item.get("file_path") or ""
         group = getattr(self._w, "_finish_group", None)
@@ -641,17 +642,43 @@ class DialogsController:
         target = group["path"]
         if group["count"] == 1 and target:
             group["toast"] = self._w._toasts.show(
-                text,
+                group["title"] or text,
                 "success",
-                tr("Show in folder", "MainWindow"),
+                tr("Open folder", "MainWindow"),
                 lambda p=target: reveal_file(p),
-                extra_text=tr("Open file", "MainWindow"),
+                extra_text=tr("Open", "MainWindow"),
                 on_extra=lambda p=target: open_file(p),
+                detail=self._finished_detail(item, target),
             )
         else:
             group["toast"] = self._w._toasts.show(
                 text, "success", tr("Show in Queue", "MainWindow"), lambda: self._w._show_page("queue")
             )
+
+    @staticmethod
+    def _finished_detail(item: dict, path: str) -> str:
+        """ "12.4 MB - 3.1 MB/s average" for the finished card; empty when nothing is known."""
+        import os
+        import time
+
+        from core.formatting import format_duration, format_size, format_speed
+
+        size = int(item.get("file_size_bytes") or 0)
+        if not size:
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                size = 0
+        parts = [format_size(size)] if size else []
+        started = item.get("_run_started")
+        if isinstance(started, int | float):
+            taken = time.monotonic() - started
+            if taken >= 1:
+                parts.append(tr("{time} taken", "MainWindow").format(time=format_duration(taken)))
+        speed = item.get("average_speed")
+        if isinstance(speed, int | float) and speed > 0:
+            parts.append(tr("{speed} average", "MainWindow").format(speed=format_speed(speed)))
+        return "  \u00b7  ".join(parts) or tr("Download complete", "MainWindow")
 
     def _show_notification(self, title: str, message: str, success: bool) -> None:
         """Phase 6: prefer an in-window toast when the user can see it,

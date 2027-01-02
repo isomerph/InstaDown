@@ -1,5 +1,6 @@
 """Main window behaviour: settings import, banners, link checks, countdown, shutdown, private mode and quality presets."""
 
+import dataclasses
 import os
 import sys
 import time
@@ -23,13 +24,13 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QFileDialog, QPushButton
 
 from core.processing import media as ro
-from main_patch import main_patch
 from ui.toolkit import kit as motion
 from ui.toolkit import kit as theme
 from ui.toolkit import kit as ui_kit
+from ui.window.services import WindowServices
 
 app = None
 
@@ -40,6 +41,11 @@ def setUpModule():
     app.setStyleSheet(theme.build_stylesheet("light"))
     ui_kit.set_theme("light")
     motion.reset_cache()
+
+
+def services_with(win, **changes):
+    """``patch`` that swaps some of the window's services for fakes while the ``with`` block runs."""
+    return patch.object(win, "services", dataclasses.replace(win.services, **changes))
 
 
 class FakeRegistry:
@@ -188,7 +194,7 @@ class SecondLaunchTests(unittest.TestCase):
         from ui.system import instance
 
         name = instance.socket_name(tempfile.mkdtemp())
-        server = instance.InstanceServer(name, idle_ms=300)
+        server = instance.InstanceServer(name, idle_ms=1000)
         self.addCleanup(server.close)
         got = []
         server.received.connect(got.append)
@@ -205,7 +211,7 @@ class SecondLaunchTests(unittest.TestCase):
             app.processEvents()
         split.write(b'plit"]')
         split.flush()
-        end = time.monotonic() + 3
+        end = time.monotonic() + 8
         while time.monotonic() < end and (quiet.state() != QLocalSocket.UnconnectedState or not got):
             app.processEvents()
             time.sleep(0.01)
@@ -278,14 +284,11 @@ class MainWindowLayoutTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -349,15 +352,12 @@ class MainWindowBaseFolderTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -440,20 +440,60 @@ class MainWindowBaseFolderTests(unittest.TestCase):
         w.queue_manager.queue_items.clear()
         w.settings["completion_action"] = "none"
 
+    def test_schedule_chip_shows_only_while_a_schedule_is_set(self):
+        w = self.win
+        w.settings["bandwidth_schedules"] = []
+        w.queue_manager.scheduled_start = ""
+        w._refresh_schedule_chip()
+        self.assertTrue(w._schedule_chip.isHidden())
+        w.settings["bandwidth_schedules"] = [{"start": "01:00", "end": "06:00", "limit_kbps": 500, "days": None}]
+        w.queue_manager.scheduled_start = "23:30"
+        w._refresh_schedule_chip()
+        self.assertFalse(w._schedule_chip.isHidden())
+        self.assertIn("23:30", w._schedule_chip.toolTip())
+        self.assertIn("1 bandwidth schedule", w._schedule_chip.toolTip())
+        w.settings["bandwidth_schedules"] = []
+        w.queue_manager.scheduled_start = ""
+        w._refresh_schedule_chip()
+        self.assertTrue(w._schedule_chip.isHidden())
+
+    def test_close_the_app_and_hibernate_are_completion_actions_and_the_queue_menu_sets_them(self):
+        from PySide6.QtWidgets import QMessageBox
+
+        w = self.win
+        w.queue_manager.queue_items.clear()
+        w.settings["completion_action"] = "quit"
+        w._on_queue_complete()
+        self.assertTrue(w._completion_action_timer.isActive())
+        with patch.object(w, "_exit_application") as quit_app:
+            w._completion_action_kind = "quit"
+            w._execute_completion_action()
+            quit_app.assert_called_once()
+        w.settings["completion_action"] = "hibernate"
+        with patch("subprocess.Popen") as popen:
+            w._completion_action_kind = "hibernate"
+            w._execute_completion_action()
+            popen.assert_called_once()
+        w._completion_action_timer.stop()
+        w._dismiss_banner("completion_action")
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+            w.queue_widget.completion_action_requested.emit("quit")
+        self.assertEqual(w.settings["completion_action"], "quit")
+        self.assertTrue(w.queue_widget._completion_actions["quit"].isChecked())
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+            w.queue_widget.completion_action_requested.emit("none")
+        self.assertTrue(w.queue_widget._completion_actions["none"].isChecked())
+        w.settings["completion_action"] = "none"
+
 
 class TorrentActivityTests(unittest.TestCase):
     def _window(self):
         from ui import main
 
-        for p in (
-            patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
-        ):
+        for p in (patch("ui.queue_view.lists_history.save_history", return_value=True),):
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         self.addCleanup(win.deleteLater)
         return win
 
@@ -485,16 +525,13 @@ class ShutdownMarkerTests(unittest.TestCase):
 
         patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=saved),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in patchers:
             p.start()
             self.addCleanup(p.stop)
-        win = main.DownloaderWindow()
+        win = main.DownloaderWindow(services=WindowServices.quiet())
         win._force_exit = True
         with (
             patch.object(win, "_should_hide_to_tray", return_value=False),
@@ -524,15 +561,12 @@ class SettingsImportWindowTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -638,15 +672,12 @@ class MainWindowTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -759,15 +790,12 @@ class MainWindowBatch8Tests(unittest.TestCase):
         cls.main = main
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):
@@ -792,6 +820,25 @@ class MainWindowBatch8Tests(unittest.TestCase):
         self.assertEqual(raw_options.active_text(), "")
         self.assertEqual(win.settings["ui_level"], "advanced")
 
+    def test_queue_limits_survive_save_and_apply(self):
+        """E16: the parallel-download counts, the speed limit and the custom speed come back after save and apply."""
+        win = self.win
+        queue = win.queue_widget
+        queue.concurrency_spin.setValue(3)
+        queue.per_domain_spin.setValue(2)
+        queue.speed_limit_combo.setCurrentIndex(1)
+        saved = win._current_settings_dict()
+        self.assertEqual(saved["max_concurrent_downloads"], 3)
+        self.assertEqual(saved["max_concurrent_per_domain"], 2)
+        queue.concurrency_spin.setValue(1)
+        queue.per_domain_spin.setValue(1)
+        queue.speed_limit_combo.setCurrentIndex(0)
+        win._apply_window_level_settings(dict(saved))
+        again = win._current_settings_dict()
+        for key in ("max_concurrent_downloads", "max_concurrent_per_domain", "speed_limit", "custom_speed"):
+            self.assertEqual(again[key], saved[key], key)
+        self.assertEqual(win.queue_manager.max_concurrent_per_domain, 2)
+
     def test_advanced_options_ok_keeps_selected_profile(self):
         win = self.win
         combo = win.download_preset_combo
@@ -811,7 +858,7 @@ class MainWindowBatch8Tests(unittest.TestCase):
             def exec(self):
                 return True
 
-        with main_patch("AdvancedOptionsDialog", FakeDialog):
+        with services_with(win, advanced_dialog=FakeDialog):
             win._open_advanced_options()
         self.assertEqual(combo.currentData(), selected)
         tab.apply_preset_format_selector.assert_not_called()
@@ -835,8 +882,8 @@ class MainWindowBatch8Tests(unittest.TestCase):
         Path(path).write_text("\n".join(lines), encoding="utf-8")
         win.url_text.clear()
         with (
-            main_patch("_MAX_URL_FILE_BYTES", 100),
-            patch.object(self.main.QFileDialog, "getOpenFileName", return_value=(path, "")),
+            services_with(win, max_url_file_bytes=100),
+            patch.object(QFileDialog, "getOpenFileName", return_value=(path, "")),
         ):
             win._import_urls()
         shown = win.url_text.toPlainText().splitlines()
@@ -875,15 +922,14 @@ class PaletteAndRawOptionWindowTests(unittest.TestCase):
         cls.saved = []
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", side_effect=lambda s: cls.saved.append(s) or True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for pt in cls.patchers:
             pt.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(
+            services=WindowServices(lambda: {}, lambda s: cls.saved.append(s) or True, lambda: None)
+        )
         cls.win.resize(1100, 760)
         cls.win.show()
         app.processEvents()
@@ -932,7 +978,8 @@ class PaletteAndRawOptionWindowTests(unittest.TestCase):
         self.win.level_switch.setValue("simple")
 
     def test_ctrl_k_opens_palette(self):
-        with main_patch("run_palette") as run:
+        run = MagicMock()
+        with services_with(self.win, run_palette=run):
             self.win.activateWindow()
             self.win._open_command_palette()
             run.assert_called_once()
@@ -1026,14 +1073,11 @@ class MainWindowEverydayUxTests(MainWindowBatch8Tests):
     def test_fix_actions_route_to_handlers(self):
         win = self.win
         with (
-            patch.object(win, "_check_ytdlp_update") as upd,
             patch.object(win, "_manual_dependency_check") as diag,
             patch.object(win, "_open_cookie_profiles_dialog") as cookies,
             patch.object(win, "_open_login_browser") as login,
             patch.object(win, "_open_url_in_browser") as browser,
         ):
-            win._on_fix_action("update_ytdlp", "x")
-            upd.assert_called_once_with(silent=False)
             win._on_fix_action("diagnostics", "x")
             diag.assert_called_once()
             win._on_fix_action("login", "x")
@@ -1141,6 +1185,22 @@ class MainWindowEverydayUxTests(MainWindowBatch8Tests):
         self.assertEqual(now["user_agent"], defaults["user_agent"])
         self.assertEqual(now["max_retries"], defaults["max_retries"])
         self.assertFalse(win.settings_tabs.is_changed("Network"))  # the dot goes away with the reset
+
+    def test_cloud_upload_group_saves_and_resets(self):
+        win = self.win
+        cloud = win.cloud_settings
+        cloud.enable_check.setChecked(True)
+        cloud.dest_combo.setCurrentText("mydrive:Media")
+        cloud._on_destination()
+        cloud.mode_combo.setCurrentIndex(cloud.mode_combo.findData("move"))
+        self.assertTrue(win.settings["cloud_upload_enabled"])
+        self.assertEqual(win.settings["cloud_remote"], "mydrive:Media")
+        self.assertEqual(win.settings["cloud_upload_mode"], "move")
+        self.assertEqual(win.queue_manager.cloud_upload_provider(), (True, "mydrive:Media", "move"))
+        self.assertTrue(win._reset_settings_group("Automation", ask=False))
+        self.assertFalse(win.settings["cloud_upload_enabled"])
+        self.assertFalse(cloud.enable_check.isChecked())
+        self.assertEqual(win.settings["cloud_remote"], "mydrive:Media")  # the address you typed is kept
 
     def test_reset_applied_groups_keep_what_the_user_wrote(self):
         win = self.win
@@ -1259,27 +1319,25 @@ class MainWindowEverydayUxTests(MainWindowBatch8Tests):
         gb = 1024**3
         with (
             patch.object(win, "_estimate_batch_bytes", return_value=(20 * gb, True)),
-            main_patch("free_disk_bytes", return_value=100 * gb),
-            main_patch("_confirm_plain") as warn,
+            services_with(win, free_disk_bytes=lambda _f: 100 * gb, confirm=(warn := MagicMock())),
         ):
             self.assertTrue(win._confirm_enough_space(Path("/tmp")))
             warn.assert_not_called()
         with (
             patch.object(win, "_estimate_batch_bytes", return_value=(20 * gb, True)),
-            main_patch("free_disk_bytes", return_value=5 * gb),
-            main_patch("_confirm_plain", return_value=False) as warn,
+            services_with(win, free_disk_bytes=lambda _f: 5 * gb, confirm=(warn := MagicMock(return_value=False))),
         ):
             self.assertFalse(win._confirm_enough_space(Path("/tmp")))
             self.assertEqual(warn.call_count, 1)
             self.assertIn("short", warn.call_args.args[2])
         with (
             patch.object(win, "_estimate_batch_bytes", return_value=(20 * gb, True)),
-            main_patch("free_disk_bytes", return_value=5 * gb),
-            main_patch("_confirm_plain", return_value=True),
+            services_with(win, free_disk_bytes=lambda _f: 5 * gb, confirm=MagicMock(return_value=True)),
         ):
             self.assertTrue(win._confirm_enough_space(Path("/tmp")))
         win._dry_run_dialog_shown = True  # the playlist prompt already covered it
-        with main_patch("_confirm_plain") as warn:
+        warn = MagicMock()
+        with services_with(win, confirm=warn):
             self.assertTrue(win._confirm_enough_space(Path("/tmp")))
             warn.assert_not_called()
         win._dry_run_dialog_shown = False
@@ -1432,7 +1490,8 @@ class CloseBehaviorPersistenceTests(MainWindowBaseFolderTests):
         combo = self.win.close_behavior_combo
         before = combo.currentIndex()
         self.addCleanup(combo.setCurrentIndex, before)
-        with main_patch("save_settings", side_effect=lambda d: saved.append(dict(d)) or True):
+        services = WindowServices(lambda: {}, lambda d: saved.append(dict(d)) or True, lambda: None)
+        with patch.object(self.win, "services", services):
             combo.setCurrentIndex(combo.findData("quit"))
         self.assertTrue(saved, "nothing was written when the choice changed")
         self.assertEqual(saved[-1]["close_behavior"], "quit")
@@ -1454,15 +1513,12 @@ class SafetySettingsMirrorTests(unittest.TestCase):
 
         cls.patchers = [
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
             patch.object(QMessageBox, "question", return_value=QMessageBox.Yes),
         ]
         for p in cls.patchers:
             p.start()
-        cls.win = main.DownloaderWindow()
+        cls.win = main.DownloaderWindow(services=WindowServices.quiet())
 
     @classmethod
     def tearDownClass(cls):

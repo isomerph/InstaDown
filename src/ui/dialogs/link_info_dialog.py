@@ -66,7 +66,7 @@ class LinkInfoDialog(QDialog):
         self._rows = build_technical_format_rows(result.get("formats") or [])
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 18, 18, 14)
+        layout.setContentsMargins(16, 16, 16, 12)
         layout.setSpacing(12)
 
         self._build_header(layout)
@@ -78,40 +78,79 @@ class LinkInfoDialog(QDialog):
     # ------------------------------------------------------------------
 
     def _build_header(self, layout: QVBoxLayout) -> None:
+        """A file card: a kind tile, the title, chips for the facts and the link."""
+        from PySide6.QtGui import QColor
+
+        from ui.dialogs.onboarding_widgets import Card, Chip, onboarding_qss
+        from ui.toolkit.kind_blob import KindBlob
+        from ui.toolkit.kit_base import pal
+
+        self.setStyleSheet(onboarding_qss(pal()))  # the card and chip looks (the same pieces as the welcome pages)
+
         info = self.result.get("info") or {}
+        card = Card()
+        card.setObjectName("linkInfoCard")
+        row = QHBoxLayout()
+        row.setSpacing(12)
+        card.body.addLayout(row)
+
+        only_audio = bool(self._rows) and all(r["type"] == "audio" for r in self._rows)
+        tile = KindBlob()
+        tile.setFixedSize(60, 60)
+        tile.set_look(QColor(pal()["accent"]), "audio" if only_audio else "video", "download", False)
+        row.addWidget(tile, 0, Qt.AlignmentFlag.AlignTop)
+
+        column = QVBoxLayout()
+        column.setSpacing(4)
+        row.addLayout(column, 1)
 
         title = QLabel(info.get("title") or self.url)
         title.setTextFormat(Qt.PlainText)
         title.setProperty("role", "header")
         title.setWordWrap(True)
-        layout.addWidget(title)
+        column.addWidget(title)
 
-        meta_parts = []
+        facts: list[tuple[str, str]] = []
         duration = info.get("duration_string") or format_duration(info.get("duration"))
         if duration and duration != "Unknown":
-            meta_parts.append(duration)
+            facts.append((duration, "accent"))
         if info.get("uploader"):
-            meta_parts.append(str(info["uploader"]))
+            facts.append((str(info["uploader"]), "accent"))
         if self.result.get("website"):
-            meta_parts.append(str(self.result["website"]))
+            facts.append((str(self.result["website"]), "accent"))
         view_count = info.get("view_count")
         if view_count is not None:
-            meta_parts.append(tr("{n} views", "LinkInfoDialog").format(n=format_count(view_count)))
+            facts.append((tr("{n} views", "LinkInfoDialog").format(n=format_count(view_count)), "accent"))
         like_count = self.result.get("like_count")
         if like_count is not None:
-            meta_parts.append(tr("{n} likes", "LinkInfoDialog").format(n=format_count(like_count)))
+            facts.append((tr("{n} likes", "LinkInfoDialog").format(n=format_count(like_count)), "accent"))
         upload_date = self.result.get("upload_date")
         if upload_date:
             formatted = format_upload_date(upload_date)
             if formatted and formatted != "Unknown":
-                meta_parts.append(formatted)
-        if self.result.get("video_id"):
-            meta_parts.append(tr("ID {id}", "LinkInfoDialog").format(id=self.result["video_id"]))
-        layout.addWidget(_muted("  ·  ".join(meta_parts)))
+                facts.append((formatted, "accent"))
+        if self._rows:
+            label = tr("{n} format", "LinkInfoDialog") if len(self._rows) == 1 else tr("{n} formats", "LinkInfoDialog")
+            facts.append((label.format(n=len(self._rows)), "ok"))
+        chips = QHBoxLayout()
+        chips.setSpacing(4)
+        self.fact_chips = []
+        for text, kind in facts:
+            chip = Chip(text, kind)
+            self.fact_chips.append(chip)
+            chips.addWidget(chip)
+        chips.addStretch(1)
+        column.addLayout(chips)
 
-        url_label = _muted(self.url)
+        id_part = (
+            "  \u00b7  " + tr("ID {id}", "LinkInfoDialog").format(id=self.result["video_id"])
+            if self.result.get("video_id")
+            else ""
+        )
+        url_label = _muted(self.url + id_part)
         url_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        layout.addWidget(url_label)
+        column.addWidget(url_label)
+        layout.addWidget(card)
 
     def _build_tabs(self, layout: QVBoxLayout) -> None:
         self.tabs = QTabWidget()
@@ -176,7 +215,7 @@ class LinkInfoDialog(QDialog):
                 row["acodec"],
                 row["bitrate_label"],
                 row["size"],
-                row["container"] + ("  ·  HDR" if row.get("hdr") else ""),
+                row["container"] + (f"  ·  {row.get('hdr_label') or 'HDR'}" if row.get("hdr") else ""),
             ]
             for c, value in enumerate(values):
                 item = QTableWidgetItem(str(value))

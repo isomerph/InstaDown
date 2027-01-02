@@ -49,6 +49,9 @@ class SettingsMixin:
     def _poll_torrent_activity(self):
         return self._settings_ctl._poll_torrent_activity()
 
+    def _refresh_schedule_chip(self):
+        return self._settings_ctl._refresh_schedule_chip()
+
     def _update_queue_status_label(self):
         return self._settings_ctl._update_queue_status_label()
 

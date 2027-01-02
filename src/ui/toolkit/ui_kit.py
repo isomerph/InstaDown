@@ -51,6 +51,7 @@ from PySide6.QtWidgets import (
 # Former module names. Call sites such as `icons.pixmap(...)` read the same as before the merge.
 import ui.toolkit.icons as icons
 from core.base import THEMES, tr
+from core.system import suppressed
 from ui.toolkit.kit_input import (  # noqa: F401  (re-exported: other modules use these through kit)
     FlowLayout,
     NavItemDelegate,
@@ -140,6 +141,45 @@ _KIND_ICON_NAMES = {
 }
 
 
+def draw_kind_glyph(painter: QPainter, kind: str, area: QRectF, color: QColor) -> None:
+    """The glyph for a file kind (a disc, a zipped folder, or a stock icon), centred in `area`."""
+    width, height = area.width(), area.height()
+    side = min(width, height) * 0.56
+    box = QRectF(area.x() + (width - side) / 2, area.y() + (height - side) / 2, side, side)
+    pen = QPen(color, max(2.0, side / 13))
+    pen.setCapStyle(Qt.RoundCap)
+    pen.setJoinStyle(Qt.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.NoBrush)
+    if kind == "disc":
+        centre, radius = box.center(), side / 2
+        painter.drawEllipse(centre, radius, radius)
+        painter.drawEllipse(centre, radius * 0.26, radius * 0.26)
+        shine = QRectF(centre.x() - radius * 0.66, centre.y() - radius * 0.66, radius * 1.32, radius * 1.32)
+        painter.drawArc(shine, 95 * 16, 55 * 16)
+    elif kind == "archive":
+        x, w = box.x(), side
+        top, bottom = box.y() + side * 0.12, box.bottom() - side * 0.06
+        h = bottom - top
+        path = QPainterPath()
+        path.moveTo(x, bottom)
+        path.lineTo(x, top)
+        path.lineTo(x + w * 0.38, top)
+        path.lineTo(x + w * 0.48, top + h * 0.17)
+        path.lineTo(x + w, top + h * 0.17)
+        path.lineTo(x + w, bottom)
+        path.closeSubpath()
+        painter.drawPath(path)
+        cx = x + w / 2
+        for i in range(4):  # the zipper: alternating teeth down the middle
+            y = top + h * (0.34 + i * 0.15)
+            dx = w * 0.07
+            painter.drawLine(QPointF(cx - dx if i % 2 == 0 else cx, y), QPointF(cx if i % 2 == 0 else cx + dx, y))
+    else:
+        glyph = pixmap(_KIND_ICON_NAMES.get(kind, "files"), color.name(), max(8, int(side)))
+        painter.drawPixmap(box.toRect(), glyph)
+
+
 def file_kind_pixmap(kind: str, width: int, height: int, dpr: float = 1.0) -> QPixmap:
     """An icon tile standing in for a thumbnail when a link is a plain file rather than a video.
 
@@ -159,40 +199,7 @@ def file_kind_pixmap(kind: str, width: int, height: int, dpr: float = 1.0) -> QP
         painter.setPen(Qt.NoPen)
         painter.setBrush(tile)
         painter.drawRoundedRect(QRectF(0, 0, width, height), 8, 8)
-        side = min(width, height) * 0.56
-        box = QRectF((width - side) / 2, (height - side) / 2, side, side)
-        pen = QPen(color, max(2.0, side / 13))
-        pen.setCapStyle(Qt.RoundCap)
-        pen.setJoinStyle(Qt.RoundJoin)
-        painter.setPen(pen)
-        painter.setBrush(Qt.NoBrush)
-        if kind == "disc":
-            centre, radius = box.center(), side / 2
-            painter.drawEllipse(centre, radius, radius)
-            painter.drawEllipse(centre, radius * 0.26, radius * 0.26)
-            shine = QRectF(centre.x() - radius * 0.66, centre.y() - radius * 0.66, radius * 1.32, radius * 1.32)
-            painter.drawArc(shine, 95 * 16, 55 * 16)
-        elif kind == "archive":
-            x, w = box.x(), side
-            top, bottom = box.y() + side * 0.12, box.bottom() - side * 0.06
-            h = bottom - top
-            path = QPainterPath()
-            path.moveTo(x, bottom)
-            path.lineTo(x, top)
-            path.lineTo(x + w * 0.38, top)
-            path.lineTo(x + w * 0.48, top + h * 0.17)
-            path.lineTo(x + w, top + h * 0.17)
-            path.lineTo(x + w, bottom)
-            path.closeSubpath()
-            painter.drawPath(path)
-            cx = x + w / 2
-            for i in range(4):  # the zipper: alternating teeth down the middle
-                y = top + h * (0.34 + i * 0.15)
-                dx = w * 0.07
-                painter.drawLine(QPointF(cx - dx if i % 2 == 0 else cx, y), QPointF(cx if i % 2 == 0 else cx + dx, y))
-        else:
-            glyph = pixmap(_KIND_ICON_NAMES.get(kind, "files"), color.name(), max(8, int(side)))
-            painter.drawPixmap(box.toRect(), glyph)
+        draw_kind_glyph(painter, kind, QRectF(0, 0, width, height), color)
     finally:
         painter.end()
     return pm
@@ -429,7 +436,7 @@ class _AccessibilityNamer(QObject):
             try:
                 audit_accessibility(obj)
             except Exception:  # noqa: BLE001 - naming controls must never stop a window from opening
-                pass
+                suppressed.note()
         return False
 
 
@@ -465,7 +472,7 @@ class Card(QFrame):
             self.setCursor(Qt.PointingHandCursor)
             self.setFocusPolicy(Qt.StrongFocus)
         self.body = QVBoxLayout(self)
-        self.body.setContentsMargins(16, 14, 16, 14)
+        self.body.setContentsMargins(16, 12, 16, 12)
         self.body.setSpacing(8)
 
     def set_selected(self, selected: bool) -> None:
@@ -551,7 +558,7 @@ class EmptyState(QWidget):
             self.action_button = IconPushButton(action_text, variant="accent")
             if on_action is not None:
                 self.action_button.clicked.connect(lambda _c=False: on_action())
-            layout.addSpacing(6)
+            layout.addSpacing(4)
             layout.addWidget(self.action_button, 0, Qt.AlignCenter)
 
         self._tint()
@@ -595,8 +602,8 @@ class _Message(QFrame):
         self.setFrameShape(QFrame.NoFrame)
 
         row = QHBoxLayout(self)
-        row.setContentsMargins(14, 10, 8, 10)
-        row.setSpacing(10)
+        row.setContentsMargins(12, 8, 8, 8)
+        row.setSpacing(8)
 
         self.icon_label = QLabel()
         row.addWidget(self.icon_label, 0, Qt.AlignTop)
@@ -725,6 +732,83 @@ class Toast(_Message):
         self._fade.start()
 
 
+class TickRing(QWidget):
+    """A ring with a tick that draws itself: the mark on a finished download's card."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        from ui.toolkit import motion
+
+        self.setFixedSize(38, 38)
+        self._draw = motion.Spring(self, 0.0, self.update, always=True)
+        QTimer.singleShot(60, lambda: self._draw.to(1.0))
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        from ui.toolkit.kit import level_colors
+
+        accent = QColor(level_colors(current_theme())["success"][1])
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        progress = max(0.0, min(1.0, self._draw.value))
+        rect = QRectF(self.rect()).adjusted(3, 3, -3, -3)
+        pen = QPen(accent, 3)
+        pen.setCapStyle(Qt.RoundCap)
+        pen.setJoinStyle(Qt.RoundJoin)
+        painter.setPen(pen)
+        painter.drawArc(rect, 90 * 16, int(-360 * 16 * progress))
+        tick = QPainterPath(QPointF(12, 19.5))
+        tick.lineTo(17, 24.5)
+        tick.lineTo(26, 14)
+        trimmed = QPainterPath()
+        shown = max(0.0, (progress - 0.35) / 0.65)
+        if shown > 0:
+            trimmed.moveTo(tick.pointAtPercent(0))
+            steps = 24
+            for i in range(1, int(steps * shown) + 1):
+                trimmed.lineTo(tick.pointAtPercent(i / steps))
+            painter.drawPath(trimmed)
+        painter.end()
+
+
+class FinishedToast(Toast):
+    """The finished-download card: a ring with a tick, the name, a line with size and speed, and buttons."""
+
+    def __init__(self, title: str, detail: str, action_text: str, parent: QWidget):
+        super().__init__(title, "success", action_text, parent)
+        self.icon_label.hide()
+        self._row.insertWidget(0, TickRing(self), 0, Qt.AlignVCenter)
+        self.text_label.setProperty("role", "title")
+        index = self._row.indexOf(self.text_label)
+        self._row.takeAt(index)
+        holder = QWidget()
+        column = QVBoxLayout(holder)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(2)
+        column.addWidget(self.text_label)
+        self.detail_label = QLabel(detail)
+        self.detail_label.setProperty("role", "muted")
+        self.detail_label.setObjectName("finishedDetail")
+        self.detail_label.setVisible(bool(detail))
+        self.detail_label.setWordWrap(True)
+        column.addWidget(self.detail_label)
+        self._buttons = QHBoxLayout()
+        self._buttons.setContentsMargins(0, 4, 0, 0)
+        self._buttons.setSpacing(8)
+        if self.action_button is not None:
+            self._row.removeWidget(self.action_button)
+            self._buttons.addWidget(self.action_button)
+        self._buttons.addStretch(1)
+        column.addLayout(self._buttons)
+        self._row.insertWidget(index, holder, 1, Qt.AlignVCenter)
+
+    def add_extra_action(self, text: str, callback: Callable) -> None:
+        """Under the text, beside the main button (the card keeps its width for the name and the numbers)."""
+        button = IconPushButton(text, variant="text")
+        button.clicked.connect(lambda _c=False: callback())
+        self._buttons.insertWidget(self._buttons.count() - 1, button)
+        self.extra_button = button
+
+
 class ToastManager(QObject):
     """Stacks short-lived messages in the bottom-right corner of a window."""
 
@@ -747,10 +831,14 @@ class ToastManager(QObject):
         duration_ms: int | None = None,
         extra_text: str = "",
         on_extra: Callable | None = None,
+        detail: str = "",
     ) -> Toast:
         while len(self.toasts) >= self.MAX_VISIBLE:
             self.dismiss(self.toasts[0], animate=False)
-        toast = Toast(message, level, action_text, self._window)
+        if detail:
+            toast: Toast = FinishedToast(message, detail, action_text, self._window)
+        else:
+            toast = Toast(message, level, action_text, self._window)
         toast.dismissed.connect(lambda t=toast: self.dismiss(t))
         if on_action is not None:
             toast.action_clicked.connect(lambda t=toast, cb=on_action: (cb(), self.dismiss(t)))

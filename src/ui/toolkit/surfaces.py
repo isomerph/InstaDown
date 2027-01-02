@@ -88,13 +88,17 @@ def _animate(
 
 
 class _Veil(QWidget):
-    """Paints a snapshot of the page that was just left, fading and drifting away."""
+    """Slides the page that was just left out and the new page in, side by side, over an opaque cover.
 
-    RISE = 10  # px the old page drifts upward while it fades
+    Both are pictures, so the real pages are never moved or given an effect, and the two are never drawn through
+    each other (they only ever sit next to one another), which is what caused the "ghost page" in earlier versions.
+    `direction` is 1 when the new page is further along the list (it comes in from the right) and -1 otherwise."""
 
-    def __init__(self, parent: QWidget, snapshot):
+    def __init__(self, parent: QWidget, old_snapshot, new_snapshot, direction: int):
         super().__init__(parent)
-        self._snapshot = snapshot
+        self._old = old_snapshot
+        self._new = new_snapshot
+        self._direction = 1 if direction >= 0 else -1
         self.progress = 0.0
         self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self.setGeometry(parent.rect())
@@ -105,21 +109,15 @@ class _Veil(QWidget):
         self.progress = value
         self.update()
 
-    OUT = 0.35  # share of the transition in which the old page fades; the new page appears after it
-
     def paintEvent(self, _event) -> None:  # noqa: N802
-        """Old page fades out over an opaque cover, then the cover lifts. The two pages are never
-        drawn through each other, so their text cannot overlap (the old snapshot has transparent gaps)."""
         painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor(pal()["bg"]))
         p = max(0.0, min(1.0, self.progress))
-        cover = 1.0 if p < self.OUT else max(0.0, 1.0 - (p - self.OUT) / (1.0 - self.OUT))
-        if cover > 0.0:
-            painter.setOpacity(cover)
-            painter.fillRect(self.rect(), QColor(pal()["bg"]))
-        old = max(0.0, 1.0 - p / self.OUT)
-        if old > 0.0:
-            painter.setOpacity(old)
-            painter.drawPixmap(QPointF(0, -self.RISE * p), self._snapshot)
+        width = float(self.width())
+        painter.setOpacity(max(0.0, 1.0 - p * 1.2))
+        painter.drawPixmap(QPointF(-self._direction * width * p, 0), self._old)
+        painter.setOpacity(1.0)
+        painter.drawPixmap(QPointF(self._direction * width * (1.0 - p), 0), self._new)
         painter.end()
 
 
@@ -160,12 +158,17 @@ class FadeStack(QStackedWidget):
             QStackedWidget.setCurrentIndex(self, index)
             return
         self._finish()
+        direction = 1 if index > self.currentIndex() else -1
         snapshot = self._snapshot_of(old)
         QStackedWidget.setCurrentIndex(self, index)
-        self._veil = _Veil(self, snapshot)
-        self._anim = _animate(self, 0.0, 1.0, "standard", self._veil.set_progress, self._finish)
+        new = self.currentWidget()
+        new.resize(self.size())
+        if new.layout() is not None:
+            new.layout().activate()
+        self._veil = _Veil(self, snapshot, self._snapshot_of(new), direction)
+        self._anim = _animate(self, 0.0, 1.0, "emphasized", self._veil.set_progress, self._finish)
         # Safety net: if the animation never reports finished (hidden window, stalled timer) the cover must not stay.
-        QTimer.singleShot(motion.duration("standard") + 250, lambda veil=self._veil: self._expire(veil))
+        QTimer.singleShot(motion.duration("emphasized") + 250, lambda veil=self._veil: self._expire(veil))
 
     @staticmethod
     def _snapshot_of(page: QWidget):
@@ -287,7 +290,7 @@ class ExpressiveDialog(QDialog):
 
         self.header = _Header(self)
         head = QHBoxLayout(self.header)
-        head.setContentsMargins(24, 22, 14, 6)
+        head.setContentsMargins(24, 24, 12, 4)
         head.setSpacing(12)
         self._icon_label = QLabel()
         self._icon_label.setVisible(False)
@@ -308,13 +311,13 @@ class ExpressiveDialog(QDialog):
 
         self.body = QWidget()
         self.body_layout = QVBoxLayout(self.body)
-        self.body_layout.setContentsMargins(24, 6, 24, 8)
-        self.body_layout.setSpacing(10)
+        self.body_layout.setContentsMargins(24, 4, 24, 8)
+        self.body_layout.setSpacing(8)
         column.addWidget(self.body, 1)
 
         self.footer = QWidget()
         self.footer_layout = QHBoxLayout(self.footer)
-        self.footer_layout.setContentsMargins(24, 12, 24, 20)
+        self.footer_layout.setContentsMargins(24, 12, 24, 16)
         self.footer_layout.setSpacing(8)
         self.footer_layout.addStretch(1)
         column.addWidget(self.footer)
@@ -489,14 +492,14 @@ class BottomSheet(QWidget):
 
         self.panel = _SheetPanel(self)
         column = QVBoxLayout(self.panel)
-        column.setContentsMargins(24, 26, 24, 20)
-        column.setSpacing(10)
+        column.setContentsMargins(24, 24, 24, 16)
+        column.setSpacing(8)
         self.title_label = QLabel(title)
         self.title_label.setProperty("role", "title")
         self.title_label.setVisible(bool(title))
         column.addWidget(self.title_label)
         self.body_layout = QVBoxLayout()
-        self.body_layout.setSpacing(10)
+        self.body_layout.setSpacing(8)
         column.addLayout(self.body_layout)
         column.addStretch(1)
         host.installEventFilter(self)

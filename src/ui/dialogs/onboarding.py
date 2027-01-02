@@ -2,18 +2,21 @@
 
 Split out of dialogs.py; everything here is still importable from dialogs."""
 
+import re
 from pathlib import Path
 
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QStackedWidget,
-    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -26,6 +29,16 @@ from core.base import (
 from ui.dialogs.dialogs_basic import (
     _muted,
 )
+from ui.dialogs.onboarding_widgets import (
+    BrandTile,
+    Card,
+    CheckBadge,
+    Chip,
+    StepBar,
+    feature_row,
+    onboarding_qss,
+)
+from ui.toolkit.kit_base import pal
 
 
 def _header(text: str) -> QLabel:
@@ -52,12 +65,16 @@ class FirstRunWizard(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("Welcome to {app}", "Onboarding").format(app=APP_NAME))
-        self.resize(640, 480)
-        self.setMinimumSize(520, 400)
+        self.resize(680, 560)
+        self.setMinimumSize(560, 480)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
+
+        self.setStyleSheet(onboarding_qss(pal()))
+        self.step_bar = StepBar(self.TOTAL_STEPS)
+        layout.addWidget(self.step_bar)
 
         self.pages = QStackedWidget()
         self.pages.addWidget(self._build_folder_page())
@@ -70,6 +87,7 @@ class FirstRunWizard(QDialog):
         nav_row.addWidget(self.step_label)
         nav_row.addStretch(1)
         self.back_btn = QPushButton(tr("Back", "Onboarding"))
+        self.back_btn.setProperty("variant", "text")
         self.back_btn.clicked.connect(self._go_back)
         nav_row.addWidget(self.back_btn)
         self.next_btn = QPushButton(tr("Next", "Onboarding"))
@@ -95,12 +113,30 @@ class FirstRunWizard(QDialog):
         layout = QVBoxLayout(page)
         layout.setSpacing(12)
 
+        hero = QHBoxLayout()
+        hero.setSpacing(16)
+        hero.addWidget(BrandTile(72), 0, Qt.AlignmentFlag.AlignTop)
+        words = QVBoxLayout()
+        words.setSpacing(2)
         title = QLabel(tr("Welcome to {app}", "Onboarding").format(app=APP_NAME))
-        title.setProperty("role", "header")
-        layout.addWidget(title)
-        layout.addWidget(_muted(tr("Version {v}", "Onboarding").format(v=__version__)))
+        title.setProperty("role", "hero")
+        title.setWordWrap(True)
+        words.addWidget(title)
+        words.addWidget(
+            _muted(
+                tr("Version {v}", "Onboarding").format(v=__version__)
+                + " \u00b7 "
+                + tr("Videos, audio, torrents and files in one place. Two quick steps and you are ready.", "Onboarding")
+            )
+        )
+        hero.addLayout(words, 1)
+        layout.addLayout(hero)
         layout.addSpacing(4)
-        layout.addWidget(_header(tr("Where should downloads go?", "Onboarding")))
+
+        card = Card()
+        heading = QLabel(tr("Where should downloads go?", "Onboarding"))
+        heading.setProperty("role", "title")
+        card.body.addWidget(heading)
         row = QHBoxLayout()
         self.folder_edit = QLineEdit(str(Path.home() / "Downloads"))
         self.folder_edit.setPlaceholderText(tr("Choose a folder...", "Onboarding"))
@@ -108,9 +144,10 @@ class FirstRunWizard(QDialog):
         browse = QPushButton(tr("Browse...", "Onboarding"))
         browse.clicked.connect(self._browse_folder)
         row.addWidget(browse)
-        layout.addLayout(row)
+        card.body.addLayout(row)
+        layout.addWidget(card)
 
-        layout.addSpacing(8)
+        terms_card = Card()
         terms = QLabel(
             tr(
                 "You are responsible for complying with the terms of service of the sites "
@@ -120,10 +157,11 @@ class FirstRunWizard(QDialog):
             )
         )
         terms.setWordWrap(True)
-        layout.addWidget(terms)
+        terms_card.body.addWidget(terms)
         self.accept_check = QCheckBox(tr("I understand and accept these terms", "Onboarding"))
         self.accept_check.toggled.connect(self._update_buttons)
-        layout.addWidget(self.accept_check)
+        terms_card.body.addWidget(self.accept_check)
+        layout.addWidget(terms_card)
         layout.addStretch(1)
         return page
 
@@ -143,19 +181,24 @@ class FirstRunWizard(QDialog):
                 )
             )
         )
+        card = Card()
         self.default_check = QCheckBox(tr("Make {app} my default download manager", "Onboarding").format(app=APP_NAME))
         self.default_check.setChecked(associations.supported())
         self.default_check.setEnabled(associations.supported())
-        layout.addWidget(self.default_check)
+        card.body.addWidget(self.default_check)
         if not associations.supported():
-            layout.addWidget(_muted(tr("Available on Windows.", "Onboarding")))
+            card.body.addWidget(Chip(tr("Available on Windows.", "Onboarding"), "warn"), 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(card)
+        layout.addSpacing(4)
         layout.addWidget(
-            _muted(
+            feature_row(
+                tr("Browser extension", "Onboarding"),
                 tr(
-                    "The browser extension is installed from your browser, so it is the one step the app cannot do for you. "
+                    "It is installed from your browser, so it is the one step the app cannot do for you. "
                     "It is shown right after this window.",
                     "Onboarding",
-                )
+                ),
+                "\u2197",
             )
         )
         layout.addStretch(1)
@@ -165,8 +208,13 @@ class FirstRunWizard(QDialog):
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setSpacing(12)
-        layout.addWidget(_header(tr("You're ready", "Onboarding")))
-        layout.addWidget(
+        top = QHBoxLayout()
+        top.setSpacing(12)
+        top.addWidget(CheckBadge(64), 0, Qt.AlignmentFlag.AlignTop)
+        words = QVBoxLayout()
+        words.setSpacing(2)
+        words.addWidget(_header(tr("You're ready", "Onboarding")))
+        words.addWidget(
             _muted(
                 tr(
                     "Paste or drop links on the Download page, then click Download. Press F1 for all shortcuts.",
@@ -174,10 +222,15 @@ class FirstRunWizard(QDialog):
                 )
             )
         )
-        layout.addWidget(_header(tr("Setup check", "Onboarding")))
+        top.addLayout(words, 1)
+        layout.addLayout(top)
+        card = Card()
+        card.body.addWidget(QLabel(tr("Setup check", "Onboarding")))
         self.setup_check_label = QLabel("")
         self.setup_check_label.setWordWrap(True)
-        layout.addWidget(self.setup_check_label)
+        self.setup_check_label.setMinimumHeight(64)
+        card.body.addWidget(self.setup_check_label)
+        layout.addWidget(card)
         layout.addStretch(1)
         return page
 
@@ -209,6 +262,7 @@ class FirstRunWizard(QDialog):
     def _update_buttons(self, *_args) -> None:
         index = self.pages.currentIndex()
         self.step_label.setText(tr("Step {n} of {total}", "Onboarding").format(n=index + 1, total=self.TOTAL_STEPS))
+        self.step_bar.set_step(index)
         self.back_btn.setVisible(index > 0)
         if index == self.TOTAL_STEPS - 1:
             self._refresh_setup_check()
@@ -263,12 +317,23 @@ def run_first_run_wizard(parent=None) -> dict | None:
 # multiple versions are skipped (e.g. 0.1.0 -> 0.3.0 shows 0.3.0
 # only).
 _WHATS_NEW_NOTES = {
+    "0.2.0": (
+        "What's new:\n"
+        "  \u2022 A new look: a floating sidebar, springy pill buttons, switches, check boxes and colour swatches, and "
+        "gradient tool cards that react to the mouse (turn Lively motion off in Appearance if you prefer it still) "
+        "[setting: lively_motion]\n"
+        "  \u2022 Finished downloads show a card with the size, the time taken and the average speed\n"
+        "  \u2022 When the queue finishes the app can also hibernate or close itself, from the Downloads More menu\n"
+        "  \u2022 Finished torrents come back as complete after a restart, and the torrent details close when dragged shut\n"
+        "  \u2022 Updating from the banner shows progress and offers Restart now\n"
+        "  \u2022 yt-dlp now updates together with the app, so its separate update button is gone\n"
+    ),
     "0.1.6": (
         "What's new:\n"
         "  \u2022 A setup wizard for ffmpeg, aria2c and Deno, with PATH help\n"
         "  \u2022 The site grabber can follow links two pages deep and read script-built pages\n"
         '  \u2022 Tick boxes on results and "Download selected", and tabs in the Details pane\n'
-        "  \u2022 Optional automatic cleanup of old partial files, and Reset on more Settings pages\n"
+        "  \u2022 Optional automatic cleanup of old partial files, and Reset on more Settings pages [setting: auto_clean_stale_partials]\n"
         "  \u2022 Richer dark colour presets and a fix for the sidebar highlight in compact density\n"
     ),
     "0.1.5": (
@@ -324,6 +389,74 @@ _WHATS_NEW_NOTES = {
 }
 
 
+# An icon per release note, chosen by the first keyword found in the text; the last row is the default.
+NOTE_ICONS: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("torrent", "magnet", "peers"), "share-2"),
+    (("feed", "rss"), "rss"),
+    (("update", "checksum", "signed", "security", "safer", "stricter"), "shield-check"),
+    (("subtitle", "caption"), "subtitles"),
+    (("audio", "music", "mp3"), "music"),
+    (("video",), "video"),
+    (("cookie", "login", "log in"), "cookie"),
+    (("schedule", "scheduled"), "calendar-clock"),
+    (("shortcut", "keyboard", "palette", "ctrl+"), "keyboard"),
+    (("colour", "color", "theme", "dark", "preset", "sidebar", "layout"), "palette"),
+    (("history",), "history"),
+    (("queue", "download", "retry", "retries"), "download"),
+    (("folder", "file", "export", "cleanup", "partial"), "folder"),
+    (("setting", "reset"), "settings"),
+    (("web console", "phone", "browser extension", "api"), "globe"),
+)
+DEFAULT_NOTE_ICON = "sparkles"
+
+
+def note_icon(text: str) -> str:
+    """The icon name for one release note (a keyword table, `sparkles` when nothing matches)."""
+    low = text.lower()
+    for words, name in NOTE_ICONS:
+        if any(word in low for word in words):
+            return name
+    return DEFAULT_NOTE_ICON
+
+
+_SETTING_LINK = re.compile(r"\s*\[setting:\s*([a-z0-9_]+)\s*\]\s*$")
+
+
+def split_setting_link(item: str) -> tuple[str, str]:
+    """("text", "key") for a note ending in `[setting: key]`, else (text, "")."""
+    match = _SETTING_LINK.search(item)
+    if not match:
+        return item, ""
+    return item[: match.start()].rstrip(), match.group(1)
+
+
+def setting_category(key: str) -> str:
+    """The settings category (its stable English name) that holds a setting, or "" when the key is unknown."""
+    from ui.window.settings_nav import CATEGORY_KEYS
+
+    for name, keys in CATEGORY_KEYS.items():
+        if key in keys:
+            return name
+    return ""
+
+
+def parse_notes(notes: str) -> tuple[str, list[str]]:
+    """Split release notes into a lead line and the bullet items."""
+    lead = ""
+    items: list[str] = []
+    for raw in notes.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line[0] in "\u2022-*":
+            items.append(line[1:].strip())
+        elif not items:
+            lead = line
+        else:
+            items[-1] += " " + line
+    return lead, items
+
+
 class WhatsNewDialog(QDialog):
     """Item 5: shows the release notes for the current version after an
     update.
@@ -335,46 +468,78 @@ class WhatsNewDialog(QDialog):
     it closes so a crash mid-dialog doesn't lose the notice.
     """
 
+    setting_requested = Signal(str)  # a note's "Open the setting" link was used
+
     def __init__(self, version: str, notes: str, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(
-            tr("What's new in {app} {version}", "Onboarding").format(
-                app=APP_NAME,
-                version=version,
-            )
-        )
-        self.resize(560, 440)
+        self.chosen_setting = ""
+        title = tr("What's new in {app} {version}", "Onboarding").format(app=APP_NAME, version=version)
+        self.setWindowTitle(title)
+        self.resize(580, 520)
+        self.setStyleSheet(onboarding_qss(pal()))
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 24, 24, 16)
+        layout.setSpacing(12)
 
-        header = QLabel(
-            tr("What's new in {app} {version}", "Onboarding").format(
-                app=APP_NAME,
-                version=version,
-            )
-        )
+        top = QHBoxLayout()
+        top.setSpacing(12)
+        top.addWidget(BrandTile(56), 0, Qt.AlignmentFlag.AlignTop)
+        words = QVBoxLayout()
+        words.setSpacing(4)
+        words.addWidget(Chip(tr("New in {v}", "Onboarding").format(v=version)), 0, Qt.AlignmentFlag.AlignLeft)
+        header = QLabel(tr("What's new in {app}", "Onboarding").format(app=APP_NAME))
         header.setProperty("role", "header")
         header.setWordWrap(True)
-        layout.addWidget(header)
+        words.addWidget(header)
+        top.addLayout(words, 1)
+        layout.addLayout(top)
 
-        body = QTextEdit()
-        body.setReadOnly(True)
-        body.setPlainText(notes)
-        layout.addWidget(body, 1)
+        heading, items = parse_notes(notes)
+        if heading:
+            layout.addWidget(_muted(heading))
+        # one reading area; a long list scrolls instead of growing the dialog
+        self.notes_area = QScrollArea()
+        self.notes_area.setWidgetResizable(True)
+        self.notes_area.setFrameShape(QFrame.Shape.NoFrame)
+        inner = QWidget()
+        inner_lay = QVBoxLayout(inner)
+        inner_lay.setContentsMargins(0, 0, 0, 0)
+        inner_lay.setSpacing(8)
+        self.note_count = len(items)
+        for raw_item in items:
+            item, key = split_setting_link(raw_item)
+            card = Card()
+            card.body.setContentsMargins(12, 8, 12, 8)
+            card.body.addWidget(feature_row(item, "", "\u2605", note_icon(item)))
+            if key and setting_category(key):
+                link = QPushButton(tr("Open the setting", "Onboarding"))
+                link.setObjectName("whatsNewSettingLink")
+                link.setProperty("variant", "text")
+                link.clicked.connect(lambda _=False, k=key: self._open_setting(k))
+                card.body.addWidget(link, 0, Qt.AlignmentFlag.AlignRight)
+            inner_lay.addWidget(card)
+        inner_lay.addStretch(1)
+        self.notes_area.setWidget(inner)
+        layout.addWidget(self.notes_area, 1)
 
         btn_row = QHBoxLayout()
         btn_row.addStretch(1)
         ok_btn = QPushButton(tr("Got it", "Onboarding"))
         ok_btn.setProperty("variant", "accent")
+        ok_btn.setDefault(True)
         ok_btn.clicked.connect(self.accept)
         btn_row.addWidget(ok_btn)
         layout.addLayout(btn_row)
         self.finished.connect(self.deleteLater)
 
+    def _open_setting(self, key: str) -> None:
+        self.chosen_setting = key
+        self.setting_requested.emit(key)
+        self.accept()
 
-def maybe_show_whats_new(settings: dict, parent=None) -> str | None:
+
+def maybe_show_whats_new(settings: dict, parent=None, on_setting=None) -> str | None:
     """Item 5: show the What's New dialog if this is an update to a
     version with release notes.
 
@@ -391,4 +556,6 @@ def maybe_show_whats_new(settings: dict, parent=None) -> str | None:
         return None
     dlg = WhatsNewDialog(current, notes, parent)
     dlg.exec()
+    if dlg.chosen_setting and on_setting is not None:
+        on_setting(dlg.chosen_setting)
     return current

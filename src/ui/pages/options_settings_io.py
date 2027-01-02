@@ -41,10 +41,13 @@ class OptionsSettingsIO:
         self.download_subs_check.setChecked(s.get("download_subs", False))
         self.auto_captions_check.setChecked(s.get("include_auto_captions", True))
         self.download_thumb_check.setChecked(s.get("download_thumb", False))
+        self.audio_language_edit.setText(s.get("audio_language", ""))
+        self._select_data(self.download_scope_combo, s.get("download_scope", "media"))
         self.sub_lang_edit.setText(s.get("sub_lang", "en"))
         self.sub_format_combo.setCurrentText(s.get("sub_format", "SRT"))
         self.folder_structure_combo.setCurrentText(s.get("folder_structure", FOLDER_STRUCTURE_OPTIONS[0]))
         self.subdirectory_extractor_check.setChecked(s.get("subdirectory_extractor", False))
+        self.destination_rules_edit.setPlainText(s.get("destination_rules", ""))
         self.direct_kind_folders_check.setChecked(bool(s.get("direct_kind_folders", False)))
         self.subdirectory_playlist_title_check.setChecked(s.get("subdirectory_playlist_title", True))
         self.filename_format_combo.setCurrentText(s.get("filename_format", "Title"))
@@ -90,6 +93,8 @@ class OptionsSettingsIO:
         self.sponsorblock_check.setChecked(s.get("sponsorblock", False))
         self.sponsorblock_combo.setCurrentText(s.get("sponsorblock_cats", SPONSORBLOCK_PRESETS[0]))
         self.proxy_edit.setText(s.get("proxy", ""))
+        self._select_data(self.proxy_policy_combo, s.get("proxy_policy", "auto"))
+        self.proxy_rules_edit.setPlainText(s.get("proxy_rules", ""))
         self.user_agent_edit.setText(s.get("user_agent", ""))
         # Item 9: advanced network controls.
         self.referer_edit.setText(s.get("referer", ""))
@@ -166,11 +171,14 @@ class OptionsSettingsIO:
             "download_subs": self.download_subs(),
             "include_auto_captions": self.include_auto_captions(),
             "download_thumb": self.download_thumb(),
+            "download_scope": self.download_scope(),
+            "audio_language": self.audio_language(),
             "sub_lang": self.sub_lang_edit.text(),
             "sub_format": self.sub_format(),
             "folder_structure": self.folder_structure(),
             "subdirectory_extractor": self.subdirectory_extractor(),
             "direct_kind_folders": self.direct_kind_folders(),
+            "destination_rules": self.destination_rules(),
             "subdirectory_playlist_title": self.subdirectory_playlist_title(),
             "filename_format": self.filename_format(),
             "custom_filename_template": self.custom_filename_template(),
@@ -200,6 +208,8 @@ class OptionsSettingsIO:
             "sponsorblock": self.sponsorblock_enabled(),
             "sponsorblock_cats": self.sponsorblock_combo.currentText(),
             "proxy": self.proxy(),
+            "proxy_policy": self.proxy_policy(),
+            "proxy_rules": self.proxy_rules(),
             "user_agent": self.user_agent(),
             "referer": self.referer(),
             "custom_headers": self.custom_headers(),

@@ -18,6 +18,7 @@ from PySide6.QtCore import QObject, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QGraphicsDropShadowEffect, QWidget
 
+from core.theme.design_tokens import RADIUS
 from ui.toolkit import kit
 
 # Strength levels. "bold" is the default: the translucency is plainly visible.
@@ -238,21 +239,20 @@ def glass_qss(palette: dict, material_on: bool) -> str:
 
     if reduce_transparency():
         return (
-            f"#sidebar, #topBar {{ background: {palette['surface_container_high']}; }}\n"
+            f"#sidebar {{ background: {palette['surface_container_high']}; }}\n"
             f"QGroupBox#addBox, QTabWidget#torrentTabs::pane {{ background: {palette['surface_container_high']}; }}"
         )
     s = STRENGTHS[_strength]
-    alpha = s["tint_top"] if material_on else max(s["tint_top"], 0.9)
+    # With a real material behind the layer, let more of it through (the material is the blur).
+    alpha = s["tint_top"] * 0.7 if material_on else max(s["tint_top"], 0.9)
     edge = with_alpha("#FFFFFF" if QColor(palette["bg"]).lightness() < 128 else palette["fg"], s["border"] * 0.8)
     return f"""
     /* ---- glass layers ---- */
-    #sidebar, #topBar {{ background: {with_alpha(palette["surface_container_high"], alpha)}; }}
-    #sidebar {{ border-right: 1px solid {edge}; }}
-    #topBar {{ border-bottom: 1px solid {edge}; }}
+    #sidebar {{ background: {with_alpha(palette["surface_container_high"], alpha)}; border: 1px solid {edge}; border-radius: {RADIUS["xl"]}px; }}
     QGroupBox#addBox {{
         background: {with_alpha(palette["surface_container_high"], alpha)};
         border: 1px solid {edge};
-        border-radius: 24px;
+        border-radius: {RADIUS["xl"]}px;
         margin-top: 14px;
         padding-top: 10px;
     }}
@@ -262,14 +262,14 @@ def glass_qss(palette: dict, material_on: bool) -> str:
         border: 1px solid {edge};
         border-radius: 20px;
     }}
-    QFrame[toast="true"][level="success"] {{ border-left: 3px solid {palette["success"]}; }}
-    QFrame[toast="true"][level="warning"] {{ border-left: 3px solid {palette["warning"]}; }}
-    QFrame[toast="true"][level="error"] {{ border-left: 3px solid {palette["danger"]}; }}
-    QFrame[toast="true"][level="info"] {{ border-left: 3px solid {palette["accent"]}; }}
+    QFrame[toast="true"][level="success"] {{ border: 1px solid {palette["success"]}; }}
+    QFrame[toast="true"][level="warning"] {{ border: 1px solid {palette["warning"]}; }}
+    QFrame[toast="true"][level="error"] {{ border: 1px solid {palette["danger"]}; }}
+    QFrame[toast="true"][level="info"] {{ border: 1px solid {palette["accent"]}; }}
     QTabWidget#settingsTabs QGroupBox {{
         background: {with_alpha(palette["surface_container"], max(alpha, 0.85))};
-        border: 1px solid {edge};
-        border-radius: 20px;
+        border: none;
+        border-radius: {RADIUS["xl"]}px;
         margin-top: 16px;
         padding: 14px 10px 10px 10px;
     }}
@@ -277,7 +277,7 @@ def glass_qss(palette: dict, material_on: bool) -> str:
     QTabWidget#torrentTabs::pane {{
         background: {with_alpha(palette["surface_container_high"], alpha)};
         border: 1px solid {edge};
-        border-radius: 20px;
+        border-radius: {RADIUS["xl"]}px;
         top: 8px;
     }}
     QGroupBox#addBox::title {{ subcontrol-origin: margin; left: 18px; padding: 0 8px; }}

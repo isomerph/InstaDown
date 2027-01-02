@@ -41,6 +41,7 @@ from core.base import tr
 from core.downloads import torrent as T
 from core.formatting import format_timestamp_localized
 from core.net import rss
+from core.system import suppressed
 from core.utils import format_size
 
 # ---------------------------------------------------------------------------
@@ -267,10 +268,24 @@ SETTING_UI: dict[str, tuple] = {
         "Addresses or ranges such as 1.2.3.4-1.2.3.9 or 10.0.0.0/24.",
         "",
     ),
+    "intake_enabled": (
+        "Downloads",
+        "Add torrents automatically (watch folder, RSS feeds)",
+        "Turn off to stop anything being added on its own. Torrents already added are not touched.",
+        "",
+    ),
+    "watch_enabled": (
+        "Downloads",
+        "Watch a folder for .torrent files",
+        "A new .torrent file in the folder is added and renamed to .added (or deleted).",
+        "",
+    ),
+    "watch_folder": ("Downloads", "Watched folder", "Sub-folders are not read.", ""),
+    "watch_after": ("Downloads", "After adding a watched file", "Rename it to .added, or delete it.", ""),
     "resume_save_seconds": ("Advanced", "Save progress every", "Progress is also saved when you close the app.", " s"),
 }
 TAB_ORDER = ("Downloads", "Connection", "Speed", "BitTorrent", "Advanced")
-PATH_KEYS = {"save_path", "incomplete_path", "ip_filter_path"}
+PATH_KEYS = {"save_path", "incomplete_path", "ip_filter_path", "watch_folder"}
 MULTILINE_KEYS = {"extra_trackers", "banned_ips", "skip_patterns", "label_folders", "tracker_labels"}
 ZERO_MEANS_OFF = {
     "max_connections",
@@ -316,7 +331,7 @@ class TorrentSettingsDialog(QDialog):
             scroller.setFrameShape(QFrame.NoFrame)
             scroller.setWidget(page)
             self.tabs.addTab(scroller, tr(name, "Torrents"))
-        for key, default, kind, low, high in T.SETTINGS_TABLE:
+        for key, _default, kind, low, high in T.SETTINGS_TABLE:
             tab, label, tip, suffix = SETTING_UI[key]
             widget = self._make(key, kind, low, high, suffix)
             widget.setToolTip(tr(tip, "Torrents") if tip else "")
@@ -522,7 +537,7 @@ class AddTorrentDialog(QDialog):
                 if value is not None:
                     box.setChecked(str(value).lower() in ("true", "1"))
         except Exception:  # noqa: BLE001 - remembering the choices is a convenience only
-            pass
+            suppressed.note()
 
     def accept(self) -> None:
         try:
@@ -530,7 +545,7 @@ class AddTorrentDialog(QDialog):
             for key, box in self._boxes.items():
                 store.setValue(key, box.isChecked())
         except Exception:  # noqa: BLE001
-            pass
+            suppressed.note()
         super().accept()
 
     def _pick_files(self) -> None:

@@ -6,7 +6,7 @@ from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
 
 import _testkit  # noqa: F401
-from main_patch import main_patch
+from ui.window.services import WindowServices
 
 app = QApplication.instance() or QApplication([])
 
@@ -17,14 +17,11 @@ class FinishToastTests(unittest.TestCase):
 
         for p in (
             patch("ui.queue_view.lists_history.save_history", return_value=True),
-            main_patch("load_settings", return_value={}),
-            main_patch("save_settings", return_value=True),
-            main_patch("backup_config", return_value=None),
             patch("core.downloads.state_store.save_queue_state", return_value=True),
         ):
             p.start()
             self.addCleanup(p.stop)
-        self.win = main.DownloaderWindow()
+        self.win = main.DownloaderWindow(services=WindowServices.quiet())
         self.addCleanup(self.win.close)
         self.win.resize(1100, 720)
         self.win.show()
@@ -42,8 +39,8 @@ class FinishToastTests(unittest.TestCase):
             self.assertEqual(len(self.win._toasts.toasts), 1)
             toast = self.win._toasts.toasts[0]
             self.assertIn("Clip 1", toast.text_label.text())
-            self.assertEqual(toast.action_button.text(), "Show in folder")
-            self.assertEqual(toast.extra_button.text(), "Open file")
+            self.assertEqual(toast.action_button.text(), "Open folder")
+            self.assertEqual(toast.extra_button.text(), "Open")
             toast.extra_button.click()
             opened.assert_called_once_with("/tmp/clip1.mp4")
             self.assertEqual(len(self.win._toasts.toasts), 0)  # acting on it dismisses it

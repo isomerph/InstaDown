@@ -33,11 +33,15 @@ RADIUS: dict[str, int] = {
 # 999px gives square corners. For QSS, use these per-control pill radii, which are
 # slightly under half of each control's normal height (a radius above half the height renders square). (Custom painters can use h / 2.)
 QSS_PILL: dict[str, int] = {
-    "button": 16,
+    "button": 20,
     "icon": 14,
     "chip": 8,
     "tab": 14,
     "nav": 16,
+    # Fixed-size pieces where the radius is half the size: a 12 px status dot, a 26 px number badge, a small label chip.
+    "dot": 6,
+    "badge": 13,
+    "label": 10,
 }
 
 
@@ -86,7 +90,7 @@ MOTION_MS: dict[str, int] = {
     "fast": 100,
     "standard": 200,
     "emphasized": 350,
-    "spring": 450,
+    "spring": 280,
 }
 
 
@@ -130,3 +134,7 @@ def with_alpha(hex_color: str, opacity: float) -> str:
         raise ValueError(f"expected #RRGGBB, got {hex_color!r}")
     r, g, b = (int(value[i : i + 2], 16) for i in (0, 2, 4))
     return f"rgba({r}, {g}, {b}, {max(0.0, min(1.0, opacity)):.2f})"
+
+
+# Seven bright colours for things that should contrast with their neighbours (switches, queue cards).
+RAINBOW = ("#FF5C8A", "#FF922B", "#FCC419", "#51CF66", "#22B8CF", "#5C7CFA", "#BE4BDB")

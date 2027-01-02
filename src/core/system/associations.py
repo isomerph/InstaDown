@@ -40,15 +40,15 @@ class WinRegistry:
     def set(self, path: str, name: str, value: str) -> None:
         import winreg
 
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, path) as key:
-            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, path) as key:  # type: ignore[attr-defined,unused-ignore]
+            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)  # type: ignore[attr-defined,unused-ignore]
 
     def get(self, path: str, name: str) -> str | None:
         import winreg
 
         try:
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
-                value, _ = winreg.QueryValueEx(key, name)
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:  # type: ignore[attr-defined,unused-ignore]
+                value, _ = winreg.QueryValueEx(key, name)  # type: ignore[attr-defined,unused-ignore]
                 return value if isinstance(value, str) else None
         except OSError:
             return None
@@ -60,8 +60,8 @@ class WinRegistry:
 
         sub = path[len(CLASSES) + 1 :] if path.lower().startswith(CLASSES.lower() + "\\") else path
         try:
-            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, sub) as key:
-                value, _ = winreg.QueryValueEx(key, name)
+            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, sub) as key:  # type: ignore[attr-defined,unused-ignore]
+                value, _ = winreg.QueryValueEx(key, name)  # type: ignore[attr-defined,unused-ignore]
                 return value if isinstance(value, str) else None
         except OSError:
             return None
@@ -70,8 +70,8 @@ class WinRegistry:
         import winreg
 
         try:
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as key:
-                winreg.DeleteValue(key, name)
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path, 0, winreg.KEY_SET_VALUE) as key:  # type: ignore[attr-defined,unused-ignore]
+                winreg.DeleteValue(key, name)  # type: ignore[attr-defined,unused-ignore]
         except OSError:
             pass
 
@@ -80,18 +80,18 @@ class WinRegistry:
 
         def walk(sub: str) -> None:
             try:
-                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, sub, 0, winreg.KEY_ALL_ACCESS) as key:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, sub, 0, winreg.KEY_ALL_ACCESS) as key:  # type: ignore[attr-defined,unused-ignore]
                     children = []
                     index = 0
                     while True:
                         try:
-                            children.append(winreg.EnumKey(key, index))
+                            children.append(winreg.EnumKey(key, index))  # type: ignore[attr-defined,unused-ignore]
                             index += 1
                         except OSError:
                             break
                 for child in children:
                     walk(sub + "\\" + child)
-                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, sub)
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, sub)  # type: ignore[attr-defined,unused-ignore]
             except OSError:
                 pass
 
@@ -312,11 +312,11 @@ def open_default_apps() -> bool:
     if not supported():
         return False
     try:
-        os.startfile(default_apps_uri())  # type: ignore[attr-defined]  # noqa: S606
+        os.startfile(default_apps_uri())  # noqa: S606  # type: ignore[attr-defined,unused-ignore]
         return True
     except OSError:
         try:
-            os.startfile("ms-settings:defaultapps")  # type: ignore[attr-defined]  # noqa: S606
+            os.startfile("ms-settings:defaultapps")  # noqa: S606  # type: ignore[attr-defined,unused-ignore]
             return True
         except OSError:
             return False
@@ -329,7 +329,7 @@ def _notify_shell() -> None:
     try:
         import ctypes
 
-        ctypes.windll.shell32.SHChangeNotify(
+        ctypes.windll.shell32.SHChangeNotify(  # type: ignore[attr-defined,unused-ignore]
             0x08000000, 0x3000, None, None
         )  # SHCNE_ASSOCCHANGED, SHCNF_FLUSHNOWAIT: never waits for Explorer
     except (AttributeError, OSError):

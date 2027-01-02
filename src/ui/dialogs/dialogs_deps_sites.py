@@ -35,6 +35,7 @@ from core.utils import (
 from ui.dialogs.dialogs_common import _REPAIR_HINTS, _guarded, _muted
 from ui.system.tools import run_in_background
 from ui.toolkit import kit as ui_kit
+from ui.toolkit.shape_spinner import ShapeSpinner
 
 
 class DependencyDialog(QDialog):
@@ -78,7 +79,12 @@ class DependencyDialog(QDialog):
 
         self._layout = QVBoxLayout(self)
         self.status_label = QLabel(tr("Choose tests to run.", "Dialogs"))
-        self._layout.addWidget(self.status_label)
+        self.busy_spinner = ShapeSpinner(48)  # turns into the next shape while the checks run
+        self.busy_spinner.setVisible(False)
+        status_row = QHBoxLayout()
+        status_row.addWidget(self.busy_spinner)
+        status_row.addWidget(self.status_label, 1)
+        self._layout.addLayout(status_row)
 
         self.website_edit = QLineEdit("https://www.youtube.com/")
         self.website_edit.setPlaceholderText(tr("Website URL to test", "Dialogs"))
@@ -100,6 +106,14 @@ class DependencyDialog(QDialog):
         results_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         results_scroll.setWidget(self._rows_widget)
         self._layout.addWidget(results_scroll, 1)
+
+        self._layout.addWidget(QLabel(tr("Download engine and hidden errors (this session)", "Dialogs")))
+        self.engine_text = QPlainTextEdit()
+        self.engine_text.setReadOnly(True)
+        self.engine_text.setMaximumHeight(150)
+        self.engine_text.setAccessibleName(tr("Download engine numbers per host and hidden errors", "Dialogs"))
+        self._layout.addWidget(self.engine_text)
+        self.refresh_engine_text()
 
         btn_row = QHBoxLayout()
         self.recheck_btn = QPushButton(tr("Run Selected", "Dialogs"))
@@ -126,6 +140,15 @@ class DependencyDialog(QDialog):
         # read a result immediately after exec() still work.
         self.finished.connect(self.deleteLater)
 
+    def refresh_engine_text(self) -> None:
+        """Per-host engine counters (connections, retries, 429/503 answers, cap changes, restarts, failures) and the
+        errors the app ignored on purpose. Both are the same text the support bundle carries: host names only, and
+        secrets already removed."""
+        from core.downloads.engine_metrics import engine_metrics
+        from core.system import suppressed
+
+        self.engine_text.setPlainText(engine_metrics.summary_text() + "\n\n" + suppressed.summary_text().rstrip())
+
     def _selected_tests(self) -> list:
         return [
             self.check_list.item(index).data(Qt.UserRole)
@@ -134,7 +157,9 @@ class DependencyDialog(QDialog):
         ]
 
     def _run_check(self, selected_tests: list) -> None:
+        self.refresh_engine_text()
         self.status_label.setText(tr("Running diagnostics...", "Dialogs"))
+        self.busy_spinner.setVisible(True)
         self.recheck_btn.setEnabled(False)
         self.run_all_btn.setEnabled(False)
         run_in_background(
@@ -149,12 +174,14 @@ class DependencyDialog(QDialog):
         )
 
     def _on_check_failed(self, message: str) -> None:
+        self.busy_spinner.setVisible(False)
         self.status_label.setText(tr("The diagnostics could not run: {err}", "Dialogs").format(err=message))
         self.recheck_btn.setEnabled(True)
         self.run_all_btn.setEnabled(True)
 
     def _on_results(self, results: list) -> None:
         self._last_results = results
+        self.busy_spinner.setVisible(False)
         self.recheck_btn.setEnabled(True)
         self.run_all_btn.setEnabled(True)
         self.results_ready.emit(results)
@@ -317,9 +344,14 @@ class SupportedSitesDialog(QDialog):
                 "Dialogs",
             )
         )
-        layout.addWidget(self.count_label)
+        status_row = QHBoxLayout()
+        self.busy_spinner = ShapeSpinner(48)
+        status_row.addWidget(self.busy_spinner)
+        status_row.addWidget(self.count_label, 1)
+        layout.addLayout(status_row)
 
         self.list_widget = QListWidget()
+        self.list_widget.setVisible(False)
         self.list_widget.setAlternatingRowColors(True)
         self.list_widget.itemSelectionChanged.connect(self._on_selection_changed)
         layout.addWidget(self.list_widget, 1)
@@ -363,11 +395,17 @@ class SupportedSitesDialog(QDialog):
             on_error=_guarded(self, self._on_extractors_failed),
         )
 
+    def _loading_done(self) -> None:
+        self.busy_spinner.setVisible(False)
+        self.list_widget.setVisible(True)
+
     def _on_extractors_loaded(self, rows: list) -> None:
+        self._loading_done()
         self._all_rows = rows
         self._apply_filter()
 
     def _on_extractors_failed(self, message: str) -> None:
+        self._loading_done()
         self.count_label.setText(
             tr(
                 "Couldn't load the extractor list: {err}",

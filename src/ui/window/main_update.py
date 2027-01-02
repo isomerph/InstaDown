@@ -22,24 +22,6 @@ class UpdateCheckMixin:
     def _build_update_menu(self, help_menu):
         self._update._build_update_menu(help_menu)
 
-    def _on_auto_update_toggled(self, checked):
-        self._update._on_auto_update_toggled(checked)
-
-    def _maybe_auto_check_ytdlp_update(self):
-        self._update._maybe_auto_check_ytdlp_update()
-
-    def _record_ytdlp_check_timestamp(self):
-        self._update._record_ytdlp_check_timestamp()
-
-    def _check_ytdlp_update(self, silent=False, on_success=None):
-        self._update._check_ytdlp_update(silent, on_success)
-
-    def _show_update_result(self, current, latest, silent=False):
-        self._update._show_update_result(current, latest, silent)
-
-    def _run_ytdlp_update(self):
-        self._update._run_ytdlp_update()
-
     def _on_auto_app_update_toggled(self, checked):
         self._update._on_auto_app_update_toggled(checked)
 

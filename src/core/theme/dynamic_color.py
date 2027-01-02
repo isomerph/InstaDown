@@ -203,9 +203,9 @@ def _read_hkcu_dword(path: str, name: str) -> int | None:
     try:
         import winreg
 
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
-            value, kind = winreg.QueryValueEx(key, name)
-            return int(value) if kind == winreg.REG_DWORD else None
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:  # type: ignore[attr-defined,unused-ignore]
+            value, kind = winreg.QueryValueEx(key, name)  # type: ignore[attr-defined,unused-ignore]
+            return int(value) if kind == winreg.REG_DWORD else None  # type: ignore[attr-defined,unused-ignore]
     except Exception:  # noqa: BLE001 - registry missing / blocked
         return None
 
@@ -223,8 +223,8 @@ def _read_hkcu_string(path: str, name: str) -> str | None:
     try:
         import winreg
 
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
-            value, _kind = winreg.QueryValueEx(key, name)
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:  # type: ignore[attr-defined,unused-ignore]
+            value, _kind = winreg.QueryValueEx(key, name)  # type: ignore[attr-defined,unused-ignore]
             return str(value)
     except Exception:  # noqa: BLE001
         return None
