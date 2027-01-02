@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 
 from core.downloads import torrent as T  # noqa: E402
-from torrent_support import ATOM_SAMPLE, LOCAL, RSS_SAMPLE, read_when_flushed, wait_for  # noqa: E402
+from torrent_support import ATOM_SAMPLE, LOCAL, RSS_SAMPLE, read_when_flushed, seed_port, wait_for  # noqa: E402
 
 
 class SettingsTests(unittest.TestCase):
@@ -357,7 +357,7 @@ class EngineTests(unittest.TestCase):
         seed, _sid = self.seeder()
         leech = self.engine("leech")
         ident = leech.add(str(self.torrent), str(self.tmp / "dl"))
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         row = wait_for([leech, seed], ident, {"Seeding", "Completed"}, engine=leech)
         self.assertEqual(row["progress"], 100.0)
         got = read_when_flushed(self.tmp / "dl" / "share" / "a.bin", self.payload)
@@ -389,7 +389,7 @@ class EngineTests(unittest.TestCase):
         seed, _ = self.seeder()
         leech = self.engine("leech")
         ident = leech.add(str(self.torrent), str(self.tmp / "dl"), file_priorities=[4, 0])
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         wait_for([leech, seed], ident, {"Seeding", "Completed"}, engine=leech)
         files = {f["path"].replace("\\", "/"): f for f in leech.detail(ident)["files"]}
         self.assertEqual(files["share/b.bin"]["priority_name"], "skip")
@@ -478,7 +478,7 @@ class EngineTests(unittest.TestCase):
         seed, _ = self.seeder()
         leech = self.engine("leech")
         ident = leech.add(self.info["magnet"], str(self.tmp / "dl"))
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         wait_for([leech, seed], ident, {"Seeding", "Completed"}, engine=leech)
         out = leech.export_torrent(ident, str(self.tmp / "exported.torrent"))
         self.assertTrue(Path(out).stat().st_size > 100)
@@ -488,7 +488,7 @@ class EngineTests(unittest.TestCase):
         seed, _ = self.seeder()
         leech = self.engine("choose")
         ident = leech.add(self.info["magnet"], str(self.tmp / "dl"), choose_files=True)
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         deadline = time.time() + 30
         row = {}
         while time.time() < deadline:
@@ -557,7 +557,7 @@ class EngineTests(unittest.TestCase):
         seed, _ = self.seeder()
         leech = self.engine("leech", stop_when_complete=True)
         ident = leech.add(str(self.torrent), str(self.tmp / "dl"))
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         row = wait_for([leech, seed], ident, {"Completed"}, timeout=40.0, engine=leech)
         self.assertEqual(row["progress"], 100.0)
         self.assertTrue(any(ev["type"] == "limit_pause" and "Finished" in str(ev) for ev in leech.events()))
@@ -630,7 +630,7 @@ class EngineTests(unittest.TestCase):
             patch("core.processing.scanner.find_scanner", return_value=fake),
             patch("core.processing.scanner.scan_file", return_value=verdict),
         ):
-            leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+            leech.add_peer(ident, "127.0.0.1", seed_port(seed))
             wait_for([leech, seed], ident, {"Seeding", "Completed", "Paused"}, timeout=40.0, engine=leech)
             deadline = time.time() + 10
             row = {}
@@ -692,7 +692,7 @@ class EngineTests(unittest.TestCase):
         leech = self.engine("noscan")
         leech.scan_rules_provider = lambda: {"mode": "Off"}
         ident = leech.add(str(self.torrent), str(self.tmp / "dl"))
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         row = wait_for([leech, seed], ident, {"Seeding", "Completed"}, timeout=40.0, engine=leech)
         self.assertEqual(row["scan_status"], "")
 
@@ -711,7 +711,7 @@ class EngineTests(unittest.TestCase):
         leech = self.engine("leech", stop_when_complete=True)
         ident = leech.add(str(self.torrent), str(self.tmp / "dl"))
         leech.set_seeding_rules(ident, ratio=-1)
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         wait_for([leech, seed], ident, {"Seeding", "Completed"}, engine=leech)
         time.sleep(2.5)
         self.assertNotEqual(next(t for t in leech.torrents() if t["id"] == ident)["state"], "Paused")
@@ -720,7 +720,7 @@ class EngineTests(unittest.TestCase):
         seed, sid = self.seeder()
         leech = self.engine("leech")
         ident = leech.add(str(self.torrent), str(self.tmp / "dl"))
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         wait_for([leech, seed], ident, {"Seeding", "Completed"}, engine=leech)
         leech.remove(ident, delete_files=False)
         self.assertEqual(leech.torrents(), [])
@@ -776,7 +776,7 @@ class EngineTests(unittest.TestCase):
         # /private/var), so compare the folders themselves, not the text.
         self.assertTrue(incomplete.is_dir())
         self.assertTrue(os.path.samefile(leech._meta[ident]["incomplete"], incomplete))
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         wait_for([leech, seed], ident, {"Seeding", "Completed"}, engine=leech)
         deadline = time.time() + 15
         while time.time() < deadline and not (final / "share" / "a.bin").exists():
@@ -792,7 +792,7 @@ class EngineTests(unittest.TestCase):
         incomplete, final = self.tmp / "partial2", self.tmp / "final2"
         leech = T.TorrentEngine(self.tmp / "stale", {**LOCAL, "incomplete_path": str(incomplete)})
         ident = leech.add(str(self.torrent), str(final))
-        leech.add_peer(ident, "127.0.0.1", seed.global_status()["listen_port"])
+        leech.add_peer(ident, "127.0.0.1", seed_port(seed))
         wait_for([leech, seed], ident, {"Seeding", "Completed"}, engine=leech)
         deadline = time.time() + 15
         while time.time() < deadline and not (final / "share" / "b.bin").exists():

@@ -38,6 +38,19 @@ def read_when_flushed(path, expected, timeout=10.0):
     return data
 
 
+def seed_port(engine, timeout=15.0):
+    """The port an engine listens on. A session started on port 0 learns its port a moment after it starts (slow
+    Windows runners reported 0 here once), so wait for a real one."""
+    deadline = time.time() + timeout
+    port = 0
+    while time.time() < deadline:
+        port = engine.global_status()["listen_port"]
+        if port:
+            return port
+        time.sleep(0.1)
+    return port
+
+
 def wait_for(engine_list, ident, states, timeout=30.0, engine=None):
     deadline = time.time() + timeout
     row = {}
