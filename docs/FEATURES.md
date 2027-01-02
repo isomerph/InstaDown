@@ -4,10 +4,11 @@ Everything InstaDown can do, grouped by area. For a short overview see the [READ
 
 ## 📥 Flexible downloads
 
-- Video with audio, video only, or audio only; resolutions from 360p to 2160p where offered.
+- Video with audio, video only, or audio only; resolutions from 360p up to 8K where the site offers them (HDR shows in the format names).
 - Frame rate, video/audio codec, bitrate and container (MP4, MKV, WebM).
 - Extract audio to MP3, M4A, AAC, Opus, Vorbis, FLAC or WAV.
 - Subtitles: save beside the video, embed, or burn in; or download only the subtitles (or only the thumbnail) without the video.
+- Audio language choice (`en`, or `en, de` for one track per language in the same file).
 - Embed metadata, thumbnails and chapters; save `.info.json`, descriptions and comments.
 - **File-size cap:** best quality that stays under a limit.
 - **One-click presets:** Podcast MP3, Music MP3 320, Phone-friendly MP4, Archive MKV and more.
@@ -15,8 +16,9 @@ Everything InstaDown can do, grouped by area. For a short overview see the [READ
 - **Filename template builder** with a live preview, so you see the resulting name before downloading.
 - **Free-space check:** warns before a batch that would not fit on the disk.
 - **Plain file links** (zip, pdf, iso, exe and similar) skip the video check and download on a built-in multi-connection
-  engine with resume. Use your browser cookies for links that need a login, and paste `link SHA256` on one line to
-  verify the finished file.
+  engine with resume, FTP / FTPS and Metalink support, and ordered mirror fallback. Use your browser cookies for links
+  that need a login, and paste `link SHA256` on one line to verify the finished file. An option (off by default) gives
+  a finished file the date the server reports.
 
 ## 📚 Playlists, channels and batches
 
@@ -24,6 +26,7 @@ Everything InstaDown can do, grouped by area. For a short overview see the [READ
 - Select, filter, search and reverse playlist entries.
 - **"New only"** selection skips entries you already downloaded.
 - Import links from text files or `mdu://add?url=...` links; clean and expand short links.
+- **Feeds** page: RSS and channel subscriptions with review or auto-queue filters. The **site grabber** collects the links on a page or site and can save a scan as a project.
 - Clipboard monitoring and watch-folder support (`.txt`, `.url`, `.list`).
 - **Drag links, text or files onto the window** to add them.
 - Format fallbacks let you relax a request, skip an item or cancel when a format is unavailable.
@@ -61,7 +64,7 @@ Everything InstaDown can do, grouped by area. For a short overview see the [READ
   recovers on its own.
 - Persistent queue and crash recovery with a recovery report; history and queue live in a local SQLite database.
 
-## 🧲 Torrents (needs `pip install libtorrent`)
+## 🧲 Torrents
 
 - A **Torrents** page with a client's full controls: magnet links, .torrent files and links, a list you can sort and
   filter, and tabs for General, Trackers, Peers, Content (per-file priority: skip, low, normal, high, max) and Options.
@@ -71,6 +74,8 @@ Everything InstaDown can do, grouped by area. For a short overview see the [READ
 - About 75 settings in tabs: port, UPnP / NAT-PMP, bind to one network adapter (for a VPN), proxies, DHT / PEX / LSD,
   encryption, anonymous mode, TCP / uTP, queue limits, alternative speed limits with a weekly schedule, block list and
   banned addresses, disk and timeout tuning.
+- Seeding rules: share-ratio and time limits, and an optional "stop seeding when enough others seed it" count.
+- A watched folder adds new `.torrent` files automatically, with one switch for all automatic torrent intake.
 - Paste a magnet link anywhere in the link box and it is offered to the Torrents page; the API (`/v1/torrents`) and
   command line (`--url magnet:...`, `--seed-minutes`) handle torrents too. Progress is saved and resumes after a restart.
 
@@ -85,19 +90,29 @@ Everything InstaDown can do, grouped by area. For a short overview see the [READ
 | EBU R128 loudness normalization | Hardware encoders (NVENC, QSV, AMF, VideoToolbox, VAAPI), verified before use |
 | ReplayGain tags | Size-targeted two-pass encoding, frame interpolation |
 
+## 🌐 Network and proxies
+
+- Proxy policy per site: direct only, proxy required (never falls back to direct), direct-then-proxy or proxy-then-direct; *Proxy for this download* in the queue menu overrides it for one item.
+- Proxy groups try the fastest proxy first (measured by connect time in the background) and rest a failing one.
+- One shared per-site connection cap for video and file downloads, IPv4 / IPv6 choice and a source address.
+
+## 🔌 Connect and script
+
+- **Browser extension** (Chrome, Edge, Brave; Firefox in testing): send a link, page or video, and take over browser downloads. See [BROWSER_EXTENSION.md](BROWSER_EXTENSION.md).
+- **Local API** with pairing tokens and an OpenAPI file, the `mdu-cli` command line, `--ctl` to control a running app, and an **MCP server** for AI tools. See [API.md](API.md).
+- **Headless server** for Docker or systemd with a web console ([SYSTEMD.md](SYSTEMD.md)).
+
 ## 🗂️ Organization and history
 
 - Auto-categorize into Music, Podcasts, Tutorials or Other; optional subfolders for subtitles, thumbnails, metadata.
+- **Folder rules** send downloads to sub-folders by site, file name, extension or regular expression (safe relative paths only).
+- **Cloud upload:** send each finished file to a cloud service through rclone (copy or move), with a folder picker, a folder per site and live percent in the queue. Off by default; you set up accounts with `rclone config`.
 - Duplicate detection by video ID, filename and file hash.
 - Searchable history with one-click play, duplicate cleanup, and CSV / JSON / HTML export; **Undo** after clearing.
 - Storage cleanup for orphaned `.part` files and old downloads.
 
 ## 🛡️ Reliability, diagnostics and privacy
 
-- Audio language choice, several audio tracks in one file, quality up to 8K, HDR names in the format lists.
-- Proxy policy per site: direct only, proxy required (never falls back to direct), direct-then-proxy or proxy-then-direct, with per-site rules.
-- Torrent watch folder: new `.torrent` files in a chosen folder are added automatically, with one switch for all automatic torrent intake.
-- Folder rules: send downloads to sub-folders by site, file name, extension or regular expression (safe relative paths only).
 - Diagnostics Center for internet, DNS, proxy, cookies and extractors, with repair hints.
 - One-click **redacted diagnostic bundle** for bug reports.
 - Database integrity check in Diagnostics; `--db-rebuild` rescues every readable row from a damaged database.

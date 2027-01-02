@@ -1,5 +1,12 @@
 # UI-0 audit: what the desktop app has today
 
+> **Status (2027-01-03): a dated snapshot, kept as a record.** It describes the app on 2026-12-17. Since then the
+> owner's decisions in section 8 were carried out: there are now seven destinations (Add, Downloads, Torrents,
+> **Feeds**, History, Tools, Settings; Ctrl+1 to Ctrl+7, editable in Help > Keyboard shortcuts), download details
+> open in a side inspector pane, and the navigation highlight is a translucent springy pill in both the main rail and
+> Settings. Sections 1, 2 and 6 below still describe the older six-destination state. The current pages are listed in
+> [FEATURES.md](FEATURES.md) and `_NAV_ITEMS` in `ui/window/main_helpers.py`; open UI work is in [ROADMAP.md](../ROADMAP.md).
+
 Date: 2026-12-17, branch `unstable` at commit 3e59de7. Part of the UI redesign track in [ROADMAP.md](../ROADMAP.md).
 This is an inventory made by reading the code. It is not a design. Its job is to make sure no page, shortcut or
 control disappears by accident when the shell is rebuilt, and to list what the redesign has to decide.

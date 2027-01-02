@@ -35,21 +35,27 @@ file; earlier versions of this file are in git history.
   A finished task is **deleted from this file** and recorded in `Changelog.md` with its ID; its ID stays retired.
   Update this file in the same change that changes a task.
 
-**Next free IDs:** S9, C10, P8, U25, F48, A8, R11, E19, D5, B4.
+**Next free IDs:** S10, C10, P8, U25, F58, A8, R11, E20, D5, B4.
 
 ## Where the project stands
 
-Released: 0.1.0 to 0.1.6. Version 0.2.0 is prepared on `unstable` (version bumped, changelog section written) and
-waits for the owner to merge the pull request to `main` and tag it. What has shipped, and every finished task, is in `Changelog.md`; this file lists only what is still open.
+Released: 0.1.0 to 0.2.0 (0.2.0 was published on 2027-01-02). `unstable` holds the work after it, including the rename
+from Media Downloader Ultra to InstaDown, which the next release will carry (release files, installer and executable use the
+new name). What has shipped, and every finished task, is in `Changelog.md`; this file lists only what is still open.
+A test (`tests/test_docs_drift.py`) fails when this paragraph does not name the current version.
 
 ## Do next (in this order)
 
+0. **Safety first (competitor audit of 2027-01-02):** **S9** (py7zr 1.1.5 fixes three crafted-archive problems; needs the owner's
+   approval of the `pycryptodome` swap) and **S3** (the yt-dlp connect-time address check; needs the owner's choice of
+   approach). Nothing below opens a new place where untrusted addresses or archives are read until these are decided.
 1. **F3** the rest of the cloud upload follow-ups (a real Windows test is the owner's).
 2. the rest of F33 and F35 (per-download proxy override, language for presets)
    (small, high-value gaps found by the competitor audit of 2026-12-25), then **F42** and **F43** (per-site request
    rules; a bot check rests one site), found by the audit of 2027-01-02.
 3. **U17 to U23** the visual redesign (shape language, springy controls, update banner, What's new, state colours, popups), then **U3 to U8**, in order, alongside the above (an immediate security exposure is never held back for the UI).
-4. the rest of **F36** and **F37**, then **F4** (with **F47**) once the owner has store accounts; **F44** to **F46** after that.
+4. the rest of **F36** and **F37**, then **F52** (keep awake), then **F4** (with **F47**) once the owner has store accounts; **F44** to **F46**
+   after that; then **F48** (expired links) and **F8** (mirrors) once **F43** and **P7** have produced numbers.
 5. **E7 to E18** engineering hardening, one small step at a time, never mixed with a feature.
 
 ---
@@ -74,6 +80,9 @@ waits for the owner to merge the pull request to `main` and tag it. What has shi
   just before each request (`core/net/ydl_guard.py`, `tests/test_ydl_ssrf.py`). The rebinding window remains because
   yt-dlp has no hook for a connect-time check.
 - **Next step:** the owner chooses: patch yt-dlp's socket use, or route yt-dlp through a local checked proxy.
+- **Evidence needed (audit 2027-01-02):** tests for a DNS name that changes its answer after the check, a redirect to an
+  internal address, IPv4 and IPv6 literals, a configured proxy, and that normal cookies and proxies still work. Do this
+  before any feature that resolves more untrusted pages (F4, F47, F48, F40).
 - **Was:** Audit A, P0 #8, Q21.
 
 ### S5. Wrong-password retry behaviour
@@ -105,6 +114,20 @@ waits for the owner to merge the pull request to `main` and tag it. What has shi
   `docs/THIRD_PARTY.md` and delete this task.
 - **Was:** new.
 
+### S9. py7zr 1.1.5: three crafted-archive fixes
+- **Status:** planned · **Priority:** soon · **Tags:** (owner) (decide)
+- **Goal:** move from py7zr 1.1.4 to 1.1.5. Its release notes list three security fixes: too much CPU in 7zAES key
+  derivation on crafted archives (GHSA-v7rv-29hq-cmgw), quadratic-time header parsing of folder bind pairs
+  (GHSA-mhmq-gpmw-5w7g) and `testzip()` ignoring `max_extract_size` (GHSA-xjxc-8p8p-5f4q).
+- **Why it waits:** 1.1.5 replaces its crypto dependency `pycryptodomex` with `pycryptodome` (another package, another
+  import namespace). The rule is no new library without a research note and the owner's approval (`docs/DEPENDENCIES.md`),
+  so Dependabot's pull request stays open until then.
+- **Next step:** a research note in this file (licence, maintainers, wheels for Windows, macOS and Linux, size, the
+  reason for the swap); after the owner's approval, update `pyproject.toml`, `uv.lock` and `docs/THIRD_PARTY.md`, run the
+  archive tests and add a test that a crafted header is refused within a time limit. Check whether the app calls
+  `testzip()` or opens password-protected 7z files at all (which decides how exposed it is today).
+- **Was:** competitor audit 2027-01-02 (Dependabot pull request 45).
+
 ## C. Correctness and reliability
 
 ### C7. Collision tests for Windows junctions and locked files
@@ -132,6 +155,9 @@ waits for the owner to merge the pull request to `main` and tag it. What has shi
   so one lagging worker cannot hold up completion, and learned host behaviour that expires and can be reset and
   explained in the UI. Each step ships only with median and spread against aria2c and curl on the benchmark matrix; a
   higher connection count is never a goal by itself. Do not chase another project's headline multiplier.
+- **Metrics first (audit 2027-01-02):** before tuning, record per host: goodput, time to first byte, 429 and 503 answers,
+  retries, active connections and stalls, in the engine metrics already in the support bundle, and compare on the
+  deterministic test server before any real host.
 - **Was:** P2, Q06.
 
 ### P4. Per-host speed over time
@@ -182,6 +208,10 @@ no setting that is ambiguous between global default and one download, no removed
   and a speed graph, activity, files, settings, advanced) and the table's column chooser are done (see Changelog).
 - **Open:** a `Missing` state with "Locate file..." that reconnects a history entry to a moved file (needs a path-change
   test with the history and queue databases).
+- **Audit 2027-01-02:** one task-detail model used by the inspector, the tray and the API: source, path, state and the
+  reason for it, bytes, speed, ETA, retries, connections or peers, and a distinct phase (`probing`, `downloading`,
+  `verifying`, `processing`, `uploading`), with ETA shown only where it can be measured. Selected and total size and count
+  in the list footer. Check whether a torrent recheck shows checked bytes, speed and a way to cancel (Motrix asks for it).
 - **Was:** UI-4.
 
 ### U6. History, Torrents, Feeds and Tools on the shared shell
@@ -235,13 +265,16 @@ no setting that is ambiguous between global default and one download, no removed
 - **Status:** deferred · **Priority:** gated · **Tags:** (decide)
 - **Goal:** Qt's translator and Linguist workflow (no new library), a build step that extracts `.ts` files, loading the
   chosen `.qm` at start and a language box in Settings. See the research note "Translation".
+- **Audit 2027-01-02:** pick a small set of languages the project can keep up (Mister has 87, Gopeed 20+, and both pay
+  for it in upkeep); a language ships only when someone maintains its catalogue. Finish the U12 checks (focus walk, NVDA
+  and Narrator, forced colours, 200% scale, narrow windows) first.
 - **Was:** item 55, Q16, decision D4.
 
 ### U16. Queue UX extras
 - **Status:** planned · **Priority:** later
 - **Goal:** the status bar's quick controls for parallel downloads and the speed limit (with a "limit active" mark) are
   done (see Changelog). Left: optional mini progress window, Windows taskbar progress with a fallback elsewhere, a
-  sortable scheduler table, a bounded size preflight when adding many links, opt-in sounds, an optional "remove finished
+  sortable scheduler table, tray status text (count, speed), a bounded size preflight when adding many links, opt-in sounds, an optional "remove finished
   entries from the active list" with a retention period for finished task records (the file and the history entry
   stay), per-item rename and queue choice when adding a batch.
 - **Was:** Q15.
@@ -312,6 +345,9 @@ no setting that is ambiguous between global default and one download, no removed
   shows plainly whether takeover, video capture and cookie transfer are on, and "never capture this site" in the
   right-click menu. Guardrails: explicit allow and deny lists, cookie access stays opt-in and per download, no capture
   of general browsing traffic.
+- **Interaction to build (audit 2027-01-02, after Gopeed's "resolve, pick, create exact requests"):** page → candidate
+  resources → the user picks format or files → a preview of the request (URL, headers that will be sent, cookies yes or no)
+  → enqueue. The extension keeps using the existing native-messaging boundary.
 - **Was:** item 30, Q10, R12.
 
 ### F5. Web console: live updates and settings
@@ -334,6 +370,10 @@ no setting that is ambiguous between global default and one download, no removed
 ### F8. Multi-mirror downloads
 - **Status:** planned · **Priority:** later
 - **Goal:** probe that mirrors are identical, then spread ranges across them.
+- **Rules (audit 2027-01-02):** mirrors count as the same object only when the size and a validator (strong ETag,
+  `Last-Modified` or a checksum) agree; a mirror that fails, differs or lies about ranges is set aside for that download;
+  the result must beat one-URL segmentation on the benchmark matrix before it ships. Today mirrors are an ordered
+  fallback (the API takes up to eight), not parallel.
 - **Was:** Q12.
 
 ### F9. Segmented FTP and FTPS
@@ -353,6 +393,10 @@ no setting that is ambiguous between global default and one download, no removed
 - **Status:** planned · **Priority:** later
 - **Goal:** RAR5 and Zstd edge cases, a custom scanner command, a clear "scanner unavailable" policy, one
   post-processing event format.
+- **Archive browser (audit 2027-01-02, Prism issue 595):** list an archive read-only (name, type, size, safe path),
+  tick entries and extract only those, or queue the ticked entries of a remote ZIP. It uses the existing extraction
+  limits (path escape, links, total bytes, file count, ratio, free space) and adds no looser second path. Needs S9 first
+  for 7z, and malicious-archive fixtures.
 - **Was:** Q11.
 
 ### F12. Direct LAN transfer between devices
@@ -492,6 +536,87 @@ no setting that is ambiguous between global default and one download, no removed
   issues "Hide the floating Download button in YouTube fullscreen mode" and "Capture and use the proxy from the
   browser's requests").
 
+### F48. Refresh an expired link and keep the partial file
+- **Status:** planned · **Priority:** later · **Tags:** (decide)
+- **Goal:** when a signed or expiring link stops working halfway (403, 410 or a "link expired" page), the user gives a
+  new link (or a supported provider renews it) and the download continues from the bytes already on disk, instead of
+  starting again.
+- **Contract:** a refreshed request is reused only when it serves the same object: same size, and a matching strong
+  ETag, `Last-Modified` or provider identity, checked with a ranged probe before any byte is trusted; otherwise the
+  user is asked "resume" or "start again". Credentials and cookies stay scoped to the host they were given for; the
+  redirect chain goes through the same address checks as any link (S3). Start with a user-supplied replacement link;
+  providers come later and one at a time.
+- **Evidence needed:** tests for same object, changed size, changed validator, a refresh on another host (refused
+  unless the user confirms) and a refresh that redirects to an internal address (refused).
+- **Was:** competitor audit 2027-01-02 (Gopeed 658, Motrix 2504, Mister 1240, Prism 324).
+
+### F49. Direct downloads: choose the network interface
+- **Status:** planned · **Priority:** later
+- **Goal:** the direct engine and FTP can bind to one network interface or source address (torrents already can), per
+  download or per site, for a VPN or a second connection. Only binding: no claim that two connections add up.
+- **Evidence needed:** tests for source-address binding, IPv4 and IPv6, precedence against a proxy, and what happens
+  when the interface goes away (fail clearly or fall back, as the user chose).
+- **Was:** competitor audit 2027-01-02 (Prism issues 519 and 539).
+
+### F50. Import another manager's finished-download list
+- **Status:** planned · **Priority:** later · **Tags:** (decide)
+- **Goal:** a documented, versioned JSON import (name, source link, size, date, folder) with a preview that shows what
+  will be added, then adds entries to History only. Nothing is started, no command or script field is read, and a
+  list from another manager is converted to this JSON by a small documented mapping, not by parsing private formats
+  (the IDM `.ef2` file stays under F38).
+- **Was:** competitor audit 2027-01-02 (Prism issue 625).
+
+### F51. aria2-compatible RPC adapter
+- **Status:** planned · **Priority:** gated · **Tags:** (decide)
+- **Goal:** only when a real extension or script cannot use the Local API: a narrow adapter for the common aria2
+  methods (`addUri`, `tellStatus`, `pause`, `remove`, global stat) over the existing API and token, with an explicit
+  "not supported" answer for the rest. The native API stays the primary one.
+- **Next step:** name the client that needs it; without one this stays gated.
+- **Was:** competitor audit 2027-01-02 (Gopeed issue 594; Prism 454).
+
+### F52. Keep the computer awake while downloading
+- **Status:** planned · **Priority:** soon
+- **Goal:** a setting "Do not sleep while downloads are running" (Windows `SetThreadExecutionState`, macOS `caffeinate`
+  style assertion, Linux `systemd-inhibit` or the desktop's inhibit call), released when the queue is idle or paused and
+  when the app quits. It keeps the screen free to turn off. Whether it is on by default is the owner's choice.
+- **Evidence needed:** a fake inhibitor in tests (taken on the first active download, released on idle, pause, quit and
+  crash of a worker); the real calls only on their own system (R4, R5).
+- **Was:** competitor audit 2027-01-02 (AB Download Manager issue 595).
+
+### F53. Preflight report before a big or fragile download
+- **Status:** planned · **Priority:** later · **Tags:** (decide)
+- **Goal:** before a large file, show whether ranges work, the disk space needed, redirects, whether a validator exists
+  (so resume is safe), the proxy route, signs that the link expires, and an ETA range. It explains engine behaviour
+  and avoids start, wait, fail, restart. It sits in the add flow (U4) and reuses the probe the engine already makes.
+- **Was:** audit 2027-01-02, original idea. User-test the wording before building.
+
+### F54. Provenance file for a finished download
+- **Status:** planned · **Priority:** later · **Tags:** (decide)
+- **Goal:** an optional small file beside a finished download: origin host, final host, name, size, time, chosen format,
+  app and engine version, validators and SHA-256, with credentials, cookies and secret query parts removed. Useful for
+  support and for moving a file between computers.
+- **Was:** audit 2027-01-02, original idea.
+
+### F55. Collections: what changed since the last scan
+- **Status:** planned · **Priority:** later
+- **Goal:** for a playlist, channel, grabber project or subscription, keep a manifest of item identities and metadata;
+  after a scan show added, removed, renamed and changed-format items as a reviewable list, not only "new". Builds on F2.
+- **Was:** audit 2027-01-02, original idea.
+
+### F56. Reuse a file that is already on disk
+- **Status:** planned · **Priority:** later · **Tags:** (decide)
+- **Goal:** before a download starts, look up a local index of completed files by verified hash or by source identity;
+  offer reuse (copy or hardlink) or skip. Never trust a name or remote metadata alone; only files the app hashed
+  itself count. Extends duplicate detection, which is by video ID, name and hash after the fact.
+- **Was:** audit 2027-01-02, original idea.
+
+### F57. A visible pipeline for post-download steps
+- **Status:** planned · **Priority:** gated · **Tags:** (decide)
+- **Goal:** show download, verify, extract, convert, organise, upload and notify as steps with their own state, log and
+  retry, instead of one linear rule list. Gated until the rules in `core/processing/post_rules.py` report per-step
+  state; do not build a second engine.
+- **Was:** audit 2027-01-02, original idea.
+
 ### F16. Cloud destinations beyond rclone
 - **Status:** planned · **Priority:** gated · **Tags:** (decide)
 - **Goal:** only after a clear credential and delete-after-upload design.
@@ -594,6 +719,13 @@ Long-term work; do one small step at a time, with tests first, and never mixed w
 - **Was:** competitor audit 2027-01-02 (Mister Download Manager's "freeze report" label: a report you read first, then
   send yourself; Prism 1.4.5 "diagnostics now explain why connections drop").
 
+### E19. Replay a redacted event timeline
+- **Status:** planned · **Priority:** later
+- **Goal:** the support bundle gets a redacted timeline (probe, redirect, range negotiation, segment assignment, retry,
+  host limit, checkpoint, processing) that can be replayed against the local test server to reproduce an engine bug
+  without sending URLs, cookies or files anywhere. Hosts are replaced by stable labels.
+- **Was:** audit 2027-01-02, original idea.
+
 ### E7. Large modules
 - **Status:** planned · **Priority:** later
 - **Goal:** do not split blindly: write a responsibility map first, extract pure logic, keep a facade. Candidates:
@@ -610,7 +742,7 @@ Long-term work; do one small step at a time, with tests first, and never mixed w
 
 ### E9. Types beyond `src/core`
 - **Status:** planned · **Priority:** later
-- **Goal:** mypy covers core-facing tests and Qt-free UI contracts, then controllers; replace `dict[str, Any]` internal contracts with dataclasses or `TypedDict`.
+- **Goal:** mypy covers core-facing tests and Qt-free UI contracts, then controllers; replace `dict[str, Any]` internal contracts with dataclasses or `TypedDict`. Order (audit 2027-01-02): the API's request and response shapes, the download request and state models, then the boundary between `ui/` and `core/`.
 - **Was:** S05 (audit).
 
 ### E11. Pull-request checks
@@ -618,6 +750,9 @@ Long-term work; do one small step at a time, with tests first, and never mixed w
 - **Goal:** safe read-only `pull_request` runs for tests and quality, once the owner decides that pull requests (not
   only `unstable` pushes) should be tested. Keep `pull_request_target` away from untrusted code. The `main` branch rule
   is the owner's. Investigate why the label workflow (`pr.yml`) shows a startup failure.
+- **Audit 2027-01-02:** a green push to `unstable` is not the merge base of a pull request or the tag. Required checks for a
+  pull request to `main`: lint, types, focused tests and the release-critical tests; a smoke test at tag time. Write down
+  which one gate is authoritative (`docs/DEVELOPMENT.md` and `docs/releasing.md` must agree).
 - **Was:** S07 (audit).
 
 ### E12. Coverage
@@ -705,6 +840,11 @@ listener and a decryption service are a security cost), MEGA and ED2K support, S
 user asks, full website mirroring, a built-in browser or ad blocker, multi-network aggregation of one file (revisit
 after P7 and F8 are measured), an Android client (after F12), opt-in crash upload (needs a server MDU does not run),
 VirusTotal results for releases, Windows ARM64, and very high default connection counts.
+
+Considered in the audit of 2027-01-02 and **not** added: a rewrite in Rust or onto a web shell (the engine and torrent layer are already
+Qt-free and tested; a rewrite would delay what users ask for), a plugin marketplace (F14), and a separate wildcard-link
+task (numeric patterns such as `[01-03]` already work, see `core/utils.py` and `tests/test_direct_link_patterns.py`). The same
+audit found that the extension's accept-then-cancel handshake and the quick queue-limit button already exist.
 
 ## Research notes (decisions pending)
 

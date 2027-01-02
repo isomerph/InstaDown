@@ -3,10 +3,11 @@
 
 # InstaDown
 
-**Download, organize and process online media — from one desktop app.**
+**Download, organize and process anything online — from one desktop app.**
 
-Videos, audio, playlists and channels. Pick formats and quality, run a smart queue,
-convert files automatically, follow channels for new uploads, and script it all from the command line.
+Videos, audio, playlists, channels, plain files and torrents. Pick formats and quality, run a smart queue,
+convert and sort files automatically, send results to the cloud, follow channels for new uploads, and script it all
+from the command line.
 
 <br>
 
@@ -25,33 +26,39 @@ convert files automatically, follow channels for new uploads, and script it all 
 
 ## ✨ Overview
 
-**InstaDown** is a desktop media downloader built with **Python**, **PySide6 / Qt** and **yt-dlp**.
-Downloading, format selection, media processing, queue management, history, diagnostics and automation live in one place.
+**InstaDown** is a desktop download manager built with **Python**, **PySide6 / Qt**, **yt-dlp** and **libtorrent**.
+Media sites, plain file links (on a built-in multi-connection engine) and torrents share one queue, one history and one
+set of rules. Format selection, media processing, cloud upload, diagnostics and automation live in the same place.
 
 Everyday tasks need no command-line arguments; power users get raw yt-dlp options, profiles and a headless CLI.
 
-> **Status:** actively developed. Features, supported sites and packaging may change between versions.
-> Windows is the primary target. macOS and Linux run from source with browser integration and start at sign-in; some Windows-only features are listed in the Changelog.
+> **Status:** actively developed (pre-1.0). Features, supported sites and packaging may change between versions.
+> Windows is the primary target. Linux (x86-64) and macOS (Apple silicon) builds are published with each release but
+> are experimental and unsigned; some Windows-only features are listed in the Changelog.
+> The project used to be called *Media Downloader Ultra*; older releases and changelog entries use that name.
 
 ## 🧭 At a glance
 
 | | |
 |---|---|
-| 📥 **Download** | Video, audio or both · up to 2160p · MP4 / MKV / WebM · MP3, M4A, Opus, FLAC and more |
-| 📚 **Batch** | Playlists, channels, link lists, clipboard and watch-folder intake, drag-and-drop anywhere |
-| ⚡ **Queue** | Pause / resume / retry, ETA, speed limits, schedules, crash recovery |
-| 🔁 **Automate** | After-download rules, subscriptions to channels, webhooks, recurring schedules |
+| 📥 **Download** | Video, audio or both · up to 8K where a site offers it · MP4 / MKV / WebM · MP3, M4A, Opus, FLAC and more · plain files and torrents |
+| 📚 **Batch** | Playlists, channels, link lists, clipboard and watch-folder intake, drag-and-drop anywhere, feeds |
+| ⚡ **Queue** | Named queues, pause / resume / retry, ETA, speed limits, schedules, per-site limits, crash recovery |
+| 🔁 **Automate** | After-download rules, folder rules, subscriptions to channels, webhooks, cloud upload (rclone) |
 | 🎞️ **Process** | Built-in audio and video tools powered by FFmpeg |
-| 🛡️ **Trust** | Diagnostics, file verification, private sessions, redacted bug-report bundles |
+| 🔌 **Connect** | Browser extension, local API, command line (`mdu-cli`, `--ctl`) and an MCP server for AI tools |
+| 🛡️ **Trust** | Diagnostics, file verification, signed releases, private sessions, redacted bug-report bundles |
 
 ## Highlights
 
-- **Many sites, many formats:** video, audio or both, up to 2160p, with MP4, MKV, WebM, MP3, M4A, Opus and FLAC output.
+- **Many sites, many formats:** video, audio or both, up to 8K, several audio languages, with MP4, MKV, WebM, MP3, M4A, Opus and FLAC output.
 - **Playlists and channels:** pick items, follow a channel for new uploads, or paste a list of links.
 - **A queue you can trust:** pause, resume, retry, schedules, speed limits and recovery after a crash.
 - **Automatic processing:** convert, rename, extract or run a command when a download finishes (FFmpeg).
-- **Torrents and direct files:** resumable downloads with checksums, and a built-in torrent engine.
-- **Browser extension, command line and local API** for sending links and scripting.
+- **Torrents and direct files:** resumable multi-connection downloads with checksums, FTP and Metalink, and a built-in
+  torrent engine with per-file priorities, seeding rules and a watched folder.
+- **Cloud upload:** send each finished file to any service rclone supports.
+- **Browser extension, command line, local API and MCP** for sending links and scripting.
 - **Private by design:** private sessions, redacted diagnostic bundles, no accounts and no telemetry.
 
 The complete list is in [docs/FEATURES.md](docs/FEATURES.md).

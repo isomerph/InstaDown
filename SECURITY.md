@@ -33,8 +33,9 @@ makes them worse), attacks that need an already-compromised machine, and missing
 - The local API and browser-extension host listen on the loopback address only and require a pairing token. Network
   access for phones is off by default; when switched on it is plain HTTP unless "Encrypt the connection (HTTPS)" is
   on (a certificate made on this computer; compare its fingerprint on the phone).
-- Saved passwords use Windows DPAPI on Windows. On macOS and Linux they are base64 in an owner-only file, so treat
-  that file as sensitive.
+- Saved passwords use Windows DPAPI on Windows. On macOS and Linux they go to the system keychain (macOS Keychain,
+  Secret Service) when one is available; without one they are base64 in an owner-only file, so treat that file as
+  sensitive.
 - Downloads from the internet are not run. Archive extraction rejects paths that escape the target folder and links, and stops at the free-space limit.
   7-Zip passwords are typed to the program, not passed on its command line; `unrar` still takes `-p<password>`.
 - Release builds are produced by GitHub Actions from the tagged source; check the `SHA256SUMS` file on each release. From 0.1.2 the file is also signed (Sigstore, keyless); `docs/INSTALL.md` shows how to verify the signature. From 0.1.3 the app verifies that signature itself and refuses an update whose signature is missing or wrong.

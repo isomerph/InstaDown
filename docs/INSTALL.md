@@ -15,7 +15,8 @@ Some sites need yt-dlp to run JavaScript to find the media link. For that, insta
    `sha256sum -c SHA256SUMS --ignore-missing`
    From 0.1.3 on the checksums are also signed by this project's release workflow (Sigstore). To check that yourself
    (needs [cosign](https://docs.sigstore.dev/cosign/installation/)), download `SHA256SUMS.sigstore.json` too:
-   `cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json --certificate-identity-regexp '^https://github.com/isomerph/InstaDown/\.github/workflows/release\.yml@refs/tags/v' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
+   `cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json --certificate-identity-regexp '^https://github.com/isomerph/(InstaDown|Media-Downloader)/\.github/workflows/release\.yml@refs/tags/v' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
+   (Releases made before the project was renamed carry the old repository name, `Media-Downloader`, in their signature, which is why the pattern accepts both.)
    The app's built-in update check does the same verification for you.
 2. Unpack and run:
    ```bash

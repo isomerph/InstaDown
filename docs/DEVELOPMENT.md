@@ -88,20 +88,24 @@ InstaDown/
 │   ├── labeler.yml
 │   └── pull_request_template.md
 ├── assets/             # Icon and fonts
-├── docs/               # API.md, USAGE.md, the single ranked plan is ROADMAP.md in the repo root, BROWSER_EXTENSION.md
-├── extension/          # Browser extension (Chromium)
+├── benchmarks/         # download-engine and history benchmarks (see docs/BENCHMARKS.md)
+├── docs/               # guides (API, USAGE, FEATURES, BROWSER_EXTENSION, THREAT_MODEL ...); the plan itself is ROADMAP.md in the repo root
+├── extension/          # Browser extension (Chromium; Firefox in testing)
 ├── packaging/          # PyInstaller spec and Inno Setup script
 ├── src/
 │   ├── core/           # Qt-free logic (subpackages: net, downloads, processing, system, history, theme)
 │   └── ui/             # PySide6 interface (subpackages: window, dialogs, pages, queue_view, toolkit, system)
-├── tests/              # Automated tests (one file per area, plus small helpers starting with _)
+├── tests/              # Automated tests (one file per area, plus helpers; screenshot_baselines/ holds the UI pictures)
+├── tools/              # generators that keep docs in step with the code (OpenAPI, settings scopes, error codes, third-party list, project structure)
+├── AGENTS.md           # rules for coding agents and people
 ├── Changelog.md
 ├── Dockerfile / docker-compose.yml   # the headless server image
 ├── LICENSE
-├── project_structure.txt
+├── project_structure.txt   # every tracked file; made by tools/make_project_structure.py
 ├── pyproject.toml      # dependencies, Ruff, mypy and coverage settings
 ├── uv.lock
 ├── ROADMAP.md
+├── SECURITY.md
 └── README.md
 ```
 
