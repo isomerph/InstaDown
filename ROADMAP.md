@@ -450,7 +450,7 @@ no setting that is ambiguous between global default and one download, no removed
 - **Status:** planned · **Priority:** soon
 - **Goal:** when a site answers one download with a bot check or a "too many requests" page, that host rests for a
   while (a visible "resting" state with a countdown and a Resume now button) and the rest of the queue keeps going.
-  Today the direct engine already slows a host after a 429 or 503 (`HOST_LIMITER` in `core/utils.py`), but yt-dlp
+  Today the direct engine already slows a host after a 429 or 503 (`HOST_LIMITER` in `core/net/netpolicy.py`), but yt-dlp
   downloads retry on their own and the user sees no "resting" state.
 - **Rules:** the rest is per host and never longer than the user's limit; it ends early on a success; nothing is
   tried to get around the check (no captcha solving, no changed fingerprint).
