@@ -36,6 +36,7 @@ Nothing yet.
 
 ---
 
+- **Settings categories match the main navigation:** the selected category in Settings now has the same translucent, springy sliding highlight as the navigation rail (in the narrow layout it sits on the current category).
 - **Tool cards follow the theme:** the Tools page cards are a soft, muted gradient drawn from the chosen theme's accent (a small hue drift per card, low saturation and lightness so the white text stays readable; a grey theme stays grey) instead of the rainbow. The hover and press springs are unchanged. `theme_gradient` in `ui/window/controllers/links.py`.
 - **Calmer loading screens:** the Diagnostics Center and the supported-sites list no longer show coloured skeleton bars and bouncing columns; they show the shape-changing spinner, now 48 px. The unused `SkeletonShimmer` is removed.
 ## 0.2.0 — 2027-01-01

@@ -44,10 +44,19 @@ class FtpServer:
         handler.auth_failed_timeout = 0
         self.server = ThreadedFTPServer(("127.0.0.1", 0), handler)
         self.port = self.server.address[1]
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self._stopping = False
+        self.thread = threading.Thread(target=self._serve, daemon=True)
         self.thread.start()
 
+    def _serve(self):
+        try:
+            self.server.serve_forever()
+        except OSError:
+            if not self._stopping:  # closing the server from another thread ends the loop with EBADF on macOS (kqueue)
+                raise
+
     def stop(self):
+        self._stopping = True
         self.server.close_all()
 
 

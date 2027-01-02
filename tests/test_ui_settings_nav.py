@@ -19,6 +19,23 @@ class SettingsCategoriesTests(unittest.TestCase):
             nav.addTab(QLabel(name), name, name)
         return nav
 
+    def test_categories_use_the_same_sliding_pill_as_the_main_navigation(self):
+        from ui.toolkit.kit import NavRailDelegate, NavRailList
+
+        nav = self.make()
+        self.assertIsInstance(nav.list, NavRailList)
+        self.assertIsInstance(nav.list.itemDelegate(), NavRailDelegate)
+        nav.resize(900, 400)
+        nav.show()
+        app.processEvents()
+        self.assertIsNotNone(nav.list._pill_rect())
+        nav.resize(500, 400)  # narrow: the rows lie side by side and the pill sits on the current one
+        app.processEvents()
+        nav.setCurrentIndex(1)
+        rect = nav.list._pill_rect()
+        self.assertIsNotNone(rect)
+        self.assertTrue(nav.list.visualRect(nav.list.currentIndex()).adjusted(-3, -3, 3, 3).contains(rect.toRect()))
+
     def test_list_selects_the_page_and_tab_api_still_works(self):
         nav = self.make()
         self.assertEqual((nav.count(), nav.currentIndex()), (3, 0))

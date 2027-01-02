@@ -61,6 +61,10 @@ class NavRailDelegate(NavItemDelegate):
         view = option.widget
         if view is not None and view.property("collapsed"):
             return QSize(40, max(self.ROW_MIN_HEIGHT, size.height()))  # icon only: the row may be narrow
+        if view is not None and view.flow() == QListWidget.LeftToRight:  # rows side by side: as wide as the label
+            return QSize(
+                size.width() + self.PAD_LEFT + self.BADGE_MARGIN_RIGHT + 6, max(self.ROW_MIN_HEIGHT, size.height())
+            )
         return QSize(size.width(), max(self.ROW_MIN_HEIGHT, size.height()))
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index) -> None:
@@ -224,6 +228,9 @@ class NavRailList(QListWidget):
             step = self.visualRect(self.model().index(1, 0)).top() - first.top()
         else:
             step = first.height()
+        if self.flow() == QListWidget.LeftToRight:  # rows wrapped side by side: the pill sits on the current row
+            current = self.visualRect(self.currentIndex())
+            return QRectF(current).adjusted(2, 1, -2, -1) if not current.isNull() else None
         lively = motion.lively()
         position = self._spring.value if lively else self._pill.value
         fraction = position - math.floor(position)

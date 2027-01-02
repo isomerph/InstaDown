@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.base import tr
+from ui.toolkit.kit import NavRailDelegate, NavRailList
 
 # Which saved settings belong to which category (used for the "changed from the defaults" dot).
 # Window geometry, last page, version stamps and other state the person never edits are left out.
@@ -235,7 +236,9 @@ class SettingsCategories(QWidget):
 
         side = QVBoxLayout()
         side.setSpacing(8)
-        self.list = QListWidget()
+        self.list = NavRailList()  # the same translucent, springy highlight as the main navigation
+        self.list.setItemDelegate(NavRailDelegate(self.list))
+        self.list.setFrameShape(QListWidget.NoFrame)
         self.list.setObjectName("settingsCategoryList")
         self.list.setAccessibleName(tr("Settings categories", "SettingsNavigation"))
         self.list.setFixedWidth(190)

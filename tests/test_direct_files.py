@@ -666,7 +666,8 @@ class ConnectionLimitTests(Base):
         self.addCleanup(HOST_LIMITER.set_default_cap, 8)
         s = self.serve(slow=0.01)
         s.max_conn = 4
-        d = self.dl(s, connections=16, backoff=0.05, min_segment=128 * 1024, expected_sha256=SHA)
+        # plenty of retries: a slow CI runner (macOS) can meet the refusals more often than the default allows
+        d = self.dl(s, connections=16, backoff=0.05, retries=30, min_segment=128 * 1024, expected_sha256=SHA)
         seen = []
         d.progress = lambda p: seen.append(d._cap)
         r = d.run()
