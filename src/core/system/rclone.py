@@ -8,11 +8,13 @@ runs ``rclone copyto`` (or ``moveto``) with an argument list, never through a sh
 
 from __future__ import annotations
 
+import json
 import os
 import posixpath
 import shutil
 import subprocess
 import sys
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -138,11 +140,79 @@ def site_destination(destination: str, host: str, site_folders: dict[str, str]) 
     return destination + sep + site_folders[best]
 
 
-def build_upload_command(binary: str, file_path: str, remote: str, folder: str, mode: str = "copy") -> list[str]:
-    """The argument list for one upload. The destination always starts with the remote name, never with a dash."""
+def build_upload_command(
+    binary: str, file_path: str, remote: str, folder: str, mode: str = "copy", progress: bool = False
+) -> list[str]:
+    """The argument list for one upload. The destination always starts with the remote name, never with a dash.
+    With ``progress`` rclone logs JSON lines (one statistics line per second) that ``parse_progress_line`` reads."""
     verb = "moveto" if mode == "move" else "copyto"
     target = posixpath.join(folder, os.path.basename(file_path)) if folder else os.path.basename(file_path)
-    return [binary, verb, "--retries", "3", "--low-level-retries", "10", file_path, f"{remote}:{target}"]
+    flags = ["--use-json-log", "--stats", "1s"] if progress else []
+    return [binary, verb, *flags, "--retries", "3", "--low-level-retries", "10", file_path, f"{remote}:{target}"]
+
+
+def parse_progress_line(line: str) -> tuple[int, int, float] | None:
+    """(bytes done, bytes in total, bytes per second) from one line of rclone's JSON log, or None for any other line.
+    Never raises: the log also carries notices, errors and lines from other versions of rclone."""
+    line = (line or "").strip()
+    if not line.startswith("{"):
+        return None
+    try:
+        stats = json.loads(line).get("stats")
+    except (ValueError, AttributeError):
+        return None
+    if not isinstance(stats, dict):
+        return None
+    done, total, speed = stats.get("bytes"), stats.get("totalBytes"), stats.get("speed")
+    if not isinstance(done, (int, float)) or not isinstance(total, (int, float)) or isinstance(done, bool):
+        return None
+    if total <= 0 or done < 0:
+        return None
+    return int(done), int(total), float(speed) if isinstance(speed, (int, float)) else 0.0
+
+
+def _json_error_text(line: str) -> str:
+    """The message of an error line of rclone's JSON log ("" for anything else)."""
+    try:
+        entry = json.loads(line)
+    except ValueError:
+        return ""
+    if isinstance(entry, dict) and entry.get("level") == "error" and isinstance(entry.get("msg"), str):
+        return entry["msg"].strip()
+    return ""
+
+
+def _run_reporting(command: list[str], progress: Callable[[int, int, float], None]) -> tuple[int, str]:
+    """Run rclone and hand every statistics line to ``progress``. Returns (exit code, last error message)."""
+    proc = subprocess.Popen(
+        command,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=_quiet_env(),
+        **_flags(),
+    )
+    timer = threading.Timer(UPLOAD_TIMEOUT, proc.kill)
+    timer.start()
+    last_error = ""
+    try:
+        for line in proc.stderr:  # type: ignore[union-attr]
+            seen = parse_progress_line(line)
+            if seen is not None:
+                progress(*seen)
+                continue
+            last_error = _json_error_text(line) or last_error
+        code = proc.wait()
+    finally:
+        timer.cancel()
+        if proc.poll() is None:
+            proc.kill()
+    if code < 0 and not last_error:
+        raise subprocess.TimeoutExpired(command, UPLOAD_TIMEOUT)
+    return code, last_error
 
 
 CHECK_TIMEOUT = 20.0
@@ -198,8 +268,10 @@ def upload_file(
     binary: str | None = None,
     run: Callable | None = None,
     remotes: list[str] | None = None,
+    progress: Callable[[int, int, float], None] | None = None,
 ) -> tuple[bool, str]:
-    """Upload one finished file. Returns (ok, message); never raises."""
+    """Upload one finished file. Returns (ok, message); never raises. ``progress(done, total, speed)`` is called about
+    once a second while rclone sends bytes (only when rclone is started here, not with an injected ``run``)."""
     try:
         binary = binary if binary is not None else find_rclone()
         if not binary:
@@ -208,7 +280,13 @@ def upload_file(
             return False, "The finished file is not there any more."
         known = remotes if remotes is not None else list_remotes(binary, run)
         remote, folder = parse_destination(destination, known)
-        command = build_upload_command(binary, file_path, remote, folder, mode if mode in MODES else "copy")
+        reporting = progress is not None and run is None
+        command = build_upload_command(binary, file_path, remote, folder, mode if mode in MODES else "copy", reporting)
+        if reporting:
+            code, error = _run_reporting(command, progress)  # type: ignore[arg-type]
+            if code != 0:
+                return False, error or f"rclone stopped with code {code}."
+            return True, f"{remote}:{folder}" if folder else remote
         done = (run or subprocess.run)(
             command,
             capture_output=True,

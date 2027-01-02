@@ -32,7 +32,7 @@ loosely: practical releases use date-based versions in the pattern
 
 ## Unreleased
 
-Nothing yet.
+- **F3 — cloud upload progress:** while a finished file goes to the cloud, the queue shows the percent ("Done · Uploading to cloud... 42%"). rclone is started with `--use-json-log --stats 1s`; `parse_progress_line` reads its statistics, and a failure shows rclone's own error message. `upload_file(..., progress=)` in `core/system/rclone.py`.
 
 ---
 

@@ -135,7 +135,10 @@ def _status_display(item: QueueItem) -> str:
     cloud["failed"] = tr("Upload failed", "QueueWidget")
     if item.get("status") == "Done" and item.get("cloud_state") in cloud:
         glyph = "\u2713 " if item.get("cloud_state") != "failed" else "\u26a0 "
-        return glyph + tr("Done", "QueueWidget") + " \u00b7 " + cloud[item["cloud_state"]]
+        label = cloud[item["cloud_state"]]
+        if item["cloud_state"] == "uploading" and item.get("_cloud_percent"):
+            label = label.rstrip(".") + f" {int(item['_cloud_percent'])}%"
+        return glyph + tr("Done", "QueueWidget") + " \u00b7 " + label
     return {
         "Queued": "\u25cb " + tr("Queued", "QueueWidget"),
         "Downloading": "\u25bc " + tr("Downloading", "QueueWidget"),

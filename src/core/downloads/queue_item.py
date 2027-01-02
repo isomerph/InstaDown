@@ -65,6 +65,7 @@ class QueueItem(TypedDict, total=False):
     scan_status: str
     scan_detail: str
     # -- internal bookkeeping (leading underscore: never saved)
+    _cloud_percent: int  # how much of the cloud upload has gone (0 to 100); never saved
     _last_downloaded_bytes: float
     _last_fragment_index: int
     _last_progress_at: float | None

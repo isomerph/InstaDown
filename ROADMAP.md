@@ -44,7 +44,7 @@ waits for the owner to merge the pull request to `main` and tag it. What has shi
 
 ## Do next (in this order)
 
-1. **F3** the rest of the cloud upload follow-ups (folder picker, byte progress; a real Windows test is the owner's).
+1. **F3** the rest of the cloud upload follow-ups (folder picker; a real Windows test is the owner's).
 2. the rest of F33 and F35 (per-download proxy override, language for presets)
    (small, high-value gaps found by the competitor audit of 2026-12-25).
 3. **U17 to U23** the visual redesign (shape language, springy controls, update banner, What's new, state colours, popups), then **U3 to U8**, in order, alongside the above (an immediate security exposure is never held back for the UI).
@@ -296,8 +296,7 @@ no setting that is ambiguous between global default and one download, no removed
 
 ### F3. Cloud upload follow-ups (rclone)
 - **Status:** in progress · **Priority:** soon · **Tags:** (win)
-- **Open:** a folder picker that browses the cloud; byte-by-byte upload progress (rclone's own progress is not read yet;
-  the queue shows uploading, uploaded or failed); a real Windows test of the upload.
+- **Open:** a folder picker that browses the cloud; a real Windows test of the upload.
 - **Was:** item 54, R13.
 
 ### F4. Browser extension

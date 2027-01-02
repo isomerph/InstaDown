@@ -75,6 +75,26 @@ class UploadStateTests(unittest.TestCase):
         self.assertEqual(self.item["cloud_state"], "failed")
         self.assertIn("no space", self.m.activity.events("i1")[-1]["text"])
 
+    def test_byte_progress_is_kept_as_a_whole_percent_and_shown_on_the_card(self):
+        captured = {}
+
+        def capture(fn, *args, on_done=None, on_error=None, **kwargs):
+            captured["progress"] = kwargs["progress"]
+
+        with mock.patch("core.downloads.completion.run_in_background", capture):
+            self.m._completion._maybe_upload_to_cloud(self.item)
+        report, changes = captured["progress"], []
+        self.m.item_changed.connect(lambda i: changes.append(self.item["_cloud_percent"]))
+        for done in (10, 10, 500, 1000):  # the same percent twice is announced once
+            report(done, 1000, 1.0)
+        self.assertEqual(changes, [1, 50, 100])
+        from ui.queue_view.lists_queue_cards import _status_display
+
+        self.assertIn("100%", _status_display(self.item))
+        self.item["cloud_state"] = "uploaded"
+        report(900, 1000, 1.0)  # a late line after the upload ended changes nothing
+        self.assertEqual(changes, [1, 50, 100])
+
     def test_the_site_folder_is_used_for_the_upload(self):
         self.m.set_cloud_site_folders_provider(lambda: "example.com = Videos")
         up = self.run_upload((True, "x"))

@@ -961,11 +961,23 @@ class CompletionPipeline:
         self._m.log.emit(f"Uploading {title!r} to {destination}")
         self._set_cloud_state(item, "uploading", f"Uploading to {destination}")
 
+        item["_cloud_percent"] = 0
+        item_id = next((k for k, v in self._m.queue_items.items() if v is item), None)
+
+        def report(done: int, total: int, _speed: float) -> None:
+            """Runs on the upload's worker thread (about once a second): keep the whole percent on the entry."""
+            percent = max(0, min(100, int(done * 100 / total))) if total > 0 else 0
+            if percent != item.get("_cloud_percent") and item.get("cloud_state") == "uploading":
+                item["_cloud_percent"] = percent
+                if item_id is not None:
+                    self._m.item_changed.emit(item_id)
+
         run_in_background(
             upload_file,
             file_path,
             destination,
             mode,
+            progress=report,
             on_done=lambda result, t=title, d=destination, it=item: self._on_cloud_upload_done(t, d, result, it),
             pool=heavy_pool,
             scheduler=self._m.scheduler,

@@ -44,6 +44,65 @@ class ParseTests(unittest.TestCase):
             R.list_remotes("")
 
 
+STATS = '{"level":"notice","msg":"stats","stats":{"bytes":%d,"totalBytes":%d,"speed":%s}}'
+
+
+class ProgressTests(unittest.TestCase):
+    def test_statistics_lines_become_bytes_done_total_and_speed(self):
+        self.assertEqual(R.parse_progress_line(STATS % (512, 2048, "100.5")), (512, 2048, 100.5))
+        self.assertEqual(R.parse_progress_line(STATS % (0, 10, "null")), (0, 10, 0.0))
+
+    def test_every_other_line_is_ignored_without_raising(self):
+        for line in (
+            "",
+            "plain text",
+            "{",
+            "[]",
+            "{}",
+            '{"stats": 3}',
+            STATS % (5, 0, "1"),
+            STATS % (-1, 9, "1"),
+            '{"stats":{"bytes":true,"totalBytes":9}}',
+            '{"stats":{"bytes":"5","totalBytes":9}}',
+        ):
+            self.assertIsNone(R.parse_progress_line(line), line)
+
+    def test_the_command_only_asks_for_json_statistics_when_progress_is_wanted(self):
+        plain = R.build_upload_command("/r", "/d/a.mp4", "gd", "M")
+        self.assertNotIn("--use-json-log", plain)
+        with_progress = R.build_upload_command("/r", "/d/a.mp4", "gd", "M", "copy", True)
+        self.assertEqual(with_progress[2:5], ["--use-json-log", "--stats", "1s"])
+        self.assertEqual(with_progress[-2:], ["/d/a.mp4", "gd:M/a.mp4"])
+
+    def _fake_popen(self, lines, code):
+        proc = mock.Mock()
+        proc.stderr = iter(lines)
+        proc.wait.return_value = code
+        proc.poll.return_value = code
+        return mock.Mock(return_value=proc)
+
+    def _upload(self, lines, code, seen):
+        fd, path = tempfile.mkstemp(suffix=".mp4")
+        os.close(fd)
+        self.addCleanup(os.remove, path)
+        with mock.patch.object(R.subprocess, "Popen", self._fake_popen(lines, code)):
+            return R.upload_file(path, "gd:M", "copy", "/r", remotes=["gd"], progress=lambda *a: seen.append(a))
+
+    def test_progress_reaches_the_caller_and_success_is_reported(self):
+        seen = []
+        lines = [STATS % (100, 400, "50"), "not json\n", STATS % (400, 400, "80")]
+        self.assertEqual(self._upload(lines, 0, seen), (True, "gd:M"))
+        self.assertEqual(seen, [(100, 400, 50.0), (400, 400, 80.0)])
+
+    def test_a_failure_reports_rclones_own_error_message(self):
+        seen = []
+        lines = ['{"level":"error","msg":"Failed to copy: quota exceeded"}', STATS % (1, 4, "1")]
+        self.assertEqual(self._upload(lines, 1, seen), (False, "Failed to copy: quota exceeded"))
+
+    def test_a_failure_without_a_message_still_says_what_happened(self):
+        self.assertEqual(self._upload([], 2, []), (False, "rclone stopped with code 2."))
+
+
 class UploadTests(unittest.TestCase):
     def setUp(self):
         fd, self.path = tempfile.mkstemp(suffix=".mp4")
