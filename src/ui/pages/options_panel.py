@@ -699,6 +699,17 @@ class OptionsPanel(OptionsValues, OptionsSettingsIO, QGroupBox):
         grid.addWidget(self.direct_kind_folders_check, row, 0, 1, 4)
         row += 1
 
+        self.direct_server_time_check = QCheckBox(tr("Give plain files the date the server reports", "OptionsPanel"))
+        self.direct_server_time_check.setToolTip(
+            tr(
+                "Only for direct links to files. The finished file's modified date becomes the server's Last-Modified "
+                "date instead of the moment the download finished. Servers that send no date change nothing.",
+                "OptionsPanel",
+            )
+        )
+        grid.addWidget(self.direct_server_time_check, row, 0, 1, 4)
+        row += 1
+
         grid.addWidget(QLabel(tr("Folder rules:", "OptionsPanel")), row, 0)
         self.destination_rules_edit = QPlainTextEdit()
         self.destination_rules_edit.setPlaceholderText(

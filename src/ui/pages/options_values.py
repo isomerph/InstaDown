@@ -118,6 +118,9 @@ class OptionsValues:
     def direct_kind_folders(self) -> bool:
         return self.direct_kind_folders_check.isChecked()
 
+    def direct_server_time(self) -> bool:
+        return self.direct_server_time_check.isChecked()
+
     def subdirectory_extractor(self) -> bool:
         return self.subdirectory_extractor_check.isChecked()
 

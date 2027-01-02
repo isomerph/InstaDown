@@ -2812,6 +2812,9 @@ def build_direct_job(panel, folder, retry_policy: dict, url: str, website: str =
         "direct_headers": headers,
         "direct_sha256": "",
     }
+    server_time = getattr(panel, "direct_server_time", None)
+    if server_time is not None and server_time():
+        options["direct_server_time"] = True
     cookie_source = panel.cookie_ydl_options() if hasattr(panel, "cookie_ydl_options") else {}
     if cookie_source:
         # Only the source (a file path or a browser name) is stored; the cookies are read when the download starts.
@@ -2955,6 +2958,9 @@ class SettingsPanel:
 
     def direct_kind_folders(self) -> bool:
         return bool(self.s.get("direct_kind_folders", False))
+
+    def direct_server_time(self) -> bool:
+        return bool(self.s.get("direct_server_time", False))
 
     def _flag(self, key: str, default: bool = False) -> bool:
         return bool(self.s.get(key, default))

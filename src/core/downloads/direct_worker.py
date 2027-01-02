@@ -181,6 +181,7 @@ class DirectWorker:
                     if engine is DirectDownloader:
                         extra = {
                             "expected_hash": opts.get("direct_hash") or "",
+                            "server_time": bool(opts.get("direct_server_time")),
                             "patience": float(opts.get("direct_patience", DEFAULT_PATIENCE)),
                             "refresh_url": page_link_refresher(
                                 attempt_headers.get("Referer", ""), opts, attempt_headers.get("Cookie", ""), candidate

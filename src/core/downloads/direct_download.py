@@ -120,6 +120,28 @@ class Probe:
     last_modified: str = ""
 
 
+def apply_server_time(path: Path, last_modified: str) -> bool:
+    """Set the file's modified date to the server's Last-Modified header. Returns whether it was set.
+
+    A missing, unreadable or odd header (no year, in the future, before 1980) changes nothing."""
+    from email.utils import parsedate_to_datetime
+
+    if not last_modified or not last_modified.strip():
+        return False
+    try:
+        moment = parsedate_to_datetime(last_modified.strip())
+        stamp = moment.timestamp()
+    except (TypeError, ValueError, OverflowError, IndexError):
+        return False
+    if stamp < 315532800 or stamp > time.time() + 86400:  # before 1980, or more than a day ahead
+        return False
+    try:
+        os.utime(path, (time.time(), stamp))
+    except OSError:
+        return False
+    return True
+
+
 @dataclass
 class Result:
     path: Path
@@ -284,6 +306,7 @@ class DirectDownloader:
         patience: float = 0.0,
         refresh_url: Callable[[str], str | None] | None = None,
         expected_hash: str = "",
+        server_time: bool = False,
     ):
         if urlparse(url).scheme not in ("http", "https"):
             raise DownloadError("Only http(s) links are supported")
@@ -302,6 +325,7 @@ class DirectDownloader:
         self.limiter = _RateLimiter(speed_limit)
         self.progress, self.cancel = progress, cancel or threading.Event()
         self.expected_sha256 = expected_sha256.lower().strip()
+        self.server_time = bool(server_time)  # give the finished file the server's Last-Modified date
         self.expected_hash = (expected_hash or "").lower().strip()  # "sha1:<hex>", "sha512:<hex>" or "md5:<hex>"
         self.min_segment, self.overwrite = max(1, int(min_segment)), overwrite
         self._lock = threading.Lock()
@@ -966,6 +990,8 @@ class DirectDownloader:
                 release_free_file(claimed)
             raise
         _fsync_dir(final.parent)
+        if self.server_time:
+            apply_server_time(final, probe.last_modified)
         state_path.unlink(missing_ok=True)
         engine_metrics.record(self._metrics_host, "downloads")
         engine_metrics.record(self._metrics_host, "bytes", size)

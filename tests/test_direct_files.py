@@ -1546,3 +1546,63 @@ class FindTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ServerTimeEngineTests(Base):
+    def test_the_finished_file_gets_the_servers_date_only_when_asked(self):
+        s = self.serve()
+        s.last_modified = "Wed, 21 Oct 2020 07:28:00 GMT"
+        kept = self.dl(s, connections=1, server_time=True).run()
+        self.assertEqual(int(kept.path.stat().st_mtime), 1603265280)
+        plain = self.dl(s, connections=1, overwrite=True).run()
+        self.assertGreater(plain.path.stat().st_mtime, 1700000000)  # the time it was written, not 2020
+
+
+class ServerTimeTests(unittest.TestCase):
+    """The optional "give the file the server's date" setting (Prism #116)."""
+
+    def setUp(self):
+        import tempfile
+
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, self.dir, True)
+        self.path = Path(self.dir) / "f.bin"
+        self.path.write_bytes(b"x")
+
+    def mtime(self):
+        return self.path.stat().st_mtime
+
+    def test_a_valid_date_becomes_the_modified_time(self):
+        from core.downloads.direct_download import apply_server_time
+
+        self.assertTrue(apply_server_time(self.path, "Wed, 21 Oct 2020 07:28:00 GMT"))
+        self.assertEqual(int(self.mtime()), 1603265280)
+
+    def test_empty_odd_old_and_future_dates_change_nothing(self):
+        from core.downloads.direct_download import apply_server_time
+
+        before = self.mtime()
+        for value in (
+            "",
+            "   ",
+            "yesterday",
+            "Mon, 99 Foo 2020",
+            "Tue, 01 Jan 1970 00:00:00 GMT",
+            "Fri, 01 Jan 2100 00:00:00 GMT",
+            None,
+        ):
+            self.assertFalse(apply_server_time(self.path, value), value)
+        self.assertEqual(self.mtime(), before)
+
+    def test_a_missing_file_is_reported_as_not_set(self):
+        from core.downloads.direct_download import apply_server_time
+
+        self.assertFalse(apply_server_time(Path(self.dir) / "gone", "Wed, 21 Oct 2020 07:28:00 GMT"))
+
+    def test_the_setting_reaches_the_job_and_is_off_by_default(self):
+        from core.downloads.queue_manager import SettingsPanel, build_direct_job
+
+        off = build_direct_job(SettingsPanel({}), "/dl", {}, "https://x.test/a.zip")
+        on = build_direct_job(SettingsPanel({"direct_server_time": True}), "/dl", {}, "https://x.test/a.zip")
+        self.assertNotIn("direct_server_time", off.options)
+        self.assertTrue(on.options["direct_server_time"])

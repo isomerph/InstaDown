@@ -2183,6 +2183,7 @@ def validate_settings(raw: dict, base: dict | None = None) -> dict:
     )
     validated["avoid_overwrite"] = _bool_field(raw, base, "avoid_overwrite", True)
     validated["direct_kind_folders"] = _bool_field(raw, base, "direct_kind_folders", False)
+    validated["direct_server_time"] = _bool_field(raw, base, "direct_server_time", False)
     validated["embed_metadata"] = _bool_field(raw, base, "embed_metadata", False)
     validated["embed_chapters"] = _bool_field(raw, base, "embed_chapters", False)
     validated["embed_thumb_in_file"] = _bool_field(raw, base, "embed_thumb_in_file", False)

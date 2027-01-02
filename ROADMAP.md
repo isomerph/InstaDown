@@ -35,7 +35,7 @@ file; earlier versions of this file are in git history.
   A finished task is **deleted from this file** and recorded in `Changelog.md` with its ID; its ID stays retired.
   Update this file in the same change that changes a task.
 
-**Next free IDs:** S9, C10, P8, U24, F42, A8, R11, E18, D5, B4.
+**Next free IDs:** S9, C10, P8, U25, F48, A8, R11, E19, D5, B4.
 
 ## Where the project stands
 
@@ -46,9 +46,11 @@ waits for the owner to merge the pull request to `main` and tag it. What has shi
 
 1. **F3** the rest of the cloud upload follow-ups (a real Windows test is the owner's).
 2. the rest of F33 and F35 (per-download proxy override, language for presets)
-   (small, high-value gaps found by the competitor audit of 2026-12-25).
+   (small, high-value gaps found by the competitor audit of 2026-12-25), then **F42** and **F43** (per-site request
+   rules; a bot check rests one site), found by the audit of 2027-01-02.
 3. **U17 to U23** the visual redesign (shape language, springy controls, update banner, What's new, state colours, popups), then **U3 to U8**, in order, alongside the above (an immediate security exposure is never held back for the UI).
-4. the rest of **F36** and **F37**, then **F4** once the owner has store accounts.
+4. the rest of **F36** and **F37**, then **F4** (with **F47**) once the owner has store accounts; **F44** to **F46** and
+   **U24** after that.
 5. **E7 to E18** engineering hardening, one small step at a time, never mixed with a feature.
 
 ---
@@ -278,6 +280,13 @@ no setting that is ambiguous between global default and one download, no removed
 - **Rules:** no animation delays a click; no new library; Qt paint only; the setting and the OS reduce-motion switch are
   both honoured.
 
+### U24. Status bar: the speed limit in view
+- **Status:** planned · **Priority:** later
+- **Goal:** while a speed limit is on, the status bar shows it as a chip you can click to turn it off or on; an option
+  starts the app with the limit off.
+- **Was:** competitor audit 2027-01-02 (Prism 1.4.4: "highlight the speed limit in the status bar and optionally start
+  with it off").
+
 ### U23. Redesign: order and proof
 - **Status:** planned · **Priority:** later
 - **Goal:** do U17 first (it changes every screen once), then U18 (shared controls), then the rest. After each step: screenshots at both themes and the three materials, the
@@ -436,6 +445,60 @@ no setting that is ambiguous between global default and one download, no removed
   re-fetches only if the validators allow it, otherwise restarts the file.
 - **Was:** competitor audit 2026-12-25 (P0.4).
 
+### F42. Per-site rules: headers, connections, proxy, user agent
+- **Status:** planned · **Priority:** soon
+- **Goal:** a site rule (today: folder, queue, priority, speed limit, scan) can also set extra request headers, the number
+  of connections, a proxy choice and a user agent for that host, so a picky site is fixed once and not per download.
+  Headers that carry secrets (Cookie, Authorization) stay out of the rule file; those come from Site logins.
+- **Evidence needed:** tests that the rule reaches the direct engine and yt-dlp options, that the most specific host
+  wins, and that a secret header in the file is refused.
+- **Was:** competitor audit 2027-01-02 (Mister Download Manager 0.6.0: "per-site rules (headers, connections, proxy)").
+
+### F43. A bot check rests that site, not the whole queue
+- **Status:** planned · **Priority:** soon
+- **Goal:** when a site answers one download with a bot check or a "too many requests" page, that host rests for a
+  while (a visible "resting" state with a countdown and a Resume now button) and the rest of the queue keeps going.
+  Today each download retries on its own (`core/downloads/workers.py`, `direct_download.py`).
+- **Rules:** the rest is per host and never longer than the user's limit; it ends early on a success; nothing is
+  tried to get around the check (no captcha solving, no changed fingerprint).
+- **Was:** competitor audit 2027-01-02 (Mister Download Manager issue "A site's bot check refusing one download should
+  rest that site"; its 0.6.1 fixed videos behind a bot check).
+
+### F44. Play a video or song while it downloads
+- **Status:** planned · **Priority:** later
+- **Goal:** a Preview button on a running direct or torrent download opens the part already on disk in the system
+  player, for files whose start is written first (sequential torrents, single-connection direct downloads).
+- **Rules:** never for a multi-segment direct download (the start may not be there); the file is opened read-only and
+  the download does not wait for the player.
+- **Was:** competitor audit 2027-01-02 (Mister Download Manager 0.6.0: "preview a video or song while it downloads").
+
+### F45. Optional public tracker list for torrents
+- **Status:** planned · **Priority:** later
+- **Goal:** an opt-in setting (off by default) that adds a public tracker list to torrents, refreshed at most once a day.
+- **Rules:** needs a research note and the owner's approval of the source before any code (a list fetched from the
+  internet decides where peers are asked); the list is size-capped, every entry is checked as a tracker address, and a
+  private torrent never gets it.
+- **Was:** competitor audit 2027-01-02 (Mister Download Manager issue "Torrents: an optional public tracker list,
+  refreshed daily").
+
+### F46. Shared cloud folders keep their folder layout
+- **Status:** planned · **Priority:** later
+- **Goal:** a shared Google Drive folder link downloads its files into the same folder tree (the site grabber and
+  Hugging Face folder downloads already keep paths; Drive is the missing provider).
+- **Rules:** needs a research note first (which access is allowed without the user's account, and how the provider's
+  terms treat it); nothing is built on an unofficial method without the owner's approval.
+- **Was:** competitor audit 2027-01-02 (Mister Download Manager issue "Google Drive: download a shared folder, its files
+  in their folders").
+
+### F47. Browser extension: small requests from other managers
+- **Status:** planned · **Priority:** later
+- **Goal:** three small extension changes: (a) the extension's download button menu gets separate Video and Audio
+  tabs; (b) the floating Download button hides itself while a video is full screen; (c) an option to send the browser's
+  own proxy setting with a captured download (only the address, never a login).
+- **Was:** competitor audit 2027-01-02 (Mister Download Manager issue "give videos and audio their own tabs"; Prism
+  issues "Hide the floating Download button in YouTube fullscreen mode" and "Capture and use the proxy from the
+  browser's requests").
+
 ### F16. Cloud destinations beyond rclone
 - **Status:** planned · **Priority:** gated · **Tags:** (decide)
 - **Goal:** only after a clear credential and delete-after-upload design.
@@ -527,6 +590,16 @@ no setting that is ambiguous between global default and one download, no removed
 ## E. Engineering: tests, CI and code structure
 
 Long-term work; do one small step at a time, with tests first, and never mixed with a feature.
+
+### E18. Freeze report
+- **Status:** planned · **Priority:** soon
+- **Goal:** a watchdog notices when the window stops answering for several seconds and saves a freeze report (the
+  main thread's stack, the queue state in words, no URLs or paths); the next start offers to open it so the user reads
+  it first and decides whether to send it. Diagnostics also say why connections dropped (Prism 1.4.5).
+- **Evidence needed:** a test with a deliberately blocked main thread, a redaction test, and a test that nothing is
+  sent without a click.
+- **Was:** competitor audit 2027-01-02 (Mister Download Manager's "freeze report" label: a report you read first, then
+  send yourself; Prism 1.4.5 "diagnostics now explain why connections drop").
 
 ### E7. Large modules
 - **Status:** planned · **Priority:** later
