@@ -308,3 +308,49 @@ def upload_file(
     if done.returncode != 0:
         return False, _first_line(done.stderr) or f"rclone stopped with code {done.returncode}."
     return True, f"{remote}:{folder}".rstrip(":") if not folder else f"{remote}:{folder}"
+
+
+def list_folders(
+    destination: str,
+    binary: str | None = None,
+    run: Callable | None = None,
+    remotes: list[str] | None = None,
+    timeout: float = 30.0,
+) -> list[str]:
+    """The folder names directly inside ``remote:folder``, sorted without regard to case. Raises RcloneError.
+
+    Uses ``rclone lsjson --dirs-only`` (no modification times, which some remotes make slow to read)."""
+    binary = binary if binary is not None else find_rclone()
+    if not binary:
+        raise RcloneError("rclone is not installed.")
+    known = remotes if remotes is not None else list_remotes(binary, run)
+    remote, folder = parse_destination(destination if ":" in destination else destination + ":", known)
+    try:
+        done = (run or subprocess.run)(
+            [binary, "lsjson", "--dirs-only", "--no-modtime", "--no-mimetype", f"{remote}:{folder}"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            stdin=subprocess.DEVNULL,
+            env=_quiet_env(),
+            check=False,
+            **_flags(),
+        )
+    except subprocess.TimeoutExpired:
+        raise RcloneError(f"No answer from '{remote}' after {timeout:g} seconds.") from None
+    except OSError as exc:
+        raise RcloneError(f"Could not start rclone: {exc}") from exc
+    if done.returncode != 0:
+        from core.system.diagnostics_bundle import redact_log_text
+
+        raise RcloneError(redact_log_text(_first_line(done.stderr)) or f"rclone stopped with code {done.returncode}.")
+    try:
+        entries = json.loads(done.stdout or "[]")
+    except ValueError:
+        raise RcloneError("rclone gave a folder list that could not be read.") from None
+    if not isinstance(entries, list):
+        raise RcloneError("rclone gave a folder list that could not be read.")
+    names = [e["Name"] for e in entries if isinstance(e, dict) and e.get("IsDir") and isinstance(e.get("Name"), str)]
+    return sorted((n for n in names if n and "/" not in n and n not in (".", "..")), key=str.casefold)

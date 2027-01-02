@@ -103,6 +103,43 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(self._upload([], 2, []), (False, "rclone stopped with code 2."))
 
 
+class FolderListTests(unittest.TestCase):
+    def listing(self, stdout, code=0, err=""):
+        return mock.Mock(return_value=_done(out=stdout, err=err, code=code))
+
+    def test_folders_are_read_from_lsjson_dirs_only_and_sorted(self):
+        out = (
+            '[{"Name":"b","IsDir":true},{"Name":"A","IsDir":true},{"Name":"x.mp4","IsDir":false},'
+            '{"Name":"a/b","IsDir":true},{"Name":3,"IsDir":true},"junk"]'
+        )
+        run = self.listing(out)
+        names = R.list_folders("gd:Media/Sub", "/r", run, remotes=["gd"])
+        self.assertEqual(names, ["A", "b"])
+        command = run.call_args.args[0]
+        self.assertEqual(command[:2], ["/r", "lsjson"])
+        self.assertIn("--dirs-only", command)
+        self.assertEqual(command[-1], "gd:Media/Sub")
+
+    def test_a_bare_remote_name_lists_the_top_and_an_empty_answer_is_an_empty_list(self):
+        run = self.listing("[]")
+        self.assertEqual(R.list_folders("gd", "/r", run, remotes=["gd"]), [])
+        self.assertEqual(run.call_args.args[0][-1], "gd:")
+
+    def test_problems_come_back_as_rclone_errors(self):
+        with self.assertRaises(R.RcloneError):
+            R.list_folders("gd:", "/r", self.listing("", 3, "directory not found"), remotes=["gd"])
+        with self.assertRaises(R.RcloneError):
+            R.list_folders("gd:", "/r", self.listing("not json"), remotes=["gd"])
+        with self.assertRaises(R.RcloneError):
+            R.list_folders("gd:", "/r", self.listing("{}"), remotes=["gd"])
+        with self.assertRaises(R.RcloneError):
+            R.list_folders("other:", "/r", self.listing("[]"), remotes=["gd"])
+        with self.assertRaises(R.RcloneError):
+            R.list_folders("gd:", "/r", mock.Mock(side_effect=subprocess.TimeoutExpired("r", 1)), remotes=["gd"])
+        with self.assertRaises(R.RcloneError):
+            R.list_folders("gd:", "")
+
+
 class UploadTests(unittest.TestCase):
     def setUp(self):
         fd, self.path = tempfile.mkstemp(suffix=".mp4")

@@ -52,6 +52,10 @@ class CloudUploadSettings(QWidget):
         self.mode_combo.setCurrentIndex(max(0, idx))
         self.mode_combo.currentIndexChanged.connect(self._on_mode)
         row.addWidget(self.mode_combo)
+        self.browse_btn = QPushButton(tr("Browse...", "MainWindow"))
+        self.browse_btn.setAccessibleName(tr("Browse cloud folders", "MainWindow"))
+        self.browse_btn.clicked.connect(self.browse)
+        row.addWidget(self.browse_btn)
         self.test_btn = QPushButton(tr("Test", "MainWindow"))
         self.test_btn.clicked.connect(self.test)
         row.addWidget(self.test_btn)
@@ -89,6 +93,7 @@ class CloudUploadSettings(QWidget):
         found = bool(rclone.find_rclone())
         self.install_btn.setVisible(not found)
         self.test_btn.setEnabled(found)
+        self.browse_btn.setEnabled(found)
         if found:
             run_in_background(rclone.list_remotes, on_done=self._fill_remotes, on_error=lambda _m: None)
 
@@ -171,6 +176,23 @@ class CloudUploadSettings(QWidget):
             finish(tr("Connection OK: {message}", "MainWindow").format(message=message) if ok else message)
 
         run_in_background(lambda: rclone.check_remote(destination), on_done=done, on_error=finish)
+
+    def browse(self) -> None:
+        """Let the user pick the destination folder on the remote instead of typing it."""
+        from ui.dialogs.cloud_folder_dialog import CloudFolderDialog
+
+        destination = self.dest_combo.currentText().strip()
+        if not destination and self.dest_combo.count():
+            destination = self.dest_combo.itemText(0)  # the first remote, as "name:"
+        if destination and ":" not in destination:
+            destination += ":"
+        if destination in ("", ":"):
+            self.status.setText(tr("Set up a remote with rclone config first.", "MainWindow"))
+            return
+        dialog = CloudFolderDialog(destination, parent=self)
+        if dialog.exec():
+            self.dest_combo.setCurrentText(dialog.chosen())
+            self._on_destination()
 
     def _install(self) -> None:
         from ui.dialogs.dependency_wizard import DependencyWizard
