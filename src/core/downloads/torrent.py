@@ -132,6 +132,8 @@ SETTINGS_TABLE: list[tuple[str, Any, str, Any, Any]] = [
     ("ratio_limit", 2.0, "float", 0.0, 10000.0),
     ("seed_time_limit_enabled", False, "bool", None, None),
     ("seed_time_limit", 1440, "int", 0, 5_256_000),  # minutes
+    ("seeder_limit_enabled", False, "bool", None, None),  # stop seeding when enough other people already seed it
+    ("seeder_limit", 5, "int", 1, 100000),
     ("limit_action", "pause", "choice", None, ("pause", "remove")),
     ("announce_to_all_trackers", False, "bool", None, None),
     ("announce_to_all_tiers", True, "bool", None, None),
@@ -219,6 +221,14 @@ def share_ratio(st) -> float:
     """Uploaded / downloaded; when nothing was downloaded (a created torrent, files already on disk) uploaded / size."""
     base = int(st.all_time_download) or int(st.total_wanted_done) or int(st.total_wanted)
     return float(st.all_time_upload) / base if base else 0.0
+
+
+def other_seeders(st) -> int:
+    """How many seeders there are besides us: the larger of the seeds in our peer list and the tracker's complete count
+    (which includes us once we seed, so one is taken off it). The count is a floor, never a guess upward."""
+    known = max(int(getattr(st, "list_seeds", 0) or 0), int(getattr(st, "num_seeds", 0) or 0))
+    complete = int(getattr(st, "num_complete", -1) or -1)  # -1: the tracker has not said
+    return max(known, complete - 1, 0)
 
 
 def all_wanted_done(st) -> bool:
@@ -1792,7 +1802,9 @@ class TorrentEngine:
                 time_limit = s["seed_time_limit"] if s["seed_time_limit_enabled"] else UNLIMITED
             ratio = share_ratio(st)
             reason = ""
-            if ratio_limit >= 0 and ratio >= ratio_limit:
+            if s["seeder_limit_enabled"] and other_seeders(st) >= s["seeder_limit"]:
+                reason = f"At least {s['seeder_limit']} other people are seeding it"
+            elif ratio_limit >= 0 and ratio >= ratio_limit:
                 reason = (
                     "Finished downloading" if ratio_limit == 0 else f"Reached the share ratio limit ({ratio_limit:g})"
                 )

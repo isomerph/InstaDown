@@ -390,7 +390,7 @@ no setting that is ambiguous between global default and one download, no removed
 
 ### F36. Seeding rule by seeder count (leftovers)
 - **Status:** partly done (watch folder and the intake switch, see Changelog) · **Priority:** later
-- **Goal:** a seeding rule that stops when N other seeders are present; seeders shown apart from peers and bytes
+- **Goal:** seeders shown apart from peers and bytes
   uploaded in this session; an approval step before a watched file is added; a rename or move target other than
   `.added`.
 - **Was:** competitor audit 2026-12-25 (P1.8).

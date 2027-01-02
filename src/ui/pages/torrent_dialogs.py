@@ -226,6 +226,13 @@ SETTING_UI: dict[str, tuple] = {
     ),
     "seed_time_limit_enabled": ("BitTorrent", "Stop seeding after a time", "", ""),
     "seed_time_limit": ("BitTorrent", "Seeding time", "", " min"),
+    "seeder_limit_enabled": (
+        "BitTorrent",
+        "Stop seeding when enough others seed it",
+        "Counts the seeders in the peer list and the tracker's complete count. Downloads are never stopped by this.",
+        "",
+    ),
+    "seeder_limit": ("BitTorrent", "Other seeders", "", ""),
     "limit_action": ("BitTorrent", "When a seeding limit is reached", "", ""),
     "announce_to_all_trackers": ("BitTorrent", "Announce to all trackers in a tier", "", ""),
     "announce_to_all_tiers": ("BitTorrent", "Announce to all tiers", "", ""),
