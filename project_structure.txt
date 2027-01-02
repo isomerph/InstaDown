@@ -289,6 +289,7 @@
 |   +-- test_post_download_rules.py
 |   +-- test_archives_and_scan.py
 |   +-- test_persistence_and_storage.py
+|   +-- test_main_window_entry.py
 |   +-- test_navigation_and_dialogs.py
 |   +-- test_packages.py
 |   +-- test_playlist_and_format_selection.py

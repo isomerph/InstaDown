@@ -537,10 +537,9 @@ Long-term work; do one small step at a time, with tests first, and never mixed w
 
 ### E8. Large test files
 - **Status:** in progress · **Priority:** later
-- **Goal:** `test_torrents.py`, `test_direct_files.py` and `test_integration.py` are split by failure domain (shared
-  fakes in `tests/torrent_support.py` and `tests/integration_support.py`). Left: `test_main_window.py` (1499) is next in size. `test_queue_and_storage.py` (now 818 lines; the
-  persistence and storage tests are in `test_persistence_and_storage.py`) and `test_site_tools.py` (906 lines; the archive and
-  scan tests are in `test_archives_and_scan.py`) are split.
+- **Goal:** no test file over about 1100 lines, split by failure domain (shared fakes in `tests/torrent_support.py` and
+  `tests/integration_support.py`). Done: `test_torrents.py`, `test_integration.py`, `test_main_window.py`,
+  `test_queue_and_storage.py`, `test_site_tools.py`, `test_media_processing.py`. Left: `test_direct_files.py` (1548 lines).
 - **Was:** S04 (audit).
 
 ### E9. Types beyond `src/core`
