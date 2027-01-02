@@ -286,6 +286,7 @@
 |   +-- test_live_speed_limit.py
 |   +-- test_main_window.py
 |   +-- test_media_processing.py
+|   +-- test_post_download_rules.py
 |   +-- test_navigation_and_dialogs.py
 |   +-- test_packages.py
 |   +-- test_playlist_and_format_selection.py
